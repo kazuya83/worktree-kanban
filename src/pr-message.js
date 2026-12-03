@@ -109,7 +109,7 @@ function findRuleDocs(dir) {
 }
 
 /**
- * @param {{ template: {path:string,text:string}|null, docs: {path:string,text:string}[], title: string, prompt?: string,
+ * @param {{ template: {path:string,text:string}|null, docs: {path:string,text:string,setting?:boolean}[], title: string, prompt?: string,
  *   lastMessage?: string, linkLines?: string[], commits?: string, diffStat?: string, base: string, branch: string }} input
  * @returns {string}
  */
@@ -127,7 +127,11 @@ function buildPrPrompt({ template, docs, title, prompt, lastMessage, linkLines =
 - 変更の中身は、下のタスク・作業の結果・コミット・変更したファイルから書く。分からないことは書かない（でっちあげない）`);
   if (linkLines.length) parts.push(`- 本文には、次の行をそのまま入れる（Issue を閉じる・つなぐための行。テンプレートに Issue の欄があればそこに、なければ先頭に）\n${linkLines.map((l) => `  ${l}`).join('\n')}`);
   parts.push(`\n# PR テンプレート\n${template ? `${template.path}\n\`\`\`\`markdown\n${template.text}\n\`\`\`\`` : '（なし）'}`);
-  parts.push(`\n# ルールが書かれていそうなドキュメント\n${docs.length ? docs.map((d) => `## ${d.path}\n\`\`\`\`markdown\n${d.text}\n\`\`\`\``).join('\n\n') : '（なし）'}`);
+  // プロジェクトの設定に書いたルール（setting: true）は、リポジトリのファイルより優先する
+  const settingRules = docs.filter((d) => d.setting);
+  const fileDocs = docs.filter((d) => !d.setting);
+  if (settingRules.length) parts.push(`\n# プロジェクトの設定のルール（ドキュメントやテンプレートと食い違うときは、こちらを優先する）\n${settingRules.map((d) => d.text).join('\n\n')}`);
+  parts.push(`\n# ルールが書かれていそうなドキュメント\n${fileDocs.length ? fileDocs.map((d) => `## ${d.path}\n\`\`\`\`markdown\n${d.text}\n\`\`\`\``).join('\n\n') : '（なし）'}`);
   parts.push(`\n# このタスク\nタイトル: ${title}\nブランチ: ${branch} → ${base}`);
   if (prompt && prompt.trim() && prompt.trim() !== String(title).trim()) parts.push(`\n## 依頼の内容\n${clip(prompt.trim(), 4000)}`);
   if (lastMessage && lastMessage.trim()) parts.push(`\n## エージェントの作業の結果（最後の返事）\n${clip(lastMessage.trim(), 6000)}`);

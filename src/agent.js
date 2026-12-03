@@ -27,6 +27,7 @@ const CycleModel = require('../renderer/cycle-model');
 const Subtasks = require('./subtasks');
 const FixTask = require('./fix-task');
 const PrMessage = require('./pr-message');
+const CommitMessage = require('./commit-message');
 const Checkpoints = require('./checkpoints');
 const { SCRIPT_KINDS, SCRIPT_SETTINGS, PORT_START, PORT_END, PORT_COUNT, portsFree, cleanScript, appendOutput, startScript } = require('./worktree-scripts');
 const { SHARED_REL } = require('./shared-settings');
@@ -2057,7 +2058,7 @@ class AgentManager extends EventEmitter {
       if ((st.merge === 'review' || item.manual) && !approved) continue;
       if (!this.subtaskReady(k, { manual: approved })) continue;
       if (await git.mergeInProgress(p.worktreePath)) return;
-      await git.commitAll(p.worktreePath, this.commitMessage(p));
+      await git.commitAll(p.worktreePath, this.commitMessageFor(p));
       try {
         await git.merge(p.worktreePath, k.branch, `Merge subtask: ${item.title} (${k.branch})`, p.branch);
       } catch (err) {
@@ -2646,8 +2647,46 @@ class AgentManager extends EventEmitter {
     }
   }
 
+  // プロジェクトの設定のひな形から作るコミットメッセージ（ひな形が空なら agent: タイトル (#12)）
   commitMessage(c) {
-    return c.issue ? `agent: ${IssueRef.stripKey(c.title, c.issue)} (${IssueRef.keyOf(c.issue)})` : `agent: ${c.title}`;
+    const title = c.issue ? IssueRef.stripKey(c.title, c.issue) : c.title;
+    return CommitMessage.fromTemplate(this.store.repoSettings(c.repoPath).commitTemplate, { title, issue: c.issue ? IssueRef.keyOf(c.issue) : '', branch: c.branch || '' });
+  }
+
+  /**
+   * git.commitAll に渡すコミットメッセージ（変更があるときだけ呼ばれる）。
+   * プロジェクトの設定のルールか、リポジトリのドキュメント・commitlint にコミットメッセージのルールがあれば、
+   * それに従ってカードのエージェントに書いてもらう。なければ（または失敗したら）ひな形から作る
+   */
+  commitMessageFor(c) {
+    return async () => {
+      const fallback = this.commitMessage(c);
+      const rs = this.store.repoSettings(c.repoPath);
+      const rule = String(rs.commitRule || '').trim();
+      const dir = c.worktreePath || c.repoPath;
+      const docs = CommitMessage.findCommitRuleDocs(dir);
+      if (!rule && !docs.length) return fallback;
+      const run = (args) => git.git(dir, args).catch(() => '');
+      const [diffStat, recent] = await Promise.all([run(['diff', '--cached', '--stat']), run(['log', '-n', '15', '--no-merges', '--format=%s'])]);
+      try {
+        this.log(c, 'system', tr('コミットメッセージのルールに従って、{agentShort} にコミットメッセージを書いてもらっています…', { agentShort: agentShort(agentOf(c)) }));
+        return await CommitMessage.draftCommitMessage((prompt) => this.askOnce(agentOf(c), dir, prompt, c.model, 120000), {
+          rule,
+          template: rs.commitTemplate,
+          docs,
+          fallback,
+          title: c.issue ? IssueRef.stripKey(c.title, c.issue) : c.title,
+          issue: c.issue ? IssueRef.keyOf(c.issue) : '',
+          prompt: c.prompt,
+          lastMessage: c.lastMessage,
+          recent,
+          diffStat,
+        });
+      } catch (err) {
+        this.log(c, 'error', tr('コミットメッセージを書いてもらえなかったので、ひな形から作りました: {message}', { message: err.message }));
+        return fallback;
+      }
+    };
   }
 
   // タイトルはいつでも変えられる（ブランチ名は開始したときのまま）。最初の指示・スキル・添付ファイルは開始前だけ
@@ -3963,7 +4002,7 @@ class AgentManager extends EventEmitter {
       if (!spawnError && !chat && !isNoGit(c)) {
         try {
           const canCommit = await this.afterConflictRun(c);
-          if (canCommit && (await git.commitAll(c.worktreePath, this.commitMessage(c)))) this.log(c, 'system',tr('変更を worktree のブランチにコミットしました'));
+          if (canCommit && (await git.commitAll(c.worktreePath, this.commitMessageFor(c)))) this.log(c, 'system',tr('変更を worktree のブランチにコミットしました'));
         } catch (err) {
           this.log(c, 'error',tr('コミットに失敗しました: {message}', { message: err.message }));
         }
@@ -4745,7 +4784,7 @@ class AgentManager extends EventEmitter {
     this.merging = this.merging || new Set();
     this.merging.add(id);
     try {
-      await git.commitAll(c.worktreePath, this.commitMessage(c));
+      await git.commitAll(c.worktreePath, this.commitMessageFor(c));
       if (opts.createNew) {
         await git.checkBranchName(top, target);
         if (await git.branchExists(top, target)) throw new Error(tr('ブランチ {target} はもうあります。一覧から選んでください', { target }));
@@ -4868,8 +4907,12 @@ class AgentManager extends EventEmitter {
     const c = this.must(id);
     const def = this.prDefaults(c);
     const dir = c.worktreePath || c.repoPath;
-    const template = PrMessage.findPrTemplate(dir);
-    const docs = PrMessage.findRuleDocs(dir);
+    // プロジェクトの設定のひな形・ルールは、リポジトリのファイルより優先する
+    const rs = this.store.repoSettings(c.repoPath);
+    const tplText = String(rs.prTemplate || '').trim();
+    const prRule = String(rs.prRule || '').trim();
+    const template = tplText ? { path: tr('プロジェクトの設定の PR のひな形'), text: tplText } : PrMessage.findPrTemplate(dir);
+    const docs = [...(prRule ? [{ path: tr('プロジェクトの設定の PR のルール'), text: prRule, setting: true }] : []), ...PrMessage.findRuleDocs(dir)];
     const sources = { template: template ? template.path : null, docs: docs.map((d) => d.path) };
     if (!template && !docs.length) return { ...def, ai: false, ...sources };
     const base = String(opts.base || c.prBase || c.baseBranch || '').trim();
@@ -4925,7 +4968,7 @@ class AgentManager extends EventEmitter {
     this.merging = this.merging || new Set();
     this.merging.add(id);
     try {
-      await git.commitAll(c.worktreePath, this.commitMessage(c));
+      await git.commitAll(c.worktreePath, this.commitMessageFor(c));
       if ((await git.countCommits(top, `${base}..${c.branch}`)) === 0 && (await git.branchExists(top, base))) {
         throw new Error(this.prText(c, tr('{base} との差分がないので PR を作れません'), { base }));
       }
@@ -5527,7 +5570,7 @@ class AgentManager extends EventEmitter {
     if (await git.mergeInProgress(wt)) {
       files = await git.conflictFiles(wt);
     } else {
-      await git.commitAll(wt, this.commitMessage(c));
+      await git.commitAll(wt, this.commitMessageFor(c));
       let ref = target;
       if (c.conflict.pr) {
         // PR のコンフリクトは、GitHub 上のマージ先（origin/<base>）と起きているので、それを取り込む

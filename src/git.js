@@ -124,11 +124,13 @@ async function isDirty(repo, { untracked = false } = {}) {
 }
 
 // 変更があればすべてコミットする。コミットしたら true
+// message は文字列か、変更があるときだけ呼ぶ関数（エージェントに書いてもらうときなど。async でもよい）
 async function commitAll(cwd, message) {
   await git(cwd, ['add', '-A']);
   const status = await git(cwd, ['status', '--porcelain']);
   if (!status.trim()) return false;
-  await git(cwd, [...(await identityArgs(cwd)), 'commit', '-q', '-m', message]);
+  const text = typeof message === 'function' ? await message() : message;
+  await git(cwd, [...(await identityArgs(cwd)), 'commit', '-q', '-m', text]);
   return true;
 }
 

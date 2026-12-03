@@ -5290,6 +5290,18 @@ function renderSettingsView() {
       <label class="field">${tr('<span>ブランチの命名規則（自然言語で書けます）</span>')}
         <textarea id="sBranchRule" rows="2" placeholder="${tr('例: feature/<Issue番号>-<内容を表す短い英語> にする。Issue がないときは feature/<内容を表す短い英語>')}">${esc(s.branchNamingRule || '')}</textarea>
         <small>${tr('書いておくと、タスクの開始時にそのタスクのエージェントがこの規則に従ってブランチ名を考えます。空なら agent/issue-12-xxxx のような名前になります。決められなかったときも、この名前になります。')}</small></label>
+      <label class="field">${tr('<span>コミットメッセージのひな形</span>')}
+        <input id="sCommitTemplate" class="mono" spellcheck="false" placeholder="${tr('例: feat: {title} ({issue})')}" value="${esc(s.commitTemplate || '')}" />
+        <small>${tr('アプリが作るコミットのメッセージです。{title} はタスクのタイトル、{issue} は Issue（#12 など）、{branch} はブランチ名に置き換えます。空なら agent: タイトル (#12) になります。')}</small></label>
+      <label class="field">${tr('<span>コミットメッセージのルール（自然言語で書けます）</span>')}
+        <textarea id="sCommitRule" rows="2" placeholder="${tr('例: Conventional Commits に従い、件名は英語の命令形で 50 文字以内にする')}">${esc(s.commitRule || '')}</textarea>
+        <small>${tr('ここか、リポジトリの CONTRIBUTING.md・CLAUDE.md・AGENTS.md・commitlint の設定にコミットメッセージのルールがあれば、コミットのたびにタスクのエージェントがルールに従ってメッセージを書きます（ここに書いたルールを優先します）。書けなかったときは、ひな形から作ります。')}</small></label>
+      <label class="field">${tr('<span>PR 本文のひな形（Markdown）</span>')}
+        <textarea id="sPrTemplate" class="mono" rows="4" spellcheck="false" placeholder="${tr('例: ## 概要\n\n## 変更点\n\n## 確認したこと')}">${esc(s.prTemplate || '')}</textarea>
+        <small>${tr('PR を作るとき、エージェントがこのひな形の見出しに沿って本文を書きます。書いておくと、リポジトリの PR テンプレート（.github/pull_request_template.md など）より優先します。')}</small></label>
+      <label class="field">${tr('<span>PR のルール（自然言語で書けます）</span>')}
+        <textarea id="sPrRule" rows="2" placeholder="${tr('例: タイトルは「[種類] 内容」の形で日本語にする。本文の最後に確認手順を書く')}">${esc(s.prRule || '')}</textarea>
+        <small>${tr('PR のタイトルと本文を書くときのルールです。リポジトリのドキュメントのルールと食い違うときは、こちらを優先します。')}</small></label>
       <label class="field">${tr('<span>セットアップスクリプト（worktree を作った直後に動かす）</span>')}
         <textarea id="sSetupScript" class="mono" rows="3" spellcheck="false" placeholder="${tr('例: npm install')}">${esc(s.setupScript || '')}</textarea>
         <small>${tr('エージェントを始める前に、worktree の中で動かします。失敗するとエージェントは始めず、タスクはエラーになります。')}</small></label>
@@ -5959,6 +5971,17 @@ ${tr('読めなかったファイル: {v1}', { v1: (parsed.skipped.join(tr('、'
         integration: $('sIntegration').value,
         branchNamingRule: $('sBranchRule').value.trim(),
         // 変えたときだけ送る（古い版のホストは知らない設定を受け取らないので、変えていなければエラーにしない）
+        ...Object.fromEntries(
+          [
+            ['commitTemplate', 'sCommitTemplate'],
+            ['commitRule', 'sCommitRule'],
+            ['prTemplate', 'sPrTemplate'],
+            ['prRule', 'sPrRule'],
+          ]
+            .map(([k, id]) => [k, $(id).value.trim()])
+            .filter(([k, v]) => v !== String(s[k] || '').trim()),
+        ),
+        // 変えたときだけ送る（古い版のホストは知らない設定を受け取らないので、変えていなければエラーにしない）
         ...($('sSprintBranch').checked !== (s.sprintBranch === true) ? { sprintBranch: $('sSprintBranch').checked } : {}),
         setupScript: $('sSetupScript').value,
         teardownScript: $('sTeardownScript').value,
@@ -6024,6 +6047,10 @@ function sharedKeyLabel(k) {
     baseBranch: tr('ベースブランチ'),
     integration: tr('レビュー後の取り込み方'),
     branchNamingRule: tr('ブランチの命名規則'),
+    commitTemplate: tr('コミットメッセージのひな形'),
+    commitRule: tr('コミットメッセージのルール'),
+    prTemplate: tr('PR 本文のひな形'),
+    prRule: tr('PR のルール'),
     issueProvider: tr('使う課題管理サービス'),
     issueComments: tr('Issue へのコメント'),
     issueStatusSync: tr('Issue のステータスの自動変更'),
@@ -6071,6 +6098,10 @@ const SHARED_FIELD_IDS = {
   baseBranch: 'sBase',
   integration: 'sIntegration',
   branchNamingRule: 'sBranchRule',
+  commitTemplate: 'sCommitTemplate',
+  commitRule: 'sCommitRule',
+  prTemplate: 'sPrTemplate',
+  prRule: 'sPrRule',
   issueProvider: 'sIssueProvider',
   issueComments: 'sIssueComments',
   issueStatusSync: 'sIssueSync',
