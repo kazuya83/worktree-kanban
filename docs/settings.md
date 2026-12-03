@@ -52,6 +52,10 @@ Turns on the API that the `wtk` command and its MCP server use (on by default), 
 | Base branch | Where worktrees are created from. It is also the default merge target. If empty, the checked-out branch is used |
 | How to land after review | **Create a PR** (default; **Create an MR** in a connected GitLab repository) or **Merge directly**. Repositories with no origin or not on GitHub or a connected GitLab, and folders not managed by git, start with "Merge directly" |
 | Branch naming rule | The agent comes up with branch names that follow a rule written in plain language |
+| Commit message template | The message of commits the app makes. `{title}`, `{issue}` and `{branch}` are replaced. If empty, `agent: Title (#12)` |
+| Commit message rules | The agent writes commit messages following rules written in plain language (and the rules in the repository's docs and commitlint config) |
+| PR description template | PR descriptions are written following this template's headings. Takes priority over the repository's PR template |
+| PR rules | Rules for PR titles and descriptions. Take priority over the rules in the repository's docs |
 | Setup, teardown, and run scripts | Scripts run right after a worktree is created, just before it is removed, and from the button in the detail panel ([Usage](usage.md)) |
 | First port to search for tasks, Ports assigned to each task | The development server ports given to each task. By default, 10 at a time from 20000 |
 

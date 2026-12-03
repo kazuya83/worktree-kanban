@@ -1710,6 +1710,59 @@ test('PR テンプレートがあれば、それに従った文面をエージ�
   assert.match(d2.body, /Worktree Kanban/);
 });
 
+test('コミットメッセージ: ひな形があればそれで、ルールがあればエージェントに書いてもらう', async () => {
+  const { store, agents, g } = setup();
+  const subject = (c) => execFileSync('git', ['log', '-1', '--format=%B'], { cwd: c.worktreePath }).toString().trim();
+  agents.askOnce = async () => assert.fail('ルールがなければ聞かない');
+
+  // ひな形だけ
+  store.settings.commitTemplate = 'feat: {title} ({issue})';
+  const a = agents.createCard({ title: 'tpl commit', prompt: 'ひな形' });
+  agents.start(a.id);
+  await waitFor(() => a.status === 'review');
+  assert.strictEqual(subject(a), 'feat: tpl commit');
+
+  // 設定のルールがあれば、エージェントに書いてもらう
+  const prompts = [];
+  agents.askOnce = async (agent, cwd, prompt) => {
+    prompts.push({ cwd, prompt });
+    return '{"message":"feat(app): add rule commit\\n\\nDetails"}';
+  };
+  store.settings.commitRule = '件名は英語の命令形';
+  const b = agents.createCard({ title: 'rule commit', prompt: 'ルール' });
+  agents.start(b.id);
+  await waitFor(() => b.status === 'review');
+  assert.strictEqual(subject(b), 'feat(app): add rule commit\n\nDetails');
+  assert.strictEqual(prompts[0].cwd, b.worktreePath);
+  assert.ok(prompts[0].prompt.includes('件名は英語の命令形') && prompts[0].prompt.includes('feat: rule commit'));
+
+  // 書いてもらえなければひな形
+  agents.askOnce = async () => 'だめ';
+  const c = agents.createCard({ title: 'fallback commit', prompt: 'だめ' });
+  agents.start(c.id);
+  await waitFor(() => c.status === 'review');
+  assert.strictEqual(subject(c), 'feat: fallback commit');
+  assert.ok(g); // リポジトリのドキュメントのルールは commit-message.test.js で確かめる
+});
+
+test('PR: プロジェクトの設定のひな形・ルールを、リポジトリのファイルより優先して渡す', async () => {
+  const { store, agents } = setup();
+  store.settings.prTemplate = '## 背景\n\n## 変更';
+  store.settings.prRule = 'タイトルは [種類] で始める';
+  const c = agents.createCard({ title: 'pr setting', prompt: 'p' });
+  const prompts = [];
+  agents.askOnce = async (agent, cwd, prompt) => {
+    prompts.push(prompt);
+    return '{"title":"[feat] pr setting","body":"## 背景\\nx\\n\\n## 変更\\ny"}';
+  };
+  const d = await agents.prDraft(c.id);
+  assert.strictEqual(d.ai, true);
+  assert.strictEqual(d.title, '[feat] pr setting');
+  assert.ok(d.template && d.docs.length === 1);
+  assert.ok(prompts[0].includes('## 背景') && prompts[0].includes('タイトルは [種類] で始める'));
+  assert.ok(prompts[0].indexOf('タイトルは [種類]') < prompts[0].indexOf('ルールが書かれていそうなドキュメント'));
+});
+
 test('PR テンプレートもルールもなければ、エージェントに聞かずに既定の文面', async () => {
   const { agents } = setup();
   const c = agents.createCard({ title: 'plain', prompt: 'p' });
