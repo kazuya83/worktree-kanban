@@ -305,7 +305,7 @@ function loadView({ cycles = [], cards = [], settings = {}, selection, extra = {
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
     icon: (n) => `<i:${n}>`,
     isChat: (c) => !!c && c.kind === 'chat',
-    isHiddenSubtask: (c) => !!(c && c.subtaskOf),
+    isSubtaskChild: (c) => !!(c && c.subtaskOf),
     cardHtml: (c) => `<card ${c.id}>`,
     runBusy: async (_m, fn) => fn(),
     toast: () => {},

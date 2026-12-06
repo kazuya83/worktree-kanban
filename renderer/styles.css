@@ -1418,3 +1418,12 @@ body.term-resizing { cursor: ns-resize; user-select: none; }
 .bv-pw-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .bv-pw-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bv-pick-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* サブタスク（Pipeline の並列の枝も）と親のカード: 親ごとの色の帯を右端にそろえて出し、サブタスクは少し字下げして「親」の行を付ける */
+.card.fam { box-shadow: inset -4px 0 0 var(--fam); }
+.card.fam-child { margin-left: 10px; }
+.card-parent { display: flex; align-items: center; gap: 6px; min-width: 0; margin: -2px 0 6px; padding: 2px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; background: color-mix(in srgb, var(--fam) 14%, transparent); color: var(--text); }
+.card-parent:hover { background: color-mix(in srgb, var(--fam) 26%, transparent); }
+.card-parent .fam-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 999px; background: var(--fam); }
+.card-parent .cp-label { flex-shrink: 0; font-weight: 700; color: var(--muted); }
+.card-parent .cp-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

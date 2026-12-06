@@ -26,6 +26,7 @@
   "あなたの対応を待っているタスクがあります": {"en":"Some tasks are waiting for you","es":"Hay tareas que esperan tu respuesta","fr":"Des tâches attendent votre action","zh":"有任务在等待你处理"},
   "右下の「＋」からタスクを作れます": {"en":"Create a task with “+” at the bottom right","es":"Crea una tarea con «+» abajo a la derecha","fr":"Créez une tâche avec « + » en bas à droite","zh":"可通过右下角的「＋」创建任务"},
   "未読": {"en":"Unread","es":"Sin leer","fr":"Non lu","zh":"未读"},
+  "親: {title}": {"en":"Parent: {title}","es":"Principal: {title}","fr":"Parent : {title}","zh":"父任务：{title}"},
   "内容が詰まっていないので、開発を開始できません。開いて質問に答えてください": {"en":"The spec is not detailed enough to start development. Open it and answer the questions","es":"La especificación no está lo bastante definida para empezar. Ábrela y responde a las preguntas","fr":"La spécification n’est pas assez précise pour commencer. Ouvrez-la et répondez aux questions","zh":"内容还不够明确，无法开始开发。请打开并回答问题"},
   "サブタスクに分けて進めることを提案しています。開いて、サブタスクでやるかを選んでください": {"en":"It proposes splitting the work into subtasks. Open it and choose whether to use subtasks","es":"Propone dividir el trabajo en subtareas. Ábrela y elige si usar subtareas","fr":"Elle propose de découper le travail en sous-tâches. Ouvrez-la et choisissez","zh":"建议拆分为子任务进行。请打开并选择是否使用子任务"},
   "再開": {"en":"Resume","es":"Reanudar","fr":"Reprendre","zh":"恢复"},
