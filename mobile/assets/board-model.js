@@ -119,9 +119,18 @@
     }
     // 対応が必要なものを上に、あとは新しい順
     const byAttention = (a, b) => (needsYou(b) ? 1 : 0) - (needsYou(a) ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0);
-    // 列ごとのカード（会話と、親が残っているサブタスクは出さない）
+    // 列ごとのカード（会話は出さない。サブタスクのカードも出し、同じ列に親がいれば親のすぐ下に並べる）
     function columnCards(key) {
-      return list.filter((c) => c && !isChat(c) && !isHiddenSubtask(c) && columnOf(c) === key).sort(byAttention);
+      const sorted = list.filter((c) => c && !isChat(c) && columnOf(c) === key).sort(byAttention);
+      const ids = new Set(sorted.map((c) => c.id));
+      const kids = new Map();
+      const rest = [];
+      for (const c of sorted) {
+        const p = subtaskParent(c);
+        if (p && ids.has(p.id)) kids.set(p.id, [...(kids.get(p.id) || []), c]);
+        else rest.push(c);
+      }
+      return rest.flatMap((c) => [c, ...(kids.get(c.id) || [])]);
     }
 
     // 列を動かせるか（デスクトップのドラッグと同じ: Todo → 実行中で開始、レビュー ⇄ 完了）

@@ -504,7 +504,7 @@ function loadChipFns(cards) {
       rendererFn('esc'),
       rendererFn('card'),
       rendererLine(/^const subtaskParent = .*$/m),
-      rendererLine(/^const isHiddenSubtask = .*$/m),
+      rendererLine(/^const isSubtaskChild = .*$/m),
       rendererLine(/^const isChat = .*$/m),
       'function subCounts() { return { done: 1, total: 2, skipped: 0 }; }',
       'function subKids() { return []; }',
@@ -522,7 +522,7 @@ function loadChipFns(cards) {
       'const FlowModel = { nodeOf: () => ({ label: "実装" }), displayText };',
       'function competitors(c) { return c ? [c] : []; }',
       rendererFn('orchChipsHtml'),
-      'Object.assign(this, { subtaskChipHtml, orchChipsHtml, isHiddenSubtask, esc });',
+      'Object.assign(this, { subtaskChipHtml, orchChipsHtml, isSubtaskChild, esc });',
     ].join('\n'),
     ctx,
   );
@@ -652,8 +652,8 @@ test('subtaskChipHtml: 手動のサブタスクを先に判定し、枝のラベ
   const child = { id: 'child', subtaskOf: { parent: 'manual-parent' } };
   assert.match(ctx.subtaskChipHtml(child), /title="「手動の親」のサブタスク"/);
   assert.strictEqual(ctx.subtaskChipHtml({ subtaskOf: { parent: 'gone' } }), '');
-  assert.strictEqual(ctx.isHiddenSubtask(child), true);
-  assert.strictEqual(ctx.isHiddenSubtask(gone), false, '親がボードにいない手動のサブタスクは隠さない');
+  assert.strictEqual(ctx.isSubtaskChild(child), true);
+  assert.strictEqual(ctx.isSubtaskChild(gone), false, '親がボードにいない手動のサブタスクは、親子として扱わない');
 });
 
 test('subtaskChipHtml: 親カード・ふつうのカード・並列のない Pipeline には枝のラベルを出さない', () => {
@@ -768,22 +768,73 @@ test('orchChipsHtml: 親・ふつうのカード・並列のない Pipeline・�
   assert.doesNotMatch(childHtml, /relay-bar|sub-bar/);
 });
 
-test('isHiddenSubtask: 並列の枝は、親がボードにいても隠さない', () => {
+test('isSubtaskChild: 並列の枝は、手動のサブタスクとしては扱わない', () => {
   const parent = { id: 'parent', title: '親' };
   const branch = branchCard();
   const child = { id: 'child', subtaskOf: { parent: 'parent' } };
   const ctx = loadChipFns([parent, branch, child]);
-  assert.strictEqual(ctx.isHiddenSubtask(branch), false);
-  assert.strictEqual(ctx.isHiddenSubtask(parent), false);
-  assert.strictEqual(ctx.isHiddenSubtask(child), true);
-  assert.strictEqual(ctx.isHiddenSubtask(null), false);
-  assert.strictEqual(ctx.isHiddenSubtask(undefined), false);
-  assert.strictEqual(ctx.isHiddenSubtask({ relay: { branchOf: { parent: 'missing', index: 0 } } }), false);
+  assert.strictEqual(ctx.isSubtaskChild(branch), false);
+  assert.strictEqual(ctx.isSubtaskChild(parent), false);
+  assert.strictEqual(ctx.isSubtaskChild(child), true);
+  assert.strictEqual(ctx.isSubtaskChild(null), false);
+  assert.strictEqual(ctx.isSubtaskChild(undefined), false);
+  assert.strictEqual(ctx.isSubtaskChild({ relay: { branchOf: { parent: 'missing', index: 0 } } }), false);
 
   const src = read('renderer.js');
   const hidden = src.slice(src.indexOf('const subtaskParent'), src.indexOf('const subtasksRunning'));
   assert.match(hidden, /c\.subtaskOf/);
   assert.doesNotMatch(hidden, /branchOf|isPipelineSubtask/);
+});
+
+function loadFamilyFns(cards) {
+  const ctx = { AppView: { isPipelineSubtask }, IssueRef: require('../renderer/issue-ref.js'), tr, state: { board: { cards } } };
+  vm.createContext(ctx);
+  vm.runInContext(
+    [
+      rendererFn('esc'),
+      rendererFn('card'),
+      rendererLine(/^const subtaskParent = .*$/m),
+      rendererFn('familyColor'),
+      rendererFn('boardParentOf'),
+      rendererFn('familyOf'),
+      rendererFn('parentRowHtml'),
+      rendererFn('groupFamilies'),
+      'Object.assign(this, { familyOf, parentRowHtml, groupFamilies });',
+    ].join('\n'),
+    ctx,
+  );
+  return ctx;
+}
+
+test('ボード: サブタスクのカードも出し、親と同じ色の帯と「親」の行で紐づきを示す', () => {
+  const parent = { id: 'parent', title: '親のタスク', subtasks: { phase: 'run', items: [] } };
+  const other = { id: 'other', title: 'ほかの親', subtasks: { phase: 'run', items: [] } };
+  const child = { id: 'child', title: '子', subtaskOf: { parent: 'parent', key: 'a' } };
+  const child2 = { id: 'child2', title: '子2', subtaskOf: { parent: 'other', key: 'a' } };
+  const branch = branchCard({ parent: 'other' });
+  const plain = { id: 'plain', title: 'ふつう' };
+  const orphan = { id: 'orphan', title: '親なし', subtaskOf: { parent: 'gone', key: 'a' } };
+  const ctx = loadFamilyFns([parent, other, child, child2, branch, plain, orphan]);
+  const fp = ctx.familyOf(parent);
+  const fc = ctx.familyOf(child);
+  assert.strictEqual(fp.child, false);
+  assert.strictEqual(fc.child, true);
+  assert.strictEqual(fc.parent, parent);
+  assert.strictEqual(fc.color, fp.color, '親と子は同じ色');
+  assert.notStrictEqual(ctx.familyOf(child2).color, fc.color, '別の親の子は別の色');
+  assert.strictEqual(ctx.familyOf(branch).parent, other, 'Pipeline の並列の枝も親に紐づける');
+  assert.strictEqual(ctx.familyOf(plain), null);
+  assert.strictEqual(ctx.familyOf(orphan), null, '親がいないサブタスクは親子として出さない');
+  const row = ctx.parentRowHtml(parent);
+  assert.match(row, /data-open-card="parent"/);
+  assert.match(row, /親のタスク/);
+  // 同じ列に親がいれば、親のすぐ下に並べる
+  assert.deepStrictEqual(Array.from(ctx.groupFamilies([child, plain, child2, parent, other]), (c) => c.id), ['plain', 'parent', 'child', 'other', 'child2']);
+  assert.deepStrictEqual(Array.from(ctx.groupFamilies([child, plain]), (c) => c.id), ['child', 'plain'], '親が別の列なら並びはそのまま');
+
+  // ボードはサブタスクのカードを外さない
+  const src = read('renderer.js');
+  assert.match(src, /const boardCards = cards\.filter\(\(c\) => !isChat\(c\)\);/);
 });
 
 test('使い方: 並列の枝のカードに「サブタスク」のラベルが付くと書いてある', () => {

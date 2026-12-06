@@ -36,7 +36,7 @@ async function completeNoGit(c) {
 }
 // git のリポジトリのタスクで、マージや PR の作成の代わりに「完了にする」を出すか（差分がなかったときなど）
 const canCompleteWithoutMerge = (c) =>
-  !!c && !isChat(c) && !isNoGit(c) && (c.status === 'review' || c.status === 'failed') && !!c.worktreePath && !c.conflict && !c.afterDone && !isHiddenSubtask(c) && !subtasksBlockMerge(c) && !(c.relay && c.relay.waiting);
+  !!c && !isChat(c) && !isNoGit(c) && (c.status === 'review' || c.status === 'failed') && !!c.worktreePath && !c.conflict && !c.afterDone && !isSubtaskChild(c) && !subtasksBlockMerge(c) && !(c.relay && c.relay.waiting);
 const COMPLETE_GIT_TITLE = tr('マージや PR を作らずに完了にします。変更がなければ worktree とブランチを片付けます。変更があれば、worktree とブランチは残します');
 // git のリポジトリのタスクを、マージや PR を作らずに完了にする
 async function completeWithoutMerge(c) {
@@ -582,8 +582,10 @@ function cardHtml(c) {
   const since = c.status === 'running' ? c.startedAt : null;
   // 自分の操作が要るカードは同じ色でそろえる。承認と質問はエージェントが止まって待っているので、目立たせる
   const look = bcls === 'conflict' && waiting ? 'conflicting' : needsYouLook(c) ? `needs-you${(c.questions || []).length || (c.permissions || []).length ? ' blocking' : ''}` : '';
+  const fam = familyOf(c);
   return `
-    <div class="card s-${c.status} ${isChat(c) ? 'chat' : ''} ${look} ${state.selected === c.id ? 'selected' : ''}" draggable="${canDragCard(c) || CycleView.canDrag(c)}" data-id="${c.id}">
+    <div class="card s-${c.status} ${isChat(c) ? 'chat' : ''} ${look} ${state.selected === c.id ? 'selected' : ''}${fam ? ` fam${fam.child ? ' fam-child' : ' fam-parent'}` : ''}" ${fam ? `style="--fam:${fam.color}"` : ''} draggable="${canDragCard(c) || CycleView.canDrag(c)}" data-id="${c.id}">
+      ${fam && fam.child ? parentRowHtml(fam.parent) : ''}
       <div class="card-top">
         ${badgeHtml(c)}
         ${isUnreadChat(c) ? tr('<span class="unread-chip" title="まだ読んでいない返事があります">未読</span>') : ''}
@@ -922,8 +924,8 @@ function renderBoard() {
   boardEl.querySelectorAll('.column[data-col]').forEach((sec) => {
     sec.querySelectorAll('.cards').forEach((list) => (colScroll[scrollKey(sec, list)] = list.scrollTop));
   });
-  // サブタスクは親のカードにまとめて出す
-  const boardCards = cards.filter((c) => !isChat(c) && !isHiddenSubtask(c));
+  // サブタスクのカードもボードに出す（どの親のサブタスクかは、カードの「親」の行と左の色の帯で分かる）
+  const boardCards = cards.filter((c) => !isChat(c));
   // スプリント: 上のタブ・左のサイドバーでは選んだスプリントのタスクだけ、スイムレーンではスプリントごとの段に分ける
   const cv = CycleView.mode();
   boardEl.className = `board cv-${cv}`;
@@ -955,7 +957,28 @@ function renderBoard() {
 // その列に出すカード（列とレーンの条件で振り分ける。サブタスクを動かしている親は「実行中」の段階）
 function columnCards(list, col) {
   const cfg = boardConfig();
-  return list.filter((c) => (BoardColumns.placeOf(cfg, c) || {}).col === col.key).sort(byAttention);
+  return groupFamilies(list.filter((c) => (BoardColumns.placeOf(cfg, c) || {}).col === col.key).sort(byAttention));
+}
+// 同じ列（レーン）に親がいるサブタスクは、親のすぐ下に並べる（並びの順はそのまま）
+function groupFamilies(sorted) {
+  const ids = new Set(sorted.map((c) => c.id));
+  const kidsOf = new Map();
+  const rest = [];
+  for (const c of sorted) {
+    const p = boardParentOf(c);
+    if (p && ids.has(p.id)) {
+      if (!kidsOf.has(p.id)) kidsOf.set(p.id, []);
+      kidsOf.get(p.id).push(c);
+    } else rest.push(c);
+  }
+  if (!kidsOf.size) return sorted;
+  const out = [];
+  const add = (c, depth) => {
+    out.push(c);
+    if (depth < 5) for (const k of kidsOf.get(c.id) || []) add(k, depth + 1);
+  };
+  for (const c of rest) add(c, 0);
+  return out.length === sorted.length ? out : sorted;
 }
 // 列の中身。レーンが2つ以上あれば、上下に区切って出す（withEmpty: 空のときに「なし」を出す）
 function columnInnerHtml(list, col, withEmpty) {
@@ -1029,6 +1052,13 @@ document.addEventListener('visibilitychange', markSeenIfOpen);
 // ボード上のクリック・ドラッグ（イベント委譲）
 $('board').addEventListener('click', boardClick);
 function boardClick(e) {
+  // サブタスクのカードの「親」の行: 親のタスクを開く
+  const op = e.target.closest('[data-open-card]');
+  if (op) {
+    e.stopPropagation();
+    if (card(op.dataset.openCard)) select(op.dataset.openCard);
+    return;
+  }
   const rs = e.target.closest('[data-resume]');
   if (rs) {
     e.stopPropagation();
@@ -1076,7 +1106,7 @@ $('board').addEventListener('mousedown', (e) => {
 });
 // ボードのドラッグ&ドロップ: 列を動かして状態を変える（Todo → 実行中で開始、レビュー ⇄ 完了。マージとは切り離す）
 function canDragCard(c) {
-  return BoardColumns.canDrag(c) && !isHiddenSubtask(c);
+  return BoardColumns.canDrag(c) && !isSubtaskChild(c);
 }
 // カードが今いる列とレーン
 function boardPlaceOf(c) {
@@ -1085,7 +1115,7 @@ function boardPlaceOf(c) {
 // その列（とレーン）へ動かせるか（動かせない列は、落とす場所として光らせない）。
 // 別の列へは列の設定の「次に進んでよい列」だけ。同じ列の中のレーンは、いつでも動かせる
 function canDropCard(c, to, slot) {
-  return !!c && !isHiddenSubtask(c) && BoardColumns.canPlace(boardConfig(), c, to, slot || null);
+  return !!c && !isSubtaskChild(c) && BoardColumns.canPlace(boardConfig(), c, to, slot || null);
 }
 let boardDragId = null;
 let boardDragLane = null; // スイムレーンで、ドラッグを始めた段（スプリントの ID か 'none'）
@@ -1588,13 +1618,13 @@ function relayFlowHtml(c) {
 }
 
 // ---------------- サブタスク ----------------
-// 親のタスクのブランチから分けて動かし、終わったものから親のブランチにマージする。サブタスクのカードはボードに出さず、親のカードにまとめて出す
+// 親のタスクのブランチから分けて動かし、終わったものから親のブランチにマージする。サブタスクのカードもボードに出し、親のカードと同じ色の帯と「親」の行で紐づきを示す
 // サブタスクに分けられるタスクか（git のふつうのタスク。Pipeline・競争・会話・サブタスク自身は分けない）
 const canHaveSubtasks = (c) => !!c && !isChat(c) && !isNoGit(c) && !c.relay && !c.compete && !c.subtaskOf;
 const hasSubtasks = (c) => !!(c && c.subtasks && c.subtasks.items.length);
 const subtaskParent = (c) => (c && c.subtaskOf ? card(c.subtaskOf.parent) || null : null);
-// ボードに出さないカード（親が残っているサブタスク）
-const isHiddenSubtask = (c) => !!subtaskParent(c);
+// 親が残っているサブタスクのカード。ボードには出すが、列の移動・マージは親のサブタスクタブ（または「取り込む」）で行う
+const isSubtaskChild = (c) => !!subtaskParent(c);
 // サブタスクを動かしているあいだ（親は「実行中」の列に置く）
 const subtasksRunning = (c) => !!(c && c.subtasks && c.subtasks.phase === 'run');
 // 親のマージ・PR を止めているか（サブタスクが終わって、仕上げが済むまで）
@@ -1711,6 +1741,31 @@ function subtaskChipHtml(c) {
   const n = subCounts(c);
   const check = subKids(c).filter(subtaskNeedsCheck).length;
   return tr('<span class="orch-chip sub" title="サブタスクに分けて進めています（{v}）">{v2}サブタスク {done}/{skipped} 完了{v3}</span>', { v: (esc(subPhaseText(c))), v2: (icon('branch')), done: (n.done), skipped: (n.total - n.skipped), v3: (check ? tr('・確認待ち {check}', { check }) : '') });
+}
+// 親子の色: 親のカードの ID から色を決め、親とそのサブタスク（Pipeline の並列の枝も）のカードの左の帯にそろえて出す
+function familyColor(id) {
+  let h = 0;
+  for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `hsl(${h % 360} 70% 55%)`;
+}
+// サブタスク・並列の枝の親のカード（親がボードにいなければ null）
+function boardParentOf(c) {
+  if (!c) return null;
+  if (c.subtaskOf) return subtaskParent(c);
+  if (AppView.isPipelineSubtask(c)) return card(c.relay.branchOf.parent) || null;
+  return null;
+}
+// カードが親子のどちらか: { child, parent, color }。サブタスクを動かしている（動かした）親も色を付ける
+function familyOf(c) {
+  const p = boardParentOf(c);
+  if (p) return { child: true, parent: p, color: familyColor(p.id) };
+  const kids = state.board.cards.some((k) => k !== c && boardParentOf(k) === c);
+  return kids ? { child: false, parent: c, color: familyColor(c.id) } : null;
+}
+// サブタスクのカードの「親」の行（押すと親のタスクを開く）
+function parentRowHtml(p) {
+  const title = p.issue ? `${IssueRef.keyOf(p.issue)} ${IssueRef.stripKey(p.title, p.issue)}` : p.title;
+  return tr('<div class="card-parent" data-open-card="{id}" title="親のタスクを開く: {title}"><span class="fam-dot"></span><span class="cp-label">親</span><span class="cp-title">{title}</span></div>', { id: esc(p.id), title: esc(title) });
 }
 // サブタスクのタスク: 親のタスクと、マージのしかた（進捗タブに出す）
 function subtaskChildHtml(c) {
@@ -2445,7 +2500,7 @@ function renderDetailHead() {
     (s === 'running' || s === 'queued') && tr('<button class="btn" data-act="stop">{v}停止</button>', { v: (icon('stop')) }),
     (s === 'review' || s === 'failed') && isNoGit(c) &&
       tr('<button class="btn primary" data-act="complete" title="{COMPLETE_TITLE}">{v}完了にする</button>', { COMPLETE_TITLE, v: (icon('check')) }),
-    (s === 'review' || s === 'failed') && c.worktreePath && !isHiddenSubtask(c) && !subtasksBlockMerge(c) &&
+    (s === 'review' || s === 'failed') && c.worktreePath && !isSubtaskChild(c) && !subtasksBlockMerge(c) &&
       (state.board.settings.integration === 'pr'
         ? `<button class="btn primary" data-act="pr">${icon('pr')}${c.prUrl ? prTr(c, tr('PR を更新…')) : prTr(c, tr('PR を作成…'))}</button>`
         : tr('<button class="btn primary" data-act="merge">{v}マージ…</button>', { v: (icon('merge')) })),

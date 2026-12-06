@@ -544,7 +544,7 @@
     const unread = m.isUnreadChat(c, S.selected) || unreadIds.has(c.id);
     const el = h(
       'article.card',
-      { class: `s-${c.status}${waiting ? ' attn' : ''}`, tabindex: '0', onclick: () => go('detail', { id: c.id }) },
+      { class: `s-${c.status}${waiting ? ' attn' : ''}${m.subtaskParent(c) ? ' sub-child' : ''}`, tabindex: '0', onclick: () => go('detail', { id: c.id }) },
       h(
         'div.card-top',
         null,
@@ -553,6 +553,7 @@
         c.status === 'running' && c.startedAt ? h('span.elapsed', { dataset: { since: String(c.startedAt) }, text: elapsed(c.startedAt) }) : null,
         c.costUsd ? h('span.cost', { text: `$${Number(c.costUsd).toFixed(2)}` }) : null,
       ),
+      m.subtaskParent(c) ? h('div.card-parent', { text: tr('親: {title}', { title: m.subtaskParent(c).title || '' }) }) : null,
       h('div.card-title', { text: c.title || '' }),
       c.error && c.status === 'failed' ? h('div.card-err', { text: c.error }) : null,
       c.lastMessage && !waiting ? h('div.card-msg', { text: MobileMarkdown.plain(c.lastMessage) }) : null,

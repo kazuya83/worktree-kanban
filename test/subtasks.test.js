@@ -127,6 +127,59 @@ test('サブタスク: 提案を受けて分け、同じファイルのコンフ
   assert.ok(!/<<<<<<<|>>>>>>>/.test(shared));
 });
 
+test('subtasks: 2回目以降のサブタスクは新しい回として足し、key を前の回と重ならないようにする', () => {
+  const st = { items: [{ key: 'api', title: 'API', prompt: 'a', after: [], state: 'merged' }, { key: 'ui', title: '画面', prompt: 'u', after: ['api'], state: 'merged' }], phase: 'done' };
+  assert.strictEqual(Subtasks.currentRound(st), 1);
+  const next = Subtasks.nextRound(st, Subtasks.cleanItems([{ key: 'api', title: 'API2', prompt: 'a2' }, { key: 'docs', title: 'Docs', prompt: 'd', after: ['api'] }]));
+  assert.strictEqual(next.round, 2);
+  assert.deepStrictEqual(next.items.map((x) => x.key), ['api-r2', 'docs']);
+  assert.deepStrictEqual(next.items[1].after, ['api-r2']);
+  assert.ok(next.items.every((x) => x.round === 2 && x.state === 'pending'));
+  const st2 = { ...st, items: [...st.items, ...next.items], round: 2 };
+  assert.deepStrictEqual(Subtasks.roundItems(st2).map((x) => x.key), ['api-r2', 'docs']);
+  assert.deepStrictEqual(Subtasks.roundItems(st2, 1).map((x) => x.key), ['api', 'ui']);
+  // 仕上げの報告は今の回の分だけ
+  st2.items[2].state = 'merged';
+  st2.items[3].state = 'skipped';
+  const fin = Subtasks.buildFinishPrompt({ subtasks: st2, prompt: 'p' });
+  assert.match(fin, /サブタスク（1 個）/);
+  assert.match(fin, /### API2/);
+  assert.doesNotMatch(fin, /### 画面/);
+  // 追加の指示に付けるルール
+  assert.match(Subtasks.withFollowProposeNote('つづけて'), /^つづけて\n\n---\n\n# この指示をサブタスクに分けるか/);
+  assert.doesNotMatch(Subtasks.withFollowProposeNote('つづけて'), /前に分けたサブタスク/);
+  assert.match(Subtasks.withFollowProposeNote('つづけて', { hadSubtasks: true }), /前に分けたサブタスクは、すべて終わっています/);
+});
+
+test('サブタスク: 同じカードで追加の指示を送るたびに、サブタスクに分けて進められる（前の回は残し、新しい回として足す）', async () => {
+  const { agents, store } = setup();
+  const [p] = agents.createTask({ title: '続けて頼む作業', prompt: '最初の作業 [split-me]', agent: 'claude' });
+  agents.start(p.id);
+  // 最初の指示では（仕様の確認をしない設定なので）提案を頼まない
+  await waitFor(() => p.status === 'review');
+  assert.ok(!p.subtaskProposal);
+  // 1回目の追加の指示: 提案 → サブタスクで進める
+  agents.send(p.id, '画面と API を足して [split-me]');
+  await waitFor(() => p.subtaskProposal && p.status === 'review');
+  assert.ok(!/この指示をサブタスクに分けるか/.test(p.lastPromptSent || ''), 'ルールはログ・チェックポイントに残さない');
+  await agents.acceptSubtasks(p.id, { merge: 'auto' });
+  await waitFor(() => p.subtasks.phase === 'done' && p.status === 'review', 30000);
+  assert.deepStrictEqual(p.subtasks.items.map((x) => x.key), ['api', 'ui']);
+  // 2回目の追加の指示: もう一度提案 → 前の回を残したまま足す
+  agents.send(p.id, 'もう一度、画面と API を足して [split-me]');
+  await waitFor(() => p.subtaskProposal && p.status === 'review');
+  await agents.acceptSubtasks(p.id, { merge: 'auto' });
+  assert.strictEqual(p.subtasks.round, 2);
+  assert.deepStrictEqual(p.subtasks.items.map((x) => x.key), ['api', 'ui', 'api-r2', 'ui-r2']);
+  const kid = await waitFor(() => p.subtasks.items[2].cardId && store.card(p.subtasks.items[2].cardId));
+  assert.strictEqual(kid.subtaskOf.parent, p.id);
+  await waitFor(() => p.subtasks.phase === 'done' && p.status === 'review', 40000);
+  assert.deepStrictEqual(p.subtasks.items.map((x) => x.state), ['merged', 'merged', 'merged', 'merged']);
+  // 仕上げは今の回の分だけ
+  const finish = [...(p.logs || [])].reverse().find((l) => l.kind === 'user' && /このタスクのブランチにマージしました/.test(l.text));
+  assert.match(finish.text, /サブタスク（2 個）/);
+});
+
 test('サブタスク: 「確かめてからマージ」では、取り込むまで親のブランチに入れない', async () => {
   const { agents, store } = setup();
   const [p] = agents.createTask({ title: '確かめる作業', prompt: '作業する', agent: 'claude' });

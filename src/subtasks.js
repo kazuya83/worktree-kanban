@@ -17,6 +17,7 @@
 //          'run'   サブタスクを動かしている
 //          'done'  すべてマージした（親が仕上げをして、レビューへ）
 //   note?: 分け方の説明（エージェントの返事）
+//   round?: 何回目のサブタスクか（追加の指示のたびに分けたときに増える。省略は 1）。items の round も同じ（省略は 1）
 // }
 // 提案: c.subtaskProposal = { items, at }（ユーザーが「サブタスクでやる」と答えたら c.subtasks にする）
 // サブタスクのカード: c.subtaskOf = { parent, key, approved? }
@@ -152,6 +153,54 @@ function withProposeNote(prompt) {
   return `${prompt}\n\n---\n\n${SUBTASK_PROPOSE_PROMPT}`;
 }
 
+// 追加の指示（同じカードでの2回目以降の会話）でも、大きな作業ならサブタスクに分けられるようにする
+const SUBTASK_FOLLOW_PROMPT = [
+  '# この指示をサブタスクに分けるかを判断してください',
+  '',
+  '上の指示（追加の指示）が、独立した大きな作業をいくつも含み、分けたほうが速く・確実に進められるときだけ、ファイルを変えずにサブタスクを提案して、そこで止まってください（ほとんどの指示は、分けずにそのまま進めてください。質問への答えや小さな直しでは提案しないでください）。',
+  'サブタスクは、それぞれ別のエージェントがこのタスクのブランチから分けたブランチで作業し、終わったものからこのブランチにマージします。',
+  `  1. 1行目に \`${SUBTASK_MARKER}\` とだけ書く（ユーザーには表示されません）`,
+  '  2. 分け方と理由を短く説明し、サブタスクを番号付きで並べ、「この分け方で、サブタスクにして進めますか？」のような質問で終える',
+  `  3. 返事のいちばん最後に、\`\`\`${SUBTASK_LANG} のコードブロックで JSON を付ける。形: [{"key": "api", "title": "短い名前", "prompt": "このサブタスクでやることの詳しい指示", "after": ["先に終わっている必要があるサブタスクの key"]}]（2〜${MAX_SUBTASKS - 4} 個）`,
+].join('\n');
+
+// hadSubtasks: 前にサブタスクに分けたことがある（それはもう終わっているので、今回の指示の分だけを提案してもらう）
+function withFollowProposeNote(message, { hadSubtasks = false } = {}) {
+  const extra = hadSubtasks ? '\n前に分けたサブタスクは、すべて終わっています。今回の指示の分だけを提案してください。' : '';
+  return `${message}\n\n---\n\n${SUBTASK_FOLLOW_PROMPT}${extra}`;
+}
+
+const roundOf = (x) => (x && Number.isInteger(x.round) && x.round > 0 ? x.round : 1);
+// 今のサブタスクの回（いちばん新しい回）
+function currentRound(st) {
+  return st ? Math.max(st.round || 1, ...st.items.map(roundOf)) : 1;
+}
+// 今の回のサブタスク（仕上げの報告・ほかのサブタスクの一覧に使う）
+function roundItems(st, round = currentRound(st)) {
+  return st ? st.items.filter((x) => roundOf(x) === round) : [];
+}
+
+/**
+ * 終わったサブタスクのあとに、新しい回のサブタスクを足す（同じカードで、追加の指示のたびに分けるとき）
+ * key は前の回と重ならないように付け直し、after も合わせて直す
+ * @returns {{ round: number, items: object[] }} 足すサブタスク（state: 'pending'）
+ */
+function nextRound(st, list) {
+  const round = currentRound(st) + 1;
+  const used = new Set((st ? st.items : []).map((x) => x.key));
+  const rename = new Map();
+  for (const x of list) {
+    let key = x.key;
+    if (used.has(key)) {
+      key = `${x.key}-r${round}`.slice(0, 40);
+      for (let n = 2; used.has(key); n++) key = `${x.key}-r${round}-${n}`.slice(0, 40);
+    }
+    used.add(key);
+    rename.set(x.key, key);
+  }
+  return { round, items: list.map((x) => ({ ...x, key: rename.get(x.key), after: x.after.map((a) => rename.get(a)).filter(Boolean), round, state: 'pending' })) };
+}
+
 // サブタスクが決まっているタスク（手動で足した・GitHub のサブIssue）の最初の指示: 順番を決めてもらう
 function buildPlanPrompt(items) {
   const lines = [
@@ -193,7 +242,7 @@ function buildChildPrompt(parent, item) {
     item.prompt,
   ];
   if (item.issue) lines.push('', `（Issue ${keyOf(item.issue)} ${item.issue.url || ''} のサブタスクです）`.replace(/\s+）/, '）'));
-  const others = st.items.filter((x) => x.key !== item.key);
+  const others = roundItems(st, roundOf(item)).filter((x) => x.key !== item.key);
   if (others.length) {
     lines.push('', '## ほかのサブタスク（参考。ここでは作業しないでください）');
     for (const x of others) {
@@ -210,7 +259,8 @@ function buildChildPrompt(parent, item) {
 // すべてのサブタスクが完了の列に入ったあとに、親のエージェントに頼む仕上げ
 // withTask: 親のエージェントがまだ一度も動いていない（サブタスクだけ開始した）ときは、全体の指示も付ける
 function buildFinishPrompt(parent, { withTask = false } = {}) {
-  const items = parent.subtasks.items;
+  // 前の回のサブタスクは、そのときに仕上げを済ませている。今の回の分だけを報告する
+  const items = roundItems(parent.subtasks);
   const merged = items.filter((x) => x.state === 'merged');
   const skipped = items.filter((x) => x.state === 'skipped' || x.state === 'done');
   const lines = [
@@ -300,6 +350,11 @@ module.exports = {
   stripSubtasks,
   SUBTASK_PROPOSE_PROMPT,
   withProposeNote,
+  SUBTASK_FOLLOW_PROMPT,
+  withFollowProposeNote,
+  currentRound,
+  roundItems,
+  nextRound,
   buildPlanPrompt,
   withPlanNote,
   buildChildPrompt,

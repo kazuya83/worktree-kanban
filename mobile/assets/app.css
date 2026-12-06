@@ -467,6 +467,19 @@ select:focus {
   margin-top: 6px;
   word-break: break-word;
 }
+/* サブタスクのカード: 親の下に少し字下げして、どの親のサブタスクかを出す */
+.card.sub-child {
+  margin-left: 14px;
+  border-left: 3px solid var(--accent);
+}
+.card-parent {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .card-msg,
 .card-err {
   font-size: 14px;

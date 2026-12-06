@@ -17,7 +17,7 @@
 //   canDrag(c) / canDropOn(c, target) / dropOn(c, target) / canLaneDrop(c, from, to) / moveLane(c, from, to)
 // }
 // 設定「スプリントごとにブランチを作る」がオンのときは、スプリントのブランチと「ベースにマージ」「PR を作る」も出す
-/* global api, icon, esc, $, state, CycleModel, openModal, closeModal, runBusy, toast, renderBoard, cardHtml, isChat, isHiddenSubtask */
+/* global api, icon, esc, $, state, CycleModel, openModal, closeModal, runBusy, toast, renderBoard, cardHtml, isChat, isSubtaskChild */
 (function (root) {
   const i18n = typeof module === 'object' && module.exports ? require('./i18n.js') : root.I18n;
   function tr(key, vars) {
@@ -392,7 +392,7 @@
 
   // 詳細の上の段の「スプリント」ボタン（会話・サブタスクには出さない）
   function detailButtonHtml(c) {
-    if (isChat(c) || isHiddenSubtask(c)) return '';
+    if (isChat(c) || isSubtaskChild(c)) return '';
     const names = idsOf(c).map((id) => findCycle(id)).filter(Boolean).map((cy) => cy.name);
     const title = names.length ? tr('入っているスプリント: {names}', { names: names.join(tr('、')) }) : tr('どのスプリントにも入っていません');
     return `<button class="btn ghost" data-act="cycles" title="${esc(title)}">${icon('flag')}${names.length ? tr('スプリント（{n}）', { n: names.length }) : tr('スプリント')}</button>`;
@@ -441,7 +441,7 @@
   // ---- ドラッグ&ドロップ ----
   // スプリントへ動かせるカードか（スプリントがあり、会話・親に入っているサブタスクでない）
   function canDrag(c) {
-    return !!c && cycles().length > 0 && !isChat(c) && !isHiddenSubtask(c);
+    return !!c && cycles().length > 0 && !isChat(c) && !isSubtaskChild(c);
   }
   // タブ・サイドバーのスプリント（'none' は外す）へ落とせるか（もう入っているなら光らせない）
   function canDropOn(c, target) {

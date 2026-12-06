@@ -97,7 +97,14 @@ test('カードの見方: 列・確認待ち・バッジ・動かせる列・入
   const m = BM.model(cards);
   assert.deepStrictEqual(m.columnCards('todo').map((c) => c.id), ['a']);
   assert.deepStrictEqual(m.columnCards('running').map((c) => c.id), ['f', 'b'], 'サブタスクを動かしている親は実行中。対応待ちが上');
-  assert.deepStrictEqual(m.columnCards('review').map((c) => c.id), ['i', 'c', 'd'], '会話と隠れたサブタスクは出さない');
+  assert.deepStrictEqual(m.columnCards('review').map((c) => c.id), ['i', 'g', 'c', 'd'], '会話は出さない。サブタスクのカードは出す（親が別の列なら並びはそのまま）');
+  // 同じ列に親がいれば、サブタスクは親のすぐ下に並ぶ
+  const m2 = BM.model([
+    { id: 'p', status: 'review', createdAt: 1 },
+    { id: 'x', status: 'review', createdAt: 2 },
+    { id: 'k', status: 'review', createdAt: 3, subtaskOf: { parent: 'p' } },
+  ]);
+  assert.deepStrictEqual(m2.columnCards('review').map((c) => c.id), ['x', 'p', 'k']);
   assert.strictEqual(m.needsYou(cards[2]), true);
   assert.deepStrictEqual(m.badge(cards[2]), ['waiting', '承認待ち']);
   assert.deepStrictEqual(m.badge(cards[8]), ['interrupted', '中断']);

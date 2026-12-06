@@ -1837,6 +1837,11 @@ class AgentManager extends EventEmitter {
     return !!c && !isChat(c) && !isNoGit(c) && !c.relay && !c.compete && !c.subtaskOf && !c.afterDone;
   }
 
+  // 追加の指示で、サブタスクに分けることを提案してもらえるか（worktree があり、動いているサブタスクがないとき）
+  canFollowWithSubtasks(c) {
+    return this.canHaveSubtasks(c) && !c.readOnly && !!c.worktreePath && (!c.subtasks || c.subtasks.phase === 'done');
+  }
+
   // サブタスクのカードの、親のカード
   subtaskParentOf(c) {
     const b = c && c.subtaskOf;
@@ -1865,7 +1870,8 @@ class AgentManager extends EventEmitter {
       this.log(c, 'system',tr('サブタスク {length} 個を動かし始めます（{v}）。それぞれ、このブランチ {branch} から分けた worktree で動かし、終わったものからこのブランチにマージします', { length: st.items.length, v: Subtasks.describeOrder(st.items), branch: c.branch }));
       return 'started';
     }
-    if (!st && plan && plan.length >= 2) {
+    // サブタスクがまだないとき、または前の回のサブタスクがすべて終わったあと（追加の指示で、もう一度分けるとき）
+    if ((!st || st.phase === 'done') && plan && plan.length >= 2) {
       c.subtaskProposal = { items: plan, at: Date.now() };
       return 'proposed';
     }
@@ -1921,11 +1927,23 @@ class AgentManager extends EventEmitter {
         }
       }
       if (!this.store.card(id) || !c.subtaskProposal) return;
-      c.subtasks = { items: list.map((x) => ({ ...x, state: 'pending' })), merge: Subtasks.cleanMergeMode(merge || this.defaultSubtaskMerge(c)), phase: 'run', note: truncate(c.lastText || '', 4000) };
+      const mode = Subtasks.cleanMergeMode(merge || this.defaultSubtaskMerge(c));
+      const note = truncate(c.lastText || '', 4000);
+      let added;
+      if (c.subtasks && c.subtasks.phase === 'done') {
+        // 前の回のサブタスクがすべて終わったあとの、追加の指示での分け方: 前の回は残したまま、新しい回として足す
+        const next = Subtasks.nextRound(c.subtasks, list);
+        added = next.items;
+        c.subtasks = { ...c.subtasks, items: [...c.subtasks.items, ...added], merge: mode, phase: 'run', note, round: next.round };
+        delete c.subtasks.auto;
+      } else {
+        added = list.map((x) => ({ ...x, state: 'pending' }));
+        c.subtasks = { items: added, merge: mode, phase: 'run', note };
+      }
       c.subtaskProposal = null;
       c.awaitingReply = false;
       this.log(c, 'user', c.subtasks.merge === 'review' ? tr('サブタスクに分けて進めます（{n} 個・終わったら確かめてからマージ）', { n: list.length }) : tr('サブタスクに分けて進めます（{n} 個・終わったら自動でマージ）', { n: list.length }));
-      this.log(c, 'system',tr('サブタスク {length} 個を動かし始めます（{v}）。それぞれ、このブランチ {branch} から分けた worktree で動かし、終わったものからこのブランチにマージします', { length: list.length, v: Subtasks.describeOrder(c.subtasks.items), branch: c.branch }));
+      this.log(c, 'system',tr('サブタスク {length} 個を動かし始めます（{v}）。それぞれ、このブランチ {branch} から分けた worktree で動かし、終わったものからこのブランチにマージします', { length: list.length, v: Subtasks.describeOrder(added), branch: c.branch }));
       this.changed(c);
     } catch (err) {
       this.changed(c);
@@ -1941,7 +1959,7 @@ class AgentManager extends EventEmitter {
     const c = this.must(id);
     if (!c.subtaskProposal) throw new Error(tr('サブタスクの提案はありません'));
     c.subtaskProposal = null;
-    this.send(id, tr('サブタスクに分けずに、このタスクのまま開発を進めてください（もうサブタスクの提案はしないでください）。'));
+    this.send(id, tr('サブタスクに分けずに、このタスクのまま開発を進めてください（もうサブタスクの提案はしないでください）。'), null, null, { noPropose: true });
   }
 
   // サブタスクを親のブランチに取り込める状態か（manual: ユーザーが確かめて取り込むときは、失敗で終わったものも取り込める）
@@ -2718,7 +2736,7 @@ class AgentManager extends EventEmitter {
     this.enqueue(c, this.firstPrompt(c), c.attachments);
   }
 
-  send(id, message, skill, files) {
+  send(id, message, skill, files, { noPropose = false } = {}) {
     const c = this.must(id);
     this.assertNotRewinding(c);
     if (!message || !message.trim()) throw new Error(tr('追加指示を入力してください'));
@@ -2755,6 +2773,7 @@ class AgentManager extends EventEmitter {
     if (c.conflict && (c.conflict.subtask || c.conflict.join) && c.status !== 'done') return this.sendConflictFollow(c, message.trim(), skill, files);
     if (c.relay && c.relay.waiting) throw new Error(c.conflict ? tr('合流でのコンフリクトを、上の「コンフリクト」の欄から解消してください') : tr('Pipelineの並列の枝が終わるのを待っています。直したいときは、枝のタスクに追加指示を送ってください'));
     if (c.subtasks && c.subtasks.phase === 'run') throw new Error(c.conflict ? tr('サブタスクのマージでのコンフリクトを、上の「コンフリクト」の欄から解消してください') : tr('サブタスクが終わるのを待っています。直したいときは、サブタスクに追加指示を送ってください'));
+    const answering = !!c.subtaskProposal || !!c.awaitingReply; // 提案・質問への答え（このときはもう一度提案してもらわない）
     if (c.subtaskProposal) c.subtaskProposal = null; // 提案に文章で答えた: 提案は閉じて、エージェントに任せる
     skill = cleanSkill(skill);
     const parsed = attachments.parseAttachments(files);
@@ -2763,9 +2782,11 @@ class AgentManager extends EventEmitter {
     this.log(c, 'user', message.trim(), userLogExtra(skill, atts, parsed));
     // 仕様の確認中の答えには、続けて判断してもらうための一言を添える
     const notes = this.takeShellNotes(c);
+    // 同じカードで続けて会話するときも、大きな指示ならサブタスクに分けて進められるようにする（前の回のサブタスクが終わっていれば、新しい回として足す）
+    const propose = !noPropose && !answering && !inSpecCheck(c) && this.canFollowWithSubtasks(c);
     const body = this.withAttachments(c, notes + (inSpecCheck(c) ? `${message.trim()}\n\n${SPEC_FOLLOW_NOTE}` : message.trim()), atts);
     // 追加指示で続けるときも、もう一度レビュー待ちになるまでの進み具合を報告してもらう（カード・進捗タブの「あと約○分」）
-    this.enqueue(c, promptWithSkill(agentOf(c), skill, body), atts, { progressFollow: !isChat(c) });
+    this.enqueue(c, promptWithSkill(agentOf(c), skill, body), atts, { progressFollow: !isChat(c), subtaskFollow: propose });
   }
 
   // 開始前のタスクの添付ファイルを足す・外す（合わせて、最初に作るときと同じ上限まで）
@@ -2910,10 +2931,13 @@ class AgentManager extends EventEmitter {
 
   // atts: この指示に添付したファイル（Claude Code には画像をそのまま渡す。パスは prompt に書いてある）
   // opts.progressFollow: 追加指示。起動するときに、その分の進み具合の報告のルールを添える（記録・ログには残さない）
+  // opts.subtaskFollow: 追加指示。起動するときに、大きな指示ならサブタスクに分けて提案してもらうルールを添える（記録・ログには残さない）
   enqueue(c, prompt, atts, opts) {
     if (this.shuttingDown) throw new Error(tr('アプリを終了しています'));
     if (opts && opts.progressFollow) c.progressFollow = true;
     else delete c.progressFollow;
+    if (opts && opts.subtaskFollow) c.subtaskFollow = true;
+    else delete c.subtaskFollow;
     c.pendingAttachments = atts && atts.length ? atts : null;
     c.interrupted = null;
     c.awaitingReply = false;
@@ -3846,7 +3870,10 @@ class AgentManager extends EventEmitter {
     // 言語の指示・追加指示の分の進み具合の報告のルールはエージェントにだけ渡し、ログ（lastPromptSent）やチェックポイントには残さない
     const progressFollow = !!c.progressFollow && !chat && !afterDone && !!chromeCmd.prompt;
     delete c.progressFollow;
-    const spoken = withReplyLanguage(progressFollow ? withProgressFollowNote(chromeCmd.prompt, this.requireTodos(c)) : chromeCmd.prompt);
+    const subtaskFollow = !!c.subtaskFollow && !chat && !afterDone && !!chromeCmd.prompt && this.canFollowWithSubtasks(c);
+    delete c.subtaskFollow;
+    const followed = subtaskFollow ? Subtasks.withFollowProposeNote(chromeCmd.prompt, { hadSubtasks: !!c.subtasks }) : chromeCmd.prompt;
+    const spoken = withReplyLanguage(progressFollow ? withProgressFollowNote(followed, this.requireTodos(c)) : followed);
     let args;
     let rpcKind = null;
     let rpcVariant = null; // ACP の起動のしかた（providers.js の ACP_LAUNCH の何番目か）
