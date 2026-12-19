@@ -405,3 +405,77 @@ extension BoardStoreTests {
         await store.suspend()
     }
 }
+
+// MARK: - 会話を読んでいる途中に届いた発言
+
+extension BoardStoreTests {
+    private func entry(_ text: String) -> JSONValue { ["kind": "text", "text": .string(text)] }
+
+    func testLogsArrivingWhileOpeningATaskAreKept() async throws {
+        let host = ScriptedHost()
+        await host.setLogs("c1", [entry("a"), entry("b")])
+        // 履歴（a, b）を返す前に、b（履歴にもある）と c（まだ無い）が届く
+        await host.setLogEventsDuringFetch([entry("b"), entry("c")])
+        let (store, _) = makeStore(host: host)
+        await store.start()
+        _ = await eventually { await store.current.connection == .connected }
+        try await store.openCard("c1")
+        let logs = await store.current.openCardLogs
+        XCTAssertEqual(logs, [entry("a"), entry("b"), entry("c")], "読んでいる間に届いた発言を消さず、重ねもしない")
+        await store.suspend()
+    }
+
+    func testLogsArrivingWhileReloadingAfterReconnectAreKept() async throws {
+        let host = ScriptedHost()
+        await host.setLogs("c1", [entry("a")])
+        let (store, _) = makeStore(host: host)
+        await store.start()
+        _ = await eventually { await store.current.connection == .connected }
+        try await store.openCard("c1")
+
+        // 切れている間に b が履歴に入り、つなぎ直して読み直している途中に c が届く
+        await host.setLogs("c1", [entry("a"), entry("b")])
+        await host.setLogEventsDuringFetch([entry("c")])
+        let first = await host.current
+        first?.drop()
+        let again = await eventually {
+            let made = await host.transportsMade
+            let state = await store.current.connection
+            return made == 2 && state == .connected
+        }
+        XCTAssertTrue(again)
+        let logs = await store.current.openCardLogs
+        XCTAssertEqual(logs, [entry("a"), entry("b"), entry("c")], "つなぎ直しで読み直しても、その間に届いた発言を消さない")
+
+        // 読み終えたあとに届いた発言は、そのまま後ろに足す
+        let second = await host.current
+        second?.emit(.cardLog(cardId: "c1", entry: entry("d")))
+        let appended = await eventually { await store.current.openCardLogs.count == 4 }
+        XCTAssertTrue(appended)
+        await store.suspend()
+    }
+
+    func testLogsForAnotherTaskWhileLoadingAreIgnored() async throws {
+        let host = ScriptedHost()
+        await host.setLogs("c1", [entry("a")])
+        let (store, _) = makeStore(host: host)
+        await store.start()
+        _ = await eventually { await store.current.connection == .connected }
+        let t = await host.current
+        // c1 を読んでいる途中に、別のタスクの発言が届いても混ぜない
+        await host.setLogEventsDuringFetch([])
+        t?.emit(.cardLog(cardId: "other", entry: entry("x")))
+        try await store.openCard("c1")
+        let logs = await store.current.openCardLogs
+        XCTAssertEqual(logs, [entry("a")])
+        await store.suspend()
+    }
+
+    func testMergeLogsSkipsEntriesAlreadyInHistory() {
+        let a = entry("a"), b = entry("b"), c = entry("c")
+        XCTAssertEqual(BoardStore.mergeLogs(history: [a, b], arrived: []), [a, b])
+        XCTAssertEqual(BoardStore.mergeLogs(history: [a, b], arrived: [b, c]), [a, b, c])
+        XCTAssertEqual(BoardStore.mergeLogs(history: [a], arrived: [c, c]), [a, c], "同じ発言が2回届いても1回だけ足す")
+        XCTAssertEqual(BoardStore.mergeLogs(history: [], arrived: [a]), [a])
+    }
+}

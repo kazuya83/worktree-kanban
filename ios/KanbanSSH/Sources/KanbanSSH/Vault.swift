@@ -212,10 +212,12 @@ public final class Vault: Sendable {
         VaultKnownHostStore(store: store)
     }
 
-    /// 接続先を消すときに、トークンとホストの鍵を消す（SSH の鍵は全部の接続先で共通なので残す）
-    public func forget(profileId: String, hostId: String?) {
+    /// 接続先を消すときに、トークンとホストの鍵を消す（SSH の鍵は全部の接続先で共通なので残す）。
+    /// ホストの鍵は「ホスト名:ポート」ごとに1つなので、残るほかの接続先が同じホスト・ポートを使っていれば
+    /// （stillUsedHostIds に入っていれば）消さない。消すと、その接続先が自動でつなぎ直せなくなるため
+    public func forget(profileId: String, hostId: String?, stillUsedHostIds: Set<String> = []) {
         try? store.delete("token:\(profileId)")
-        if let hostId { try? store.delete("hostkey:\(hostId)") }
+        if let hostId, !stillUsedHostIds.contains(hostId) { try? store.delete("hostkey:\(hostId)") }
     }
 }
 

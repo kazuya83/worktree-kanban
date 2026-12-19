@@ -34,7 +34,7 @@ private struct FailingBackend: ConnectionBackend, @unchecked Sendable {
     func tokenStore(for profile: ConnectionProfile) -> any TokenStore { tokens }
     func publicKey() async -> String? { "ecdsa-sha2-nistp256 AAAA test" }
     func createKey() async throws -> String { "ecdsa-sha2-nistp256 AAAA test" }
-    func forget(_ profile: ConnectionProfile) async {}
+    func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async {}
 }
 
 /// 初めての接続の流れ・再接続・止まったときの表示を、AppModel で確かめる
@@ -176,7 +176,16 @@ final class ConnectionFlowTests: XCTestCase {
 
         try await backend.tokenStore(for: profile).saveToken("tok")
         try await backend.vault.knownHosts.trustHostKey("ssh-ed25519 AAAA", for: "my-mac:2222")
-        await backend.forget(profile)
+        // 同じホスト・ポートの別の接続先が残っていれば、ホストの鍵は残す（その接続先が自動でつなぎ直せるように）
+        let sibling = ConnectionProfile(name: "別のユーザー", host: "My-Mac", port: 2222, user: "other")
+        try await backend.tokenStore(for: sibling).saveToken("tok-sibling")
+        await backend.forget(profile, remaining: [sibling])
+        let sharedKey = await backend.vault.knownHosts.knownHostKey(for: "my-mac:2222")
+        XCTAssertEqual(sharedKey, "ssh-ed25519 AAAA", "ほかの接続先が使うホストの鍵は消さない")
+        let siblingToken = await backend.tokenStore(for: sibling).loadToken()
+        XCTAssertEqual(siblingToken, "tok-sibling", "ほかの接続先のトークンは消さない")
+
+        await backend.forget(profile, remaining: [])
         let token = await backend.tokenStore(for: profile).loadToken()
         XCTAssertNil(token, "接続先を消したら、トークンも消す")
         let hostKey = await backend.vault.knownHosts.knownHostKey(for: "my-mac:2222")

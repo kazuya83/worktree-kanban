@@ -129,6 +129,16 @@ public actor DemoHost {
             ]
         }
         let running = cards.filter { $0["status"]?.stringValue == "running" }.count
+        // 今のリポジトリ以外のタブのカード（ホストと同じく重い項目を外す。renderer/all-board-model.js の slimCard）
+        let heavy: Set<String> = ["prompt", "lastText", "lastPromptSent", "sessions", "btw", "activity"]
+        let others: [JSONValue] = cards.filter { c in
+            let p = c["repoPath"]?.stringValue ?? ""
+            return p != repoPath && repos.contains(p)
+        }.map { c in
+            guard var o = c.objectValue else { return c }
+            for k in heavy { o.removeValue(forKey: k) }
+            return .object(o)
+        }
         return [
             "settings": [
                 "repoPath": .string(repoPath),
@@ -138,6 +148,7 @@ public actor DemoHost {
             ],
             "repoTabs": .array(tabs),
             "cards": .array(mine),
+            "tabCards": .array(others),
             "notifications": .array(notifications.filter { $0["repoPath"]?.stringValue == repoPath }),
             "inbox": .array(inbox()),
             "boardColumns": ["config": .null, "exists": false],

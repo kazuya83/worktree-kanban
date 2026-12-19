@@ -115,6 +115,10 @@ public actor BoardStore {
     private var wakeRequested = false
     /// 進行中のペアリングの通信。stopLoop() で閉じて、途中で止める
     private var pairingTransport: (any BoardTransport)?
+    /// 会話（card:logs）を読んでいる途中のもの。読んでいる間に届いた card:log はここにためて、読み終えたら履歴とつなぐ
+    /// （読み終えた配列で置き換えると、その間に届いた発言が消えるため）。token は新しい読み込みほど大きい
+    private var logLoad: (cardId: String, token: Int, buffered: [JSONValue])?
+    private var logLoadCounter = 0
     /// ペアリングの世代。stopLoop()・新しいペアリングで進め、古いペアリングの結果（トークン・つなぎ直し）を捨てる
     private var pairingEpoch = 0
 
@@ -358,20 +362,21 @@ public actor BoardStore {
             }
         }
         var loaded = false
+        // 開いているタスクがあれば、ボードを読む前から card:log をためておく（つなぎ直しの間に届いた発言を落とさない）
+        let reload = snapshot.openCardId.map { ($0, beginLogLoad($0)) }
         do {
             let board = try await t.invoke("board:get", nil)
             applyBoard(board)
-            if let id = snapshot.openCardId {
+            if let (id, token) = reload {
                 let logs = try await t.invoke("card:logs", .string(id))
-                if snapshot.openCardId == id {
-                    snapshot.openCardLogs = logs.arrayValue ?? []
-                }
+                finishLogLoad(token, cardId: id, history: logs.arrayValue ?? [], publishing: false)
             }
             loaded = true
             snapshot.lastError = nil
             snapshot.connection = .connected
             publish()
         } catch {
+            if let (_, token) = reload { abandonLogLoad(token) }
             listener.cancel()
             return false
         }
@@ -385,6 +390,12 @@ public actor BoardStore {
             applyBoard(raw)
         case .cardLog(let id, let entry):
             guard id == snapshot.openCardId else { return }
+            if var load = logLoad, load.cardId == id {
+                // 会話を読んでいる途中: 読み終えたら履歴とつなぐ
+                load.buffered.append(entry)
+                logLoad = load
+                return
+            }
             snapshot.openCardLogs.append(entry)
             publish()
         }
@@ -422,14 +433,56 @@ public actor BoardStore {
         snapshot.openCardId = id
         snapshot.openCardLogs = []
         publish()
-        let logs = try await perform("card:logs", .string(id))
-        if snapshot.openCardId == id {
-            snapshot.openCardLogs = logs.arrayValue ?? []
-            publish()
+        let token = beginLogLoad(id)
+        let logs: JSONValue
+        do {
+            logs = try await perform("card:logs", .string(id))
+        } catch {
+            abandonLogLoad(token)
+            throw error
         }
+        finishLogLoad(token, cardId: id, history: logs.arrayValue ?? [])
+    }
+
+    /// 会話を読み始める（これより前の読み込みの結果は、届いても使わない）
+    private func beginLogLoad(_ id: String) -> Int {
+        logLoadCounter += 1
+        logLoad = (id, logLoadCounter, [])
+        return logLoadCounter
+    }
+
+    /// 読み終えた履歴に、読んでいる間に届いた発言をつなぐ（新しい読み込みに替わっていたら何もしない）
+    private func finishLogLoad(_ token: Int, cardId: String, history: [JSONValue], publishing: Bool = true) {
+        guard let load = logLoad, load.token == token else { return }
+        logLoad = nil
+        guard snapshot.openCardId == cardId else { return }
+        snapshot.openCardLogs = Self.mergeLogs(history: history, arrived: load.buffered)
+        if publishing { publish() }
+    }
+
+    /// 読めなかった（切れたなど）。ためていた発言は今の会話の後ろに足しておく（つながったら読み直す）
+    private func abandonLogLoad(_ token: Int) {
+        guard let load = logLoad, load.token == token else { return }
+        logLoad = nil
+        guard snapshot.openCardId == load.cardId, !load.buffered.isEmpty else { return }
+        snapshot.openCardLogs.append(contentsOf: load.buffered)
+        publish()
+    }
+
+    /// 履歴と、読んでいる間に届いた発言をつなぐ。ホストが履歴に入れたあとで送った発言は、
+    /// 履歴にも入っているので、履歴の終わりのほうに同じものがあれば足さない
+    static func mergeLogs(history: [JSONValue], arrived: [JSONValue]) -> [JSONValue] {
+        guard !arrived.isEmpty else { return history }
+        let tail = history.suffix(max(64, arrived.count * 4))
+        var out = history
+        for e in arrived where !tail.contains(e) && !out.dropFirst(history.count).contains(e) {
+            out.append(e)
+        }
+        return out
     }
 
     public func closeCard() {
+        logLoad = nil
         snapshot.openCardId = nil
         snapshot.openCardLogs = []
         publish()

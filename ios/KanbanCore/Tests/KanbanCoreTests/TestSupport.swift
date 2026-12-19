@@ -91,6 +91,14 @@ actor ScriptedHost {
     func setDropOn(_ c: String?) { dropOn = c }
     func setLogs(_ id: String, _ l: [JSONValue]) { logs[id] = l }
 
+    /// 次の card:logs に答える前に送る card:log（会話を読んでいる途中に届いた発言）
+    var logEventsDuringFetch: [JSONValue] = []
+    func setLogEventsDuringFetch(_ l: [JSONValue]) { logEventsDuringFetch = l }
+    func takeLogEventsDuringFetch() -> [JSONValue] {
+        defer { logEventsDuringFetch = [] }
+        return logEventsDuringFetch
+    }
+
     func nextOutcome(_ c: Credential) -> ConnectOutcome {
         connects.append(c)
         return connectOutcomes.isEmpty ? .ok : connectOutcomes.removeFirst()
@@ -159,6 +167,14 @@ final class ScriptedTransport: BoardTransport, @unchecked Sendable {
         if r.drop {
             drop()
             throw TransportError.connectionLost
+        }
+        if channel == "card:logs", let id = arg?.stringValue {
+            let during = await host.takeLogEventsDuringFetch()
+            if !during.isEmpty {
+                for e in during { emit(.cardLog(cardId: id, entry: e)) }
+                // イベントが BoardStore に届いてから、返事（読む前の履歴）を返す
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
         }
         return r.reply
     }

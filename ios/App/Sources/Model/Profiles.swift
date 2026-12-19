@@ -72,8 +72,9 @@ protocol ConnectionBackend: Sendable {
     func publicKey() async -> String?
     /// 鍵を作る（Secure Enclave の P-256）。作った公開鍵の1行を返す
     func createKey() async throws -> String
-    /// 接続先を忘れるときに、その接続先のトークン・ホストの鍵を消す
-    func forget(_ profile: ConnectionProfile) async
+    /// 接続先を忘れるときに、その接続先のトークン・ホストの鍵を消す。
+    /// remaining は残るほかの接続先（同じホスト・ポートを使うものがあれば、ホストの鍵は残す）
+    func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async
 }
 
 /// デモだけの作り方（画面のテスト用。本番は SSHBackend.swift の AppBackend）
@@ -100,7 +101,7 @@ struct DefaultBackend: ConnectionBackend {
         throw TransportError.connectFailed(String(localized: "この版では鍵を作れません"))
     }
 
-    func forget(_ profile: ConnectionProfile) async {}
+    func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async {}
 }
 
 /// DefaultBackend で接続先につなごうとしたときの通信（いつも失敗する）

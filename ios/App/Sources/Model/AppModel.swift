@@ -160,7 +160,7 @@ final class AppModel {
     func deleteProfile(_ p: ConnectionProfile) async {
         if refuseWhileLocked() { return }
         if profile?.id == p.id, let s = store { await s.forget() }
-        await backend.forget(p)
+        await backend.forget(p, remaining: prefs.profiles.filter { $0.id != p.id })
         BoardCache.forProfile(p.id).clear()
         prefs.profiles.removeAll { $0.id == p.id }
         if prefs.currentProfileId == p.id { prefs.currentProfileId = prefs.profiles.first?.id }
@@ -295,11 +295,11 @@ final class AppModel {
     func card(_ id: String) -> Card? { snapshot?.board?.card(id) }
     func info(_ id: String) -> BoardLayout.CardInfo? { layout?.cards[id] }
 
-    /// 「あなた待ち」に並べるもの（全リポジトリの board.inbox と、今のリポジトリの計画の確認。古い順）
+    /// 「あなた待ち」に並べるもの（全リポジトリの board.inbox と、全部のタブのリポジトリの計画の確認。古い順）
     var inboxEntries: [InboxEntry] {
         guard let b = snapshot?.board else { return [] }
         var out = b.inbox.map(InboxEntry.request)
-        for c in b.cards where c.planGate?.state == "pending" && !c.isChat {
+        for c in b.pendingPlans {
             out.append(.plan(c))
         }
         return out.sorted { $0.at < $1.at }

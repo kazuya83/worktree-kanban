@@ -309,6 +309,8 @@ public struct InboxItem: Hashable, Sendable, Decodable, Identifiable {
 /// ボード全体（今のリポジトリのカード・タブ・通知・あなた待ち・列の設定）
 public struct Board: Hashable, Sendable, Decodable {
     public var cards: [Card]
+    /// 今のリポジトリ以外のタブのカード（ホストが重い項目を外して送る。renderer/all-board-model.js の slimCard）
+    public var tabCards: [Card]
     public var repoTabs: [RepoTab]
     public var notifications: [BoardNotification]
     public var inbox: [InboxItem]
@@ -327,6 +329,7 @@ public struct Board: Hashable, Sendable, Decodable {
         let c = try decoder.container(keyedBy: AnyKey.self)
         let k = AnyKey.init(_:)
         cards = c.lossyArray(Card.self, k("cards"))
+        tabCards = c.lossyArray(Card.self, k("tabCards"))
         repoTabs = c.lossyArray(RepoTab.self, k("repoTabs"))
         notifications = c.lossyArray(BoardNotification.self, k("notifications"))
         inbox = c.lossyArray(InboxItem.self, k("inbox"))
@@ -345,6 +348,18 @@ public struct Board: Hashable, Sendable, Decodable {
     }
 
     public func card(_ id: String) -> Card? { cards.first { $0.id == id } }
+
+    /// 今のリポジトリか、ほかのタブのカード（「あなた待ち」から、切り替えずに開く・答えるとき）
+    public func anyCard(_ id: String) -> Card? { card(id) ?? tabCards.first { $0.id == id } }
+
+    /// 人の確認を待っている計画（全部のタブのリポジトリ。会話は除く）。
+    /// 計画の承認（plan:approve など）はカードの id だけで送れるので、リポジトリを切り替えずに答えられる
+    public var pendingPlans: [Card] {
+        var seen = Set<String>()
+        return (cards + tabCards).filter { c in
+            c.planGate?.state == "pending" && !c.isChat && seen.insert(c.id).inserted
+        }
+    }
 
     /// カードの JSON の一覧（BoardRules に渡す。id と status のあるものだけ）
     public var rawCards: JSONValue { .array(cards.map(\.raw)) }

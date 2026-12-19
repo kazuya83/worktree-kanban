@@ -43,9 +43,10 @@ struct AppBackend: ConnectionBackend {
         try vault.createClientKey().openSSHPublicKey()
     }
 
-    func forget(_ profile: ConnectionProfile) async {
+    func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async {
         guard !profile.isDemo else { return }
-        vault.forget(profileId: profile.id, hostId: Self.endpoint(for: profile).hostId)
+        let stillUsed = Set(remaining.filter { !$0.isDemo && $0.id != profile.id }.map { Self.endpoint(for: $0).hostId })
+        vault.forget(profileId: profile.id, hostId: Self.endpoint(for: profile).hostId, stillUsedHostIds: stillUsed)
     }
 }
 

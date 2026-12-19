@@ -82,6 +82,26 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(store.accounts, ["ssh-client-key"])
     }
 
+    func testForgetKeepsHostKeyStillUsedByAnotherProfile() async throws {
+        let store = MemorySecretStore()
+        let vault = Vault(store: store, useSecureEnclave: false)
+        try await vault.tokenStore(profileId: "mac-work").saveToken("t1")
+        try await vault.tokenStore(profileId: "mac-home").saveToken("t2")
+        try await vault.knownHosts.trustHostKey("ssh-ed25519 AAAA", for: "mac.local:22")
+        // 同じホスト・ポートを、別の接続先（mac-home）がまだ使っている
+        vault.forget(profileId: "mac-work", hostId: "mac.local:22", stillUsedHostIds: ["mac.local:22"])
+        let key = await vault.knownHosts.knownHostKey(for: "mac.local:22")
+        XCTAssertEqual(key, "ssh-ed25519 AAAA", "ほかの接続先が使っているホストの鍵は残す")
+        let gone = await vault.tokenStore(profileId: "mac-work").loadToken()
+        XCTAssertNil(gone)
+        let kept = await vault.tokenStore(profileId: "mac-home").loadToken()
+        XCTAssertEqual(kept, "t2")
+        // 最後の接続先を消すときは、ホストの鍵も消す
+        vault.forget(profileId: "mac-home", hostId: "mac.local:22")
+        let after = await vault.knownHosts.knownHostKey(for: "mac.local:22")
+        XCTAssertNil(after)
+    }
+
     func testHostKeyFingerprintMatchesOpenSSH() throws {
         // ssh-keygen -lf で確かめた値
         let line = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"

@@ -127,6 +127,45 @@ final class DemoTransportTests: XCTestCase {
         await store.suspend()
     }
 
+    func testPlansInOtherRepositoriesStayInTheInboxAndCanBeApproved() async throws {
+        let (store, _) = await connectedStore()
+        let lastPath = await store.current.board?.repoTabs.last?.path
+        let other = try XCTUnwrap(lastPath)
+        try await store.switchRepo(path: other)
+        _ = await eventually { await store.current.board?.repoPath == other }
+        let boardOpt = await store.current.board
+        let board = try XCTUnwrap(boardOpt)
+        XCTAssertNil(board.card("demo-webhook"), "計画のあるタスクは、今のリポジトリにはない")
+        XCTAssertEqual(board.pendingPlans.map(\.id), ["demo-webhook"], "ほかのタブのリポジトリの計画も、あなた待ちに出す")
+        XCTAssertFalse((board.anyCard("demo-webhook")?.planGate?.text ?? "").isEmpty, "計画の本文も届く")
+        XCTAssertNil(board.anyCard("demo-webhook")?.raw["prompt"], "ほかのタブのカードは重い項目を外して送る")
+
+        // リポジトリを切り替えずに、そのまま承認できる
+        try await store.approvePlan(cardId: "demo-webhook")
+        let gone = await eventually { await store.current.board?.pendingPlans.isEmpty == true }
+        XCTAssertTrue(gone)
+        let still = await store.current.board?.repoPath
+        XCTAssertEqual(still, other, "承認してもリポジトリは切り替わらない")
+        await store.suspend()
+    }
+
+    func testBoardDecodesPlansFromTabCards() throws {
+        let raw: JSONValue = [
+            "settings": ["repoPath": "/a"],
+            "cards": [["id": "a1", "status": "review", "planGate": ["state": "pending", "text": "A"]]],
+            "tabCards": [
+                ["id": "b1", "status": "review", "repoPath": "/b", "planGate": ["state": "pending", "text": "B"]],
+                ["id": "b2", "status": "review", "repoPath": "/b", "planGate": ["state": "approved"]],
+                ["id": "b3", "status": "review", "kind": "chat", "planGate": ["state": "pending"]],
+                ["id": "a1", "status": "review", "planGate": ["state": "pending"]],
+            ],
+        ]
+        let board = try XCTUnwrap(Board(raw))
+        XCTAssertEqual(board.pendingPlans.map(\.id), ["a1", "b1"], "待っている計画だけ・会話は除く・重なりは1つにする")
+        XCTAssertEqual(board.anyCard("b1")?.planGate?.text, "B")
+        XCTAssertNil(board.card("b1"), "card(_:) は今のリポジトリだけ")
+    }
+
     func testUnknownChannelIsRefused() async throws {
         let (store, _) = await connectedStore()
         do {
