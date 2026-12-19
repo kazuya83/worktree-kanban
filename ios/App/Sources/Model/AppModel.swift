@@ -1,0 +1,453 @@
+import Foundation
+import Network
+import Observation
+import SwiftUI
+import KanbanCore
+
+/// 画面の状態。BoardStore（KanbanCore）から届くボードを持ち、操作は BoardStore → BoardTransport を通して送る。
+/// 通信の方式（SSH・デモ）は ConnectionBackend が決め、ここでは知らない。
+@MainActor
+@Observable
+final class AppModel {
+    enum Tab: String, Hashable, CaseIterable {
+        case inbox, board, notifications, settings
+    }
+
+    // MARK: 画面に出すもの
+
+    /// BoardStore から最後に届いた状態（まだ届いていなければ nil）
+    private(set) var snapshot: BoardSnapshot?
+    private(set) var layout: BoardLayout?
+    private(set) var rules: BoardRules?
+    private(set) var prefs: AppPreferences
+    private(set) var profile: ConnectionProfile?
+    /// 起動時・前面に戻ったときの Face ID がまだ済んでいない
+    var locked: Bool
+    var selectedTab: Tab = .inbox
+    var boardPath: [String] = []
+    var inboxPath: [String] = []
+    /// 操作に失敗したときに出す文
+    var alertMessage: String?
+    /// 送っている途中の操作（ボタンを押せなくする）
+    private(set) var busy: Set<String> = []
+
+    // MARK: 中で使うもの
+
+    private let backend: any ConnectionBackend
+    private let authenticator: any Authenticating
+    private let prefsURL: URL?
+    private var store: BoardStore?
+    private var updatesTask: Task<Void, Never>?
+    private var pathMonitor: NWPathMonitor?
+    private var lastPathStatus: NWPath.Status?
+    /// 前面に戻ったときに、つなぎ直さない（スクリーンショット用に切れた状態を見せる）
+    private let stayOffline: Bool
+    /// 起動のときの指定（スクリーンショット用）
+    let launch: LaunchOptions
+
+    init(backend: any ConnectionBackend, authenticator: any Authenticating, prefsURL: URL? = AppPreferences.defaultURL, launch: LaunchOptions = LaunchOptions()) {
+        self.backend = backend
+        self.authenticator = authenticator
+        self.prefsURL = prefsURL
+        var p = prefsURL.map(AppPreferences.load(from:)) ?? AppPreferences()
+        if launch.forceDemo { p.demoMode = true }
+        prefs = p
+        locked = p.lockOnLaunch && !launch.skipLock
+        stayOffline = launch.offline
+        self.launch = launch
+        if let t = launch.tab { selectedTab = t }
+        do {
+            let r = try BoardRules.bundled()
+            try r.setLanguage(CoreText.languageCode)
+            rules = r
+        } catch {
+            alertMessage = error.localizedDescription
+        }
+        activateCurrentProfile()
+    }
+
+    // MARK: - 接続先
+
+    /// デモモードならデモ、そうでなければ選んでいる接続先
+    var activeProfile: ConnectionProfile? {
+        if prefs.demoMode { return .demo }
+        return prefs.profiles.first { $0.id == prefs.currentProfileId } ?? prefs.profiles.first
+    }
+
+    private func savePrefs() {
+        if let prefsURL { prefs.save(to: prefsURL) }
+    }
+
+    private func activateCurrentProfile() {
+        let next = activeProfile
+        guard next != profile || store == nil else { return }
+        let old = store
+        updatesTask?.cancel()
+        updatesTask = nil
+        store = nil
+        boardPath = []
+        inboxPath = []
+        layout = nil
+        snapshot = nil
+        profile = next
+        if let old { Task { await old.suspend() } }
+        guard let next else { return }
+        let s = BoardStore(transport: backend.makeTransport(for: next), tokens: backend.tokenStore(for: next), cache: BoardCache.forProfile(next.id))
+        store = s
+        updatesTask = Task { [weak self] in
+            for await snap in await s.updates() {
+                guard let self else { return }
+                self.apply(snap)
+                if self.stayOffline, snap.connection.isConnected {
+                    await s.suspend()
+                }
+            }
+        }
+        Task { await s.start() }
+    }
+
+    func setDemoMode(_ on: Bool) {
+        prefs.demoMode = on
+        savePrefs()
+        activateCurrentProfile()
+    }
+
+    func setLockOnLaunch(_ on: Bool) async {
+        // 切るときは本人かを確かめる（なくした iPhone で切られないように）
+        if !on, !(await authenticator.authenticate(reason: String(localized: "起動時の Face ID を切ります"))) { return }
+        prefs.lockOnLaunch = on
+        savePrefs()
+    }
+
+    func addProfile(_ p: ConnectionProfile) {
+        prefs.profiles.append(p)
+        prefs.currentProfileId = p.id
+        prefs.demoMode = false
+        savePrefs()
+        activateCurrentProfile()
+    }
+
+    func selectProfile(_ id: String) {
+        prefs.currentProfileId = id
+        prefs.demoMode = false
+        savePrefs()
+        activateCurrentProfile()
+    }
+
+    func deleteProfile(_ p: ConnectionProfile) async {
+        if profile?.id == p.id, let s = store { await s.forget() }
+        await backend.forget(p)
+        BoardCache.forProfile(p.id).clear()
+        prefs.profiles.removeAll { $0.id == p.id }
+        if prefs.currentProfileId == p.id { prefs.currentProfileId = prefs.profiles.first?.id }
+        savePrefs()
+        activateCurrentProfile()
+    }
+
+    func publicKey() async -> String? { await backend.publicKey() }
+    func createKey() async throws -> String { try await backend.createKey() }
+
+    /// 6桁のコードでペアリングする
+    func pair(code: String) async -> Bool {
+        guard let s = store else { return false }
+        do {
+            try await s.pair(code: code)
+            return true
+        } catch {
+            alertMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    // MARK: - 前面・背面
+
+    func scenePhaseChanged(_ phase: ScenePhase) {
+        switch phase {
+        case .active:
+            if stayOffline { return }
+            Task { await store?.resume() }
+            startPathMonitor()
+        case .background:
+            if prefs.lockOnLaunch { locked = true }
+            pathMonitor?.cancel()
+            pathMonitor = nil
+            Task { await store?.suspend() }
+        default:
+            break
+        }
+    }
+
+    func unlock() async {
+        if await authenticator.authenticate(reason: String(localized: "Worktree Kanban を開きます")) {
+            locked = false
+        }
+    }
+
+    private func startPathMonitor() {
+        guard pathMonitor == nil else { return }
+        let m = NWPathMonitor()
+        m.pathUpdateHandler = { [weak self] path in
+            Task { @MainActor in self?.pathChanged(path) }
+        }
+        m.start(queue: .main)
+        pathMonitor = m
+    }
+
+    private func pathChanged(_ path: NWPath) {
+        defer { lastPathStatus = path.status }
+        // 回線が変わった（Wi-Fi から 5G など・つながった）ら、待たずにつなぎ直す
+        guard lastPathStatus != nil, path.status == .satisfied else { return }
+        Task { await store?.networkChanged() }
+    }
+
+    // MARK: - ボード
+
+    private func apply(_ snap: BoardSnapshot) {
+        let boardChanged = snap.board != snapshot?.board
+        snapshot = snap
+        if boardChanged { relayout() }
+        if case .outcomeUnknown = snap.notice {
+            alertMessage = StoreError.outcomeUnknown(channel: "").localizedDescription
+            Task { await store?.clearNotice() }
+        }
+    }
+
+    private func relayout() {
+        guard let board = snapshot?.board, let rules else {
+            layout = nil
+            return
+        }
+        layout = try? rules.layout(board: board)
+    }
+
+    var board: Board? { snapshot?.board }
+    var canOperate: Bool { snapshot?.canOperate ?? false }
+    var connection: ConnectionState { snapshot?.connection ?? .idle }
+    /// 開いているタスクの会話（そのタスクを開いていなければ空）
+    func logs(of cardId: String) -> [JSONValue] {
+        snapshot?.openCardId == cardId ? snapshot?.openCardLogs ?? [] : []
+    }
+
+    func card(_ id: String) -> Card? { snapshot?.board?.card(id) }
+    func info(_ id: String) -> BoardLayout.CardInfo? { layout?.cards[id] }
+
+    /// 「あなた待ち」に並べるもの（全リポジトリの board.inbox と、今のリポジトリの計画の確認。古い順）
+    var inboxEntries: [InboxEntry] {
+        guard let b = snapshot?.board else { return [] }
+        var out = b.inbox.map(InboxEntry.request)
+        for c in b.cards where c.planGate?.state == "pending" && !c.isChat {
+            out.append(.plan(c))
+        }
+        return out.sorted { $0.at < $1.at }
+    }
+
+    /// 承認の入力の全文が届いていないか（「常に許可」を押せなくする）
+    func isDetailCut(_ item: InboxItem) -> Bool {
+        if let req = card(item.card.id)?.permissions.first(where: { $0.id == item.reqId }) { return req.detailCut }
+        // 今のリポジトリでないカードは、ホストが切り詰めたしるし（4000 文字＋「…」）で見分ける
+        return item.detail.utf16.count > 4000 && item.detail.hasSuffix("…")
+    }
+
+    func repoName(_ path: String) -> String {
+        let n = (path as NSString).lastPathComponent
+        return n.isEmpty ? path : n
+    }
+
+    var lastUpdatedText: String? {
+        guard let d = snapshot?.lastUpdated else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale.current
+        f.setLocalizedDateFormatFromTemplate(Calendar.current.isDateInToday(d) ? "Hm" : "MdHm")
+        return f.string(from: d)
+    }
+
+    // MARK: - 操作
+
+    /// 操作を送る。失敗したら文を出して false
+    @discardableResult
+    func run(_ key: String, _ op: @escaping (BoardStore) async throws -> Void) async -> Bool {
+        guard let s = store else { return false }
+        guard canOperate else {
+            alertMessage = TransportError.notConnected.localizedDescription
+            return false
+        }
+        busy.insert(key)
+        defer { busy.remove(key) }
+        do {
+            try await op(s)
+            return true
+        } catch {
+            alertMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func isBusy(_ key: String) -> Bool { busy.contains(key) }
+
+    /// 値を返す操作（差分・下書きなど）
+    func fetch<T: Sendable>(_ op: @escaping (BoardStore) async throws -> T) async -> T? {
+        guard let s = store, canOperate else { return nil }
+        do {
+            return try await op(s)
+        } catch {
+            alertMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// 失敗しても何も出さない（古いホスト・デモで使えない操作を試すとき）
+    func fetchQuietly<T: Sendable>(_ op: @escaping (BoardStore) async throws -> T) async -> T? {
+        guard let s = store, canOperate else { return nil }
+        return try? await op(s)
+    }
+
+    /// 確認画面のあとに呼ぶ。本人かを確かめてから送る（マージ・PR の作成・「常に許可」）
+    @discardableResult
+    func runAuthenticated(_ key: String, reason: String, _ op: @escaping (BoardStore) async throws -> Void) async -> Bool {
+        guard await authenticator.authenticate(reason: reason) else {
+            alertMessage = String(localized: "本人の確認ができなかったので、送りませんでした")
+            return false
+        }
+        return await run(key, op)
+    }
+
+    func openCard(_ id: String) {
+        guard let s = store else { return }
+        Task {
+            do { try await s.openCard(id) } catch { /* 切れているときは、つながったら読み直す */ }
+        }
+    }
+
+    func closeCard(_ id: String) {
+        guard let s = store else { return }
+        Task {
+            if await s.current.openCardId == id { await s.closeCard() }
+        }
+    }
+
+    func switchRepo(_ path: String) async {
+        boardPath = []
+        await run("repo") { try await $0.switchRepo(path: path) }
+    }
+
+    /// 通知からタスクを開く（ボードのタブに移る）
+    func openFromNotification(_ n: BoardNotification) {
+        selectedTab = .board
+        if !n.cardId.isEmpty, card(n.cardId) != nil { boardPath = [n.cardId] }
+        Task { await run("n:\(n.id)") { try await $0.markNotificationsRead(ids: [n.id]) } }
+    }
+
+    func chatItems(for card: Card, logs: [JSONValue]) -> [ChatItem] {
+        guard let rules else { return [] }
+        let items = (try? rules.chatItems(logs: logs, defaultAgent: card.agent, mode: .chat)) ?? []
+        return items.enumerated().compactMap { ChatItem(index: $0.offset, raw: $0.element, rules: rules) }
+    }
+}
+
+/// 「あなた待ち」の1件
+enum InboxEntry: Identifiable, Hashable {
+    case request(InboxItem)
+    case plan(Card)
+
+    var id: String {
+        switch self {
+        case .request(let i): return i.key
+        case .plan(let c): return "plan:\(c.id)"
+        }
+    }
+
+    var at: Double {
+        switch self {
+        case .request(let i): return i.at
+        case .plan(let c): return c.finishedAt > 0 ? c.finishedAt : c.startedAt
+        }
+    }
+
+    var cardId: String {
+        switch self {
+        case .request(let i): return i.card.id
+        case .plan(let c): return c.id
+        }
+    }
+}
+
+/// 会話の1件（mobile/assets/chat-model.js の項目を、画面に出す形にしたもの）
+struct ChatItem: Identifiable, Hashable {
+    enum Kind: Hashable { case user, assistant, tool, notice, shell, other }
+    let id: Int
+    let kind: Kind
+    let text: String
+    /// ツールの名前（kind が tool のとき）
+    let toolName: String
+    /// ツールの結果
+    let result: String
+    let agent: String
+    let time: Date?
+
+    init?(index: Int, raw: JSONValue, rules: BoardRules) {
+        id = index
+        let type = raw["type"]?.stringValue ?? ""
+        let entry = raw["entry"]
+        agent = raw["agent"]?.stringValue ?? entry?["agent"]?.stringValue ?? ""
+        let t = entry?["t"]?.doubleValue ?? 0
+        time = t > 0 ? Date(timeIntervalSince1970: t / 1000) : nil
+        switch type {
+        case "user":
+            kind = .user
+            text = entry?["text"]?.stringValue ?? ""
+            toolName = ""
+            result = ""
+        case "assistant":
+            kind = .assistant
+            text = entry?["text"]?.stringValue ?? ""
+            toolName = ""
+            result = ""
+        case "tool":
+            kind = .tool
+            let line = entry?["text"]?.stringValue ?? ""
+            let split: (name: String, args: String) = (try? rules.splitTool(line)) ?? (name: line, args: "")
+            toolName = split.name
+            text = split.args
+            result = raw["result"]?["text"]?.stringValue ?? ""
+        case "shell":
+            kind = .shell
+            toolName = ""
+            text = entry?["text"]?.stringValue ?? ""
+            result = raw["output"]?.stringValue ?? ""
+        case "notice":
+            kind = .notice
+            text = entry?["text"]?.stringValue ?? ""
+            toolName = ""
+            result = ""
+        default:
+            return nil
+        }
+        if text.isEmpty && result.isEmpty && toolName.isEmpty { return nil }
+    }
+}
+
+/// 起動のときの指定（スクリーンショット・UI の確かめ用。-WKDemo YES のように渡す）
+struct LaunchOptions {
+    var forceDemo = false
+    var skipLock = false
+    var offline = false
+    var tab: AppModel.Tab?
+    var openCard: String?
+    var detailMode: String?
+    var sheet: String?
+
+    static func fromDefaults(_ d: UserDefaults = .standard) -> LaunchOptions {
+        var o = LaunchOptions()
+        // 製品の版では使わない（起動時の Face ID を飛ばせないように）
+        #if DEBUG
+        o.forceDemo = d.bool(forKey: "WKDemo")
+        o.skipLock = d.bool(forKey: "WKNoLock")
+        o.offline = d.bool(forKey: "WKOffline")
+        o.tab = d.string(forKey: "WKTab").flatMap(AppModel.Tab.init(rawValue:))
+        o.openCard = d.string(forKey: "WKOpenCard")
+        o.detailMode = d.string(forKey: "WKDetailMode")
+        o.sheet = d.string(forKey: "WKSheet")
+        #endif
+        return o
+    }
+}
