@@ -130,7 +130,7 @@ Una app nativa para iPhone (`ios/`, SwiftUI, iOS 17 o posterior) se conecta al m
 
 - Primera conexión: crea una clave en el iPhone (Secure Enclave), comparte el `.pub` y regístralo en el PC, introduce el anfitrión (IP o nombre de Tailscale), el usuario y el código de 6 dígitos de "Iniciar anfitrión", y comprueba la huella de la clave del anfitrión. Después, al abrir la app se reconecta al último anfitrión
 - O simplemente escanea el código QR de «Usar desde el teléfono» en el PC: la app se empareja a través de Cloudflare Tunnel sin SSH ni Tailscale (fusionar, crear pull requests y completar se hacen en el PC)
-- Cuatro pestañas: Te esperan (aprobaciones, preguntas y planes de todos los repositorios), Tablero, Notificaciones y Ajustes; el detalle de la tarea muestra la conversación, el diff y el resumen. Fusionar, crear un PR y "Permitir siempre" pasan por una pantalla de confirmación y Face ID
+- Cuatro pestañas: Te esperan (aprobaciones, preguntas y planes de todos los repositorios), Tablero, Notificaciones y Ajustes; el detalle de la tarea muestra la conversación, el diff, la galería (imágenes, GIF, vídeos y pantallas de la tarea) y el resumen. Fusionar, crear un PR y "Permitir siempre" pasan por una pantalla de confirmación y Face ID
 - El reparto en columnas ejecuta el JavaScript del PC en JavaScriptCore, así que siempre coincide con el PC. Hay un modo demo que funciona sin PC. La app no envía datos a los servidores del desarrollador
 - Por ahora se compila desde el código fuente con Xcode (la publicación en la App Store está en preparación). Consulta [docs/usage.md](docs/usage.md) (English) e [ios/README.md](ios/README.md)
 

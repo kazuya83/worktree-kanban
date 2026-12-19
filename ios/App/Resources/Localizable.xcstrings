@@ -2270,6 +2270,186 @@
           }
         }
       }
+    },
+    "ギャラリーを見られません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery not available"
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban が古いため、QR コード（Cloudflare 経由）ではギャラリーを読めません。PC のアプリを新しくするか、SSH でつないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree Kanban on the PC is too old to send the gallery over a QR code connection (via Cloudflare). Update the PC app, or connect over SSH."
+          }
+        }
+      }
+    },
+    "このタスクにはまだ成果物がありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This task has no outputs yet"
+          }
+        }
+      }
+    },
+    "画像・GIF・動画・エージェントが撮った画面が、ここに並びます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images, GIFs, videos and screens captured by the agent appear here."
+          }
+        }
+      }
+    },
+    "この種類の成果物はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No outputs of this kind"
+          }
+        }
+      }
+    },
+    "成果物が多いため、新しいものから一部だけを出しています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are many outputs, so only the newest are shown."
+          }
+        }
+      }
+    },
+    "ギャラリーを読めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't load the gallery"
+          }
+        }
+      }
+    },
+    "つながると読み込みます。成果物は保存しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It loads once connected. Outputs are not saved."
+          }
+        }
+      }
+    },
+    "すべて": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images"
+          }
+        }
+      }
+    },
+    "動画": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        }
+      }
+    },
+    "画面": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screens"
+          }
+        }
+      }
+    },
+    "閉じる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "大きすぎるので読み込みません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too large to load"
+          }
+        }
+      }
+    },
+    "%@ あります。PC のギャラリーで見てください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is %@. View it in the gallery on the PC."
+          }
+        }
+      }
+    },
+    "この成果物を読めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read this output"
+          }
+        }
+      }
+    },
+    "つながっているか確かめて、もう一度開いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the connection and open it again."
+          }
+        }
+      }
+    },
+    "ギャラリー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

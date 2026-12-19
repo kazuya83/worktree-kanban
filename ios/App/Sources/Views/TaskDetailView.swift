@@ -1,12 +1,12 @@
 import SwiftUI
 import KanbanCore
 
-/// タスクの詳細: 会話・差分・概要の3つの表示と、下に入力欄（card:send、実行中は card:btw）
+/// タスクの詳細: 会話・差分・ギャラリー・概要の4つの表示と、下に入力欄（card:send、実行中は card:btw）
 struct TaskDetailView: View {
     @Environment(AppModel.self) private var model
     let cardId: String
 
-    enum Mode: String, CaseIterable, Hashable { case chat, diff, overview }
+    enum Mode: String, CaseIterable, Hashable { case chat, diff, gallery, overview }
     @State private var mode: Mode = .chat
 
     var body: some View {
@@ -16,6 +16,7 @@ struct TaskDetailView: View {
                     Picker("表示", selection: $mode) {
                         Text("会話").tag(Mode.chat)
                         Text("差分").tag(Mode.diff)
+                        Text("ギャラリー").tag(Mode.gallery)
                         Text("概要").tag(Mode.overview)
                     }
                     .pickerStyle(.segmented)
@@ -24,6 +25,7 @@ struct TaskDetailView: View {
                     switch mode {
                     case .chat: ChatPane(card: card)
                     case .diff: DiffPane(card: card)
+                    case .gallery: GalleryPane(card: card)
                     case .overview: OverviewPane(card: card)
                     }
                 }

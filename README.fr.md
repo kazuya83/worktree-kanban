@@ -130,7 +130,7 @@ Une app iPhone native (`ios/`, SwiftUI, iOS 17 ou plus) se connecte au mode hôt
 
 - Première connexion : créez une clé sur l'iPhone (Secure Enclave), partagez le `.pub` et enregistrez-le sur le PC, saisissez l'hôte (IP ou nom Tailscale), le nom d'utilisateur et le code à 6 chiffres affiché par « Démarrer l'hôte », puis vérifiez l'empreinte de la clé de l'hôte. Ensuite, ouvrir l'app suffit pour se reconnecter au dernier hôte
 - Ou scannez simplement le code QR de « Utiliser depuis le téléphone » sur le PC : l'app s'appaire via Cloudflare Tunnel, sans SSH ni Tailscale (fusionner, créer des pull requests et terminer se font sur le PC)
-- Quatre onglets : En attente de vous (validations, questions et plans de tous les dépôts), Tableau, Notifications et Réglages ; le détail d'une tâche montre la conversation, le diff et le résumé. Fusionner, créer une PR et « Toujours autoriser » passent par un écran de confirmation et Face ID
+- Quatre onglets : En attente de vous (validations, questions et plans de tous les dépôts), Tableau, Notifications et Réglages ; le détail d'une tâche montre la conversation, le diff, la galerie (images, GIF, vidéos et écrans produits par la tâche) et le résumé. Fusionner, créer une PR et « Toujours autoriser » passent par un écran de confirmation et Face ID
 - La répartition en colonnes exécute le JavaScript du PC dans JavaScriptCore et correspond donc toujours au PC. Un mode démo fonctionne sans PC. L'app n'envoie aucune donnée aux serveurs du développeur
 - Pour l'instant, elle se compile depuis les sources avec Xcode (la publication sur l'App Store est en préparation). Voir [docs/usage.md](docs/usage.md) (English) et [ios/README.md](ios/README.md)
 

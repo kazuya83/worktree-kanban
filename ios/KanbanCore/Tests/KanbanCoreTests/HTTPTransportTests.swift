@@ -254,6 +254,27 @@ final class HTTPTransportTests: XCTestCase {
         }
     }
 
+    func testGalleryCanBeReadOverCloudflare() async throws {
+        let server = try await SharedMobileServer.instance.get()
+        let store = BoardStore(transport: HTTPTransport.factory(baseURL: server.baseURL), tokens: MemoryTokenStore(), sleeper: { _ in })
+        try await store.pair(code: server.pairCode)
+        _ = await eventually(timeout: 10) { await store.current.connection == .connected }
+        let snap = await store.current
+        XCTAssertTrue(snap.allows("gallery:list"), "成果物のギャラリーはスマホ用の API でも見られる")
+        XCTAssertTrue(snap.allows("gallery:read"))
+        XCTAssertFalse(snap.allows("gallery:reveal"), "PC の Finder を開く操作は入れない")
+        let list = try await store.galleryList(cardId: "c2")
+        XCTAssertEqual(list.items.map(\.name), ["shot.png", "demo.mp4"], "新しい順")
+        XCTAssertNil(list.items[1].size, "大きさが分からないものは nil")
+        let png = try await store.galleryRead(id: list.items[0].id)
+        XCTAssertEqual(png.mediaType, "image/png")
+        XCTAssertEqual(png.data?.prefix(4), Data([0x89, 0x50, 0x4E, 0x47]), "base64 を読んで PNG の中身になる")
+        let video = try await store.galleryRead(id: list.items[1].id)
+        XCTAssertTrue(video.tooBig, "大きすぎるものは中身なしで届く")
+        XCTAssertNil(video.data)
+        await store.suspend()
+    }
+
     func testBoardStoreKnowsMergeIsNotAvailableOverCloudflare() async throws {
         let server = try await SharedMobileServer.instance.get()
         let store = BoardStore(transport: HTTPTransport.factory(baseURL: server.baseURL), tokens: MemoryTokenStore(), sleeper: { _ in })

@@ -14,11 +14,16 @@
 //   card:start   board:changed と card:log を出してから返事をする
 //   card:stop    ホストの言葉でエラーを返す
 //   card:merge   スマホ用の API では使えない（MobileServer が 403 で断る）
+//   gallery:list c2 の成果物を 2 つ返す（画像と、大きすぎる動画）
+//   gallery:read 画像は 1x1 の PNG（base64）、動画は tooBig
 'use strict';
 
 const path = require('path');
 const readline = require('readline');
 const { MobileServer } = require(path.join(__dirname, '..', '..', 'src', 'mobile-server.js'));
+
+// 1x1 の PNG
+const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 let rev = 1;
 function board() {
@@ -48,6 +53,21 @@ async function invoke(channel, arg) {
       server.broadcast('card:log', { id: arg || 'c1', entry: { type: 'assistant', text: '始めました。次は「テスト」を書きます' } });
       server.broadcast('terminal:data', { id: 't1', data: '読み捨てる' });
       return { started: true };
+    case 'gallery:list':
+      return {
+        items: arg === 'c2'
+          ? [
+              { id: 'c2|file|docs/shot.png', cardId: 'c2', name: 'shot.png', path: 'docs/shot.png', kind: 'image', mediaType: 'image/png', at: 2000, size: 68 },
+              { id: 'c2|file|docs/demo.mp4', cardId: 'c2', name: 'demo.mp4', path: 'docs/demo.mp4', kind: 'video', mediaType: 'video/mp4', at: 1000, size: null },
+            ]
+          : [],
+        cards: [],
+        truncated: false,
+      };
+    case 'gallery:read':
+      if (arg === 'c2|file|docs/shot.png') return { mediaType: 'image/png', kind: 'image', size: 68, data: PNG_1X1 };
+      if (arg === 'c2|file|docs/demo.mp4') return { mediaType: 'video/mp4', kind: 'video', size: 48000000, tooBig: true };
+      throw new Error('ファイルが見つかりません');
     case 'card:stop':
       throw new Error('実行中ではないので止められません');
     default:

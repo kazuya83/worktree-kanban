@@ -156,6 +156,22 @@ public actor DemoHost {
         ]
     }
 
+    /// デモのギャラリー（ダークモードのタスクにだけ成果物がある）
+    struct DemoGalleryFile {
+        var src: String, key: String, name: String, path: String, kind: String, mediaType: String, at: Double, data: String?
+    }
+
+    static func galleryFiles(for cardId: String, ja: Bool = true) -> [DemoGalleryFile] {
+        guard cardId == "demo-dark" else { return [] }
+        let t = 1_766_100_000_000.0
+        return [
+            DemoGalleryFile(src: "file", key: "docs/dark-preview.gif", name: "dark-preview.gif", path: "docs/dark-preview.gif", kind: "gif", mediaType: "image/gif", at: t, data: DemoMedia.testGIF),
+            DemoGalleryFile(src: "vc", key: "0", name: ja ? "画面の比較: /settings" : "Screen comparison: /settings", path: "/settings", kind: "screen", mediaType: "image/png", at: t - 60_000, data: DemoMedia.gradientPNG),
+            DemoGalleryFile(src: "file", key: "docs/color-bars.png", name: "color-bars.png", path: "docs/color-bars.png", kind: "image", mediaType: "image/png", at: t - 120_000, data: DemoMedia.barsPNG),
+            DemoGalleryFile(src: "file", key: "docs/demo.mp4", name: "demo.mp4", path: "docs/demo.mp4", kind: "video", mediaType: "video/mp4", at: t - 180_000, data: nil),
+        ]
+    }
+
     /// 全リポジトリの承認・質問・仕様の確認（src/inbox.js の collect と同じ形。古い順）
     private func inbox() -> [JSONValue] {
         var out: [(Double, JSONValue)] = []
@@ -198,6 +214,27 @@ public actor DemoHost {
         case "card:diff":
             _ = try must(id)
             return .string(diffs[id] ?? "")
+        case "gallery:list":
+            // gallery.js の list と同じ形（そのタスクの分だけ。新しい順）
+            let c = try must(id)
+            let title = c["title"]?.stringValue ?? ""
+            let items: [JSONValue] = DemoHost.galleryFiles(for: id, ja: ja).map { f in
+                ["id": .string("\(id)|\(f.src)|\(f.key)"), "cardId": .string(id), "cardTitle": .string(title), "src": .string(f.src), "key": .string(f.key),
+                 "name": .string(f.name), "path": .string(f.path), "kind": .string(f.kind), "mediaType": .string(f.mediaType),
+                 "at": .number(f.at), "size": f.data.map { .number(Double($0.count * 3 / 4)) } ?? .number(48_000_000)]
+            }
+            return ["items": .array(items), "cards": [], "truncated": false]
+        case "gallery:read":
+            // id は "<カード>|<src>|<key>"
+            let gid = arg?.stringValue ?? ""
+            let cardId = String(gid.split(separator: "|").first ?? "")
+            guard let f = DemoHost.galleryFiles(for: cardId, ja: ja).first(where: { "\(cardId)|\($0.src)|\($0.key)" == gid }) else {
+                throw TransportError.remote(L("ファイルが見つかりません", "File not found"))
+            }
+            if let data = f.data {
+                return ["mediaType": .string(f.mediaType), "kind": .string(f.kind), "size": .number(Double(data.count * 3 / 4)), "data": .string(data)]
+            }
+            return ["mediaType": .string(f.mediaType), "kind": .string(f.kind), "size": .number(48_000_000), "tooBig": true]
         case "card:start", "card:resume":
             try update(id) { c in
                 c.set("status", "running")

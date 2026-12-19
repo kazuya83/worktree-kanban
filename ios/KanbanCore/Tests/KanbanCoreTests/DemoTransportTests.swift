@@ -199,6 +199,28 @@ final class DemoTransportTests: XCTestCase {
         await store.suspend()
     }
 
+    func testDemoGalleryListsAndReadsMedia() async throws {
+        let (store, _) = await connectedStore()
+        let list = try await store.galleryList(cardId: "demo-dark")
+        XCTAssertEqual(list.items.map(\.kind), [.gif, .screen, .image, .video], "新しい順に、種類ごとに 1 つずつ")
+        let gif = try await store.galleryRead(id: list.items[0].id)
+        XCTAssertEqual(gif.data?.prefix(3), Data("GIF".utf8))
+        let video = try await store.galleryRead(id: list.items[3].id)
+        XCTAssertTrue(video.tooBig, "大きすぎる動画は、PC で見てもらう表示を確かめるため")
+        let empty = try await store.galleryList(cardId: "demo-login")
+        XCTAssertTrue(empty.items.isEmpty, "成果物の無いタスク")
+        await store.suspend()
+    }
+
+    func testGalleryItemReadsUnknownKindsAndMissingFields() throws {
+        let raw: JSONValue = ["items": [["id": "c|file|a.webp", "kind": "webp", "size": .null], ["kind": "image"]]]
+        let items = (raw["items"]?.arrayValue ?? []).compactMap { try? $0.decode(GalleryItem.self) }
+        XCTAssertEqual(items.count, 1, "id の無いものは落とす")
+        XCTAssertEqual(items[0].kind, .image, "知らない種類は画像として出す")
+        XCTAssertNil(items[0].size)
+        XCTAssertNil(GalleryMedia(["mediaType": "image/png"]), "中身も tooBig も無ければ読めない")
+    }
+
     func testUnknownChannelIsRefused() async throws {
         let (store, _) = await connectedStore()
         do {

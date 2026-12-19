@@ -120,6 +120,7 @@ final class AppModel {
         snapshot = nil
         profile = next
         if let old { Task { await old.suspend() } }
+        galleryCache.removeAllObjects()
         guard let next else { return }
         let s = BoardStore(transport: backend.makeTransport(for: next), tokens: backend.tokenStore(for: next), cache: BoardCache.forProfile(next.id))
         store = s
@@ -328,6 +329,22 @@ final class AppModel {
 
     var board: Board? { snapshot?.board }
     var canOperate: Bool { snapshot?.canOperate ?? false }
+    /// ギャラリーの中身（メモリにだけ持つ。端末には保存しない。接続先を替えたら捨てる）
+    private let galleryCache: NSCache<NSString, GalleryBox> = {
+        let c = NSCache<NSString, GalleryBox>()
+        c.totalCostLimit = 80 * 1024 * 1024
+        return c
+    }()
+
+    /// ギャラリーの1つ分の中身を読む（読んだものは覚えておく）。quietly なら失敗しても知らせない（一覧のマス）
+    func galleryMedia(_ id: String, quietly: Bool) async -> GalleryMedia? {
+        if let hit = galleryCache.object(forKey: id as NSString) { return hit.media }
+        let read: @Sendable (BoardStore) async throws -> GalleryMedia = { try await $0.galleryRead(id: id) }
+        guard let m = quietly ? await fetchQuietly(read) : await fetch(read) else { return nil }
+        galleryCache.setObject(GalleryBox(m), forKey: id as NSString, cost: m.data?.count ?? 0)
+        return m
+    }
+
     /// この操作（channel）を今の経路で使えるか（Cloudflare 経由ではマージ・PR・完了が無い）
     func allows(_ channel: String) -> Bool { snapshot?.allows(channel) ?? true }
     var connection: ConnectionState { snapshot?.connection ?? .idle }
@@ -561,4 +578,10 @@ struct LaunchOptions {
         #endif
         return o
     }
+}
+
+/// NSCache に入れるための箱
+final class GalleryBox {
+    let media: GalleryMedia
+    init(_ media: GalleryMedia) { self.media = media }
 }

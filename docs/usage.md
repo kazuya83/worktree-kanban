@@ -704,7 +704,7 @@ After that, opening the app reconnects to the last host. The app closes the conn
 
 ### What you can do
 - **Waiting on you**: approvals, questions, spec questions and plans from every open repository, oldest first, answered without switching repositories
-- **Board**, **Notifications** and task details (conversation, diff, summary). Create, start, stop, resume and complete tasks, and send follow-up instructions
+- **Board**, **Notifications** and task details (conversation, diff, gallery, summary). Like the Gallery tab on the PC, the gallery lists the task's images, GIFs, videos and screens captured by the agent, newest first; you can filter by kind and swipe through them full screen (nothing is saved; files over 20 MB are viewed on the PC). Create, start, stop, resume and complete tasks, and send follow-up instructions
 - Merge, PR creation and "Always allow" go through a confirmation screen and Face ID (or the passcode). Face ID at launch is on by default
 - While disconnected, the last board is shown with "Last updated 12:34" and the buttons are disabled. The app switcher hides the board
 - Settings → "Demo mode" shows a sample board without a PC

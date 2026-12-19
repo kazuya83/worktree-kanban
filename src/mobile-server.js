@@ -66,6 +66,9 @@ const MOBILE_CHANNELS = new Set([
   // まとめて探す検索（見るだけ）
   'search:query',
   'search:doc',
+  // タスクの成果物のギャラリー（見るだけ。iPhone アプリのタスクの詳細で使う。gallery:reveal は PC の Finder を開くだけなので入れない）
+  'gallery:list',
+  'gallery:read',
   // アプリの中のターミナル。パソコンのアプリで「スマホからのターミナルを許可」にしたときだけ使える（main.js で断る）
   'terminal:available',
   'terminal:list',

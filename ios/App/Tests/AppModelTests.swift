@@ -224,4 +224,25 @@ final class AppModelTests: XCTestCase {
         model.sheetDisappeared()
         XCTAssertEqual(model.sheetDepth, 0, "0 より小さくしない")
     }
+
+    // MARK: - ギャラリー
+
+    func testGalleryOfATaskCanBeListedAndRead() async throws {
+        let (model, _) = makeModel()
+        try await waitUntil("つながる") { model.canOperate }
+        XCTAssertTrue(model.allows("gallery:list"), "デモ（SSH と同じ）ではギャラリーを読める")
+        let fetched = await model.fetch { try await $0.galleryList(cardId: "demo-dark") }
+        let list = try XCTUnwrap(fetched)
+        XCTAssertEqual(list.items.count, 4)
+        let gif = try XCTUnwrap(list.items.first { $0.kind == .gif })
+        let read = await model.galleryMedia(gif.id, quietly: false)
+        let media = try XCTUnwrap(read)
+        XCTAssertNotNil(media.data)
+        XCTAssertNotNil(GalleryImages.thumbnail(try XCTUnwrap(media.data), maxPixel: 120), "一覧のマスに縮小して出せる")
+        XCTAssertNotNil(GalleryImages.animated(try XCTUnwrap(media.data))?.images, "GIF は動く画像にする")
+        let video = try XCTUnwrap(list.items.first { $0.kind == .video })
+        let readBig = await model.galleryMedia(video.id, quietly: false)
+        let big = try XCTUnwrap(readBig)
+        XCTAssertTrue(big.tooBig, "大きすぎるものは中身なしで、PC で見てもらう")
+    }
 }
