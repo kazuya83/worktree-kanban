@@ -11,6 +11,56 @@
         }
       }
     },
+    "1. この iPhone の鍵": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. This iPhone's key"
+          }
+        }
+      }
+    },
+    "1. 公開鍵の行を消す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Remove the public key line"
+          }
+        }
+      }
+    },
+    "2. ペアを破棄する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Revoke the pairing"
+          }
+        }
+      }
+    },
+    "2. ホストの PC": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Host PC"
+          }
+        }
+      }
+    },
+    "3. ペアリング": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Pairing"
+          }
+        }
+      }
+    },
     "6桁のコード": {
       "localizations": {
         "en": {
@@ -27,6 +77,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pair with a 6-digit code"
+          }
+        }
+      }
+    },
+    "PC で「RC設定」→「ホストを開始」を押し、出てきた6桁のコードを入れます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the PC, open Remote settings → “Start host” and enter the 6-digit code it shows"
           }
         }
       }
@@ -67,6 +127,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try without a PC"
+          }
+        }
+      }
+    },
+    "PC につなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to a PC"
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban で「RC設定」を開き、「ペアを破棄」を押します。この iPhone のトークンが無効になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Worktree Kanban on the PC, open Remote settings and press “Drop pairings”. This iPhone's token stops working."
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban のボードを iPhone で見て、エージェントの承認・質問・計画に答えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your PC's Worktree Kanban board on your iPhone and answer your agents' approvals, questions, and plans."
+          }
+        }
+      }
+    },
+    "PC の authorized_keys から、末尾が「worktree-kanban-iphone」の行を消します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the PC's authorized_keys, delete the line that ends with “worktree-kanban-iphone”."
           }
         }
       }
@@ -141,6 +241,26 @@
         }
       }
     },
+    "SSH の鍵（Secure Enclave の中。外には出せません）、ペアリングのトークンとホストの鍵（Keychain。この端末だけ・iCloud に同期しません）、接続先の一覧と設定、最後に受け取ったボード（暗号化し、バックアップから外します）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your SSH key (inside the Secure Enclave; it cannot be exported), pairing tokens and host keys (in the Keychain, this device only, never synced to iCloud), your list of hosts and settings, and the last board received (encrypted and excluded from backups)."
+          }
+        }
+      }
+    },
+    "Worktree Kanban for iOS は、あなたが登録したホストの PC とだけ、SSH で暗号化して通信します。開発者や第三者のサーバーには、どんなデータも送りません。広告・解析・トラッキングの仕組みは入っていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree Kanban for iOS communicates only with the host PCs you register, encrypted over SSH. It sends no data of any kind to the developer or to third-party servers. It contains no advertising, analytics, or tracking."
+          }
+        }
+      }
+    },
     "Worktree Kanban を開きます": {
       "localizations": {
         "en": {
@@ -187,6 +307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Switch to “%@”?"
+          }
+        }
+      }
+    },
+    "「%@」に初めてつなぎます。PC で次のコマンドを実行し、出てきた指紋が同じときだけつないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the first connection to “%@”. Run the command below on the PC and connect only if the fingerprint matches."
           }
         }
       }
@@ -261,6 +391,16 @@
         }
       }
     },
+    "この iPhone で鍵を作り、公開鍵（.pub）を PC に送って登録します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a key on this iPhone, then send the public key (.pub) to your PC and register it"
+          }
+        }
+      }
+    },
     "この iPhone の鍵": {
       "localizations": {
         "en": {
@@ -287,6 +427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "About"
+          }
+        }
+      }
+    },
+    "このアプリは、あなたのホストの PC とだけ通信します。開発者のサーバーにデータは送りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app talks only to your own host PC. It sends no data to the developer's servers."
           }
         }
       }
@@ -381,6 +531,16 @@
         }
       }
     },
+    "この端末に残すもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What stays on this device"
+          }
+        }
+      }
+    },
     "すぐ始める": {
       "localizations": {
         "en": {
@@ -421,6 +581,16 @@
         }
       }
     },
+    "つながない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't connect"
+          }
+        }
+      }
+    },
     "つながると読み込みます。差分は保存しません。": {
       "localizations": {
         "en": {
@@ -441,6 +611,26 @@
         }
       }
     },
+    "つなげませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not connect"
+          }
+        }
+      }
+    },
+    "なくした iPhone から PC を操作されないように、PC 側で次の2つを行います。iPhone の鍵は Secure Enclave の中にあり、ほかの端末には写せないので、この2つで止められます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To stop a lost iPhone from controlling your PC, do these two things on the PC. The iPhone's key lives in its Secure Enclave and cannot be copied to another device, so these two steps are enough."
+          }
+        }
+      }
+    },
     "なし": {
       "localizations": {
         "en": {
@@ -457,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No conversation yet"
+          }
+        }
+      }
+    },
+    "もう一度つなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
           }
         }
       }
@@ -551,6 +751,16 @@
         }
       }
     },
+    "タスクの会話と差分は表示するときに読むだけで、保存しません。ログにトークン・コード・会話の内容は書きません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task conversations and diffs are only loaded for display and are never saved. Tokens, codes, and conversation content are never written to logs."
+          }
+        }
+      }
+    },
     "タスクをマージします": {
       "localizations": {
         "en": {
@@ -611,6 +821,16 @@
         }
       }
     },
+    "デモで試す（PC なし）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the demo (no PC)"
+          }
+        }
+      }
+    },
     "デモモード": {
       "localizations": {
         "en": {
@@ -651,6 +871,16 @@
         }
       }
     },
+    "プライバシーポリシー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
+          }
+        }
+      }
+    },
     "ペアリング": {
       "localizations": {
         "en": {
@@ -661,12 +891,12 @@
         }
       }
     },
-    "ペアリングが必要です。設定から6桁のコードを入れてください": {
+    "ペアリングが必要です。ここを押して6桁のコードを入れてください": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pairing needed. Enter the 6-digit code in Settings"
+            "value": "Pairing needed. Tap here to enter the 6-digit code"
           }
         }
       }
@@ -691,22 +921,32 @@
         }
       }
     },
-    "ホストの PC": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Host PC"
-          }
-        }
-      }
-    },
     "ホストの PC の Worktree Kanban で「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On the host PC, open “Remote settings” in Worktree Kanban and press “Start host” before connecting. Away from home, use the Tailscale IP or name."
+          }
+        }
+      }
+    },
+    "ホストの鍵の指紋を確かめてつなぎます。次からは開くだけでつながります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the host key fingerprint and connect. After that, the app connects as soon as you open it"
+          }
+        }
+      }
+    },
+    "ホストの鍵を確かめてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the host key"
           }
         }
       }
@@ -837,6 +1077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "User name"
+          }
+        }
+      }
+    },
+    "ユーザー名は、PC にログインするときの名前です。外出先からは Tailscale の IP（100.x.y.z）か名前を使います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The user name is the one you sign in to the PC with. When away from home, use the Tailscale IP (100.x.y.z) or name."
           }
         }
       }
@@ -1041,12 +1291,32 @@
         }
       }
     },
+    "同じなのでつなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It matches — connect"
+          }
+        }
+      }
+    },
     "名前（任意）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Name (optional)"
+          }
+        }
+      }
+    },
+    "問い合わせ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact"
           }
         }
       }
@@ -1201,6 +1471,16 @@
         }
       }
     },
+    "接続先がありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host to connect to"
+          }
+        }
+      }
+    },
     "接続先がありません。設定で追加するか、デモモードで試してください": {
       "localizations": {
         "en": {
@@ -1321,6 +1601,16 @@
         }
       }
     },
+    "残さないもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is not kept"
+          }
+        }
+      }
+    },
     "消されたか、別のリポジトリのタスクです。": {
       "localizations": {
         "en": {
@@ -1337,6 +1627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete"
+          }
+        }
+      }
+    },
+    "消すには": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting your data"
           }
         }
       }
@@ -1431,6 +1731,16 @@
         }
       }
     },
+    "見つかったら": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you find it again"
+          }
+        }
+      }
+    },
     "計画の確認": {
       "localizations": {
         "en": {
@@ -1457,6 +1767,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Settings"
+          }
+        }
+      }
+    },
+    "設定で接続先を削除すると、そのトークン・ホストの鍵・保存したボードを消します。アプリを削除すると、この端末のデータはすべて消えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting a host in Settings removes its token, host key, and saved board. Deleting the app removes all of its data from this device."
+          }
+        }
+      }
+    },
+    "設定で鍵を作り直し、公開鍵を PC に登録し直してから、6桁のコードでペアリングし直します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new key in Settings, register the public key on the PC again, then pair again with a 6-digit code."
           }
         }
       }

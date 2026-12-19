@@ -118,6 +118,11 @@ public enum VaultError: Error, Sendable, Hashable, LocalizedError {
     }
 }
 
+// 保存した鍵が読めないのは、鍵を作り直すまで直らない
+extension VaultError: UserActionRequiredError {
+    public var requiresUserAction: Bool { true }
+}
+
 /// 鍵・トークン・ホストの鍵の置き場所
 public final class Vault: Sendable {
     public static let defaultKeyComment = "worktree-kanban-iphone"

@@ -30,6 +30,16 @@ final class AppModel {
     var alertMessage: String?
     /// 送っている途中の操作（ボタンを押せなくする）
     private(set) var busy: Set<String> = []
+    /// 接続先を追加する画面（初めての接続の流れ）を出す
+    var showAddProfile = false
+    /// 6桁のコードの入れ直しの画面を出す（トークンが無効になったとき）
+    var showPairing = false
+    /// 6桁のコードでペアリングしている途中
+    private(set) var pairing = false
+    /// この iPhone の SSH の鍵を作ってあるか（初めての接続の流れで、鍵を作るまで「つなぐ」を押せなくする）
+    var hasKey = false
+    /// 初めてのホストの指紋を確かめる問い（ペアリングの間だけ出す）
+    let hostKeys: HostKeyPrompt
 
     // MARK: 中で使うもの
 
@@ -40,13 +50,15 @@ final class AppModel {
     private var updatesTask: Task<Void, Never>?
     private var pathMonitor: NWPathMonitor?
     private var lastPathStatus: NWPath.Status?
+    private var lastInterface: NWInterface.InterfaceType?
     /// 前面に戻ったときに、つなぎ直さない（スクリーンショット用に切れた状態を見せる）
     private let stayOffline: Bool
     /// 起動のときの指定（スクリーンショット用）
     let launch: LaunchOptions
 
-    init(backend: any ConnectionBackend, authenticator: any Authenticating, prefsURL: URL? = AppPreferences.defaultURL, launch: LaunchOptions = LaunchOptions()) {
+    init(backend: any ConnectionBackend, authenticator: any Authenticating, prefsURL: URL? = AppPreferences.defaultURL, launch: LaunchOptions = LaunchOptions(), hostKeys: HostKeyPrompt? = nil) {
         self.backend = backend
+        self.hostKeys = hostKeys ?? HostKeyPrompt()
         self.authenticator = authenticator
         self.prefsURL = prefsURL
         var p = prefsURL.map(AppPreferences.load(from:)) ?? AppPreferences()
@@ -119,8 +131,17 @@ final class AppModel {
         savePrefs()
     }
 
+    /// 接続先がまだ無く、デモでもない（初めて開いたとき）。はじめの画面を出す
+    var needsOnboarding: Bool { prefs.profiles.isEmpty && !prefs.demoMode }
+
+    /// 接続先を足す（同じ id があれば置き換える。ペアリングに失敗して入れ直したとき）
     func addProfile(_ p: ConnectionProfile) {
-        prefs.profiles.append(p)
+        if let i = prefs.profiles.firstIndex(where: { $0.id == p.id }) {
+            prefs.profiles[i] = p
+            if profile?.id == p.id { profile = nil }
+        } else {
+            prefs.profiles.append(p)
+        }
         prefs.currentProfileId = p.id
         prefs.demoMode = false
         savePrefs()
@@ -147,16 +168,29 @@ final class AppModel {
     func publicKey() async -> String? { await backend.publicKey() }
     func createKey() async throws -> String { try await backend.createKey() }
 
-    /// 6桁のコードでペアリングする
-    func pair(code: String) async -> Bool {
-        guard let s = store else { return false }
+    /// 6桁のコードでペアリングする。初めてのホストなら、途中で指紋を確かめる問いを出す。
+    /// 失敗したら理由の文を返す（シートの中に出す。成功なら nil）
+    func pair(code: String) async -> String? {
+        guard let s = store else { return String(localized: "接続先がありません") }
+        pairing = true
+        hostKeys.beginInteractive()
+        defer {
+            hostKeys.endInteractive()
+            pairing = false
+        }
         do {
             try await s.pair(code: code)
-            return true
+            showPairing = false
+            return nil
         } catch {
-            alertMessage = error.localizedDescription
-            return false
+            return error.localizedDescription
         }
+    }
+
+    /// 「もう一度つなぐ」（人の手が要る失敗で止めたとき・待っている間）
+    func retryConnection() {
+        guard let s = store else { return }
+        Task { await s.retryNow() }
     }
 
     // MARK: - 前面・背面
@@ -194,16 +228,29 @@ final class AppModel {
     }
 
     private func pathChanged(_ path: NWPath) {
-        defer { lastPathStatus = path.status }
+        let interface = path.availableInterfaces.first?.type
+        defer {
+            lastPathStatus = path.status
+            lastInterface = interface
+        }
         // 回線が変わった（Wi-Fi から 5G など・つながった）ら、待たずにつなぎ直す
         guard lastPathStatus != nil, path.status == .satisfied else { return }
-        Task { await store?.networkChanged() }
+        if connection.isConnected {
+            // つながっていても、前の回線の接続は黙って届かなくなるので、回線の種類が変わったら張り直す
+            if interface != lastInterface { Task { await store?.reconnectNow() } }
+        } else {
+            Task { await store?.networkChanged() }
+        }
     }
 
     // MARK: - ボード
 
     private func apply(_ snap: BoardSnapshot) {
         let boardChanged = snap.board != snapshot?.board
+        // トークンが無効になった（BAD_TOKEN）ら、6桁のコードの入力に戻す
+        if case .needsPairing(let message) = snap.connection, !message.isEmpty, !pairing, !showAddProfile, profile?.isDemo == false {
+            if case .needsPairing = snapshot?.connection {} else { showPairing = true }
+        }
         snapshot = snap
         if boardChanged { relayout() }
         if case .outcomeUnknown = snap.notice {

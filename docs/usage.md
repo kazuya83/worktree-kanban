@@ -677,6 +677,31 @@ When a task enters "Done", if there are **tasks with similar work** among earlie
   - **PR conflicts**: if GitHub reports a conflict between a PR being watched and its merge target, the card becomes "Conflict" and notifies you. As above, choose "Ask ○○ to resolve it" or "Resolve it myself" to bring `origin/<target>` into the task's branch and resolve it. Then press "Update PR (push)" and the PR's conflict goes away. If you close the notice, you can start again from "Resolve" on the PR row in the detail panel (for a task whose worktree was cleaned up after creating a PR, resolve it on GitHub)
 - **Concurrency limit**: cards over the limit become queued and start in order as slots free up
 
+## iPhone app (iOS)
+The iPhone app in `ios/` (SwiftUI, iOS 17 or later) is one more client of the host mode in RC settings. It connects over SSH to the host PC's `127.0.0.1:17831`, the same way another PC does with RC, so the PC side needs no changes and nothing is exposed to the internet. Use Tailscale to reach the PC from outside your home network.
+
+### First connection
+1. Prepare the host PC as for RC: turn on its SSH server, and in Worktree Kanban open "RC settings" → "Start host" (see [remote.md](remote.md))
+2. On the iPhone, choose "Connect to a PC" (or Settings → "Add host") and press "Create key". The key is made in the Secure Enclave and never leaves it. Share the public key (`worktree-kanban-ios.pub`) with AirDrop or similar, and on the PC register it with "RC settings" → "Register the client public key"
+3. Enter the host (Tailscale IP such as `100.x.y.z`, or its name), the port (usually 22), your user name on the PC, and the 6-digit code shown by "Start host", then press "Connect"
+4. The first time, the app shows the host key fingerprint (`SHA256:…`). Run the command it shows on the PC (for example `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) and connect only if they match. The key is remembered; if it ever changes, the app stops and does not offer to continue
+
+After that, opening the app reconnects to the last host. The app closes the connection when it goes to the background and reconnects when it comes back; when the network changes (Wi-Fi to cellular, for example) it reconnects right away. If the host revoked the pairing, the app asks for a new 6-digit code. If the public key is not registered or the host key changed, it stops retrying and shows why, with "Try again".
+
+### What you can do
+- **Waiting on you**: approvals, questions, spec questions and plans from every open repository, oldest first, answered without switching repositories
+- **Board**, **Notifications** and task details (conversation, diff, summary). Create, start, stop, resume and complete tasks, and send follow-up instructions
+- Merge, PR creation and "Always allow" go through a confirmation screen and Face ID (or the passcode). Face ID at launch is on by default
+- While disconnected, the last board is shown with "Last updated 12:34" and the buttons are disabled. The app switcher hides the board
+- Settings → "Demo mode" shows a sample board without a PC
+
+### Privacy and a lost iPhone
+The app talks only to your host PCs. It sends nothing to the developer's servers and has no analytics. The SSH key stays in the Secure Enclave, the token and host key stay in the Keychain (this device only), and only the last board is saved, encrypted. The full policy is in the app under Settings → "Privacy Policy".
+
+If you lose the iPhone, on the PC delete the line ending in `worktree-kanban-iphone` from `~/.ssh/authorized_keys` (on Windows, `C:\Users\<user>\.ssh\authorized_keys` or `C:\ProgramData\ssh\administrators_authorized_keys`), and press "Drop pairings" in "RC settings".
+
+Building and testing the app are described in [ios/README.md](../ios/README.md).
+
 ## Notes
 
 - If the merge target branch is checked out somewhere, keep that folder free of uncommitted changes. If there is a conflict, the merge is aborted and you are told

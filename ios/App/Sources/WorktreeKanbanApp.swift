@@ -13,8 +13,9 @@ struct WorktreeKanbanApp: App {
         #else
         auth = DeviceAuthenticator()
         #endif
-        let backend = DefaultBackend(demoHost: DemoHost())
-        _model = State(initialValue: AppModel(backend: backend, authenticator: auth, launch: launch))
+        let hostKeys = HostKeyPrompt()
+        let backend = AppBackend(demoHost: DemoHost(), hostKeys: hostKeys)
+        _model = State(initialValue: AppModel(backend: backend, authenticator: auth, launch: launch, hostKeys: hostKeys))
     }
 
     var body: some Scene {

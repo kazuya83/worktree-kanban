@@ -125,6 +125,14 @@ flowchart LR
 
 步骤，以及连不上时的处理方法，写在 [docs/mobile.md](docs/mobile.md) (English)。
 
+### iPhone 应用（iOS）
+原生 iPhone 应用（`ios/`，SwiftUI，iOS 17 及以上）通过 SSH 连接电脑的主机模式——与 RC 使用同一个入口——因此可以借助 Tailscale 在外出时使用，不会向互联网暴露任何端口。
+
+- 首次连接：在 iPhone 上创建密钥（Secure Enclave），共享 `.pub` 并在电脑上登记，输入主机（Tailscale 的 IP 或名称）、用户名和“开始主机”显示的 6 位代码，然后核对主机密钥的指纹。之后打开应用即可连接上次的主机
+- 四个标签页：“等你处理”（所有仓库的审批、提问与计划）、“看板”、“通知”、“设置”；任务详情可查看对话、差异和概要。合并、创建 PR 和“始终允许”需经过确认界面和 Face ID
+- 列的分配在 JavaScriptCore 中运行电脑版的 JavaScript，因此始终与电脑一致。没有电脑也能使用演示模式。应用不会向开发者的服务器发送任何数据
+- 目前需用 Xcode 从源码构建（App Store 上架准备中）。参见 [docs/usage.md](docs/usage.md) (English) 和 [ios/README.md](ios/README.md)
+
 ### 从其他工具使用（CLI 与 MCP）
 代理和脚本可以创建任务、查看状态并进行操作：开始、批准、回答、合并、创建 PR、删除、运行 Pipeline。
 

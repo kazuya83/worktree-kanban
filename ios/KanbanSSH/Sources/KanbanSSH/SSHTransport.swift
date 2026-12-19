@@ -78,6 +78,19 @@ public final class SSHTransport: BoardTransport, @unchecked Sendable {
         { SSHTransport(endpoint: endpoint, clientKey: clientKey, knownHosts: knownHosts, confirmHostKey: confirmHostKey, options: options) }
     }
 
+    /// Vault の鍵とホストの鍵でつなぐ作り方（アプリが使う）。鍵はつなぐたびに Vault から読む
+    /// （接続先を足したあとに鍵を作っても、そのまま使えるように）。鍵がまだ無ければ noClientKey で失敗する
+    public static func factory(endpoint: SSHEndpoint, vault: Vault, confirmHostKey: HostKeyConfirmation? = nil, options: Options = Options()) -> BoardStore.TransportFactory {
+        {
+            do {
+                guard let key = try vault.clientKey() else { return FailedTransport(SSHTransportError.noClientKey) }
+                return SSHTransport(endpoint: endpoint, clientKey: key.privateKey, knownHosts: vault.knownHosts, confirmHostKey: confirmHostKey, options: options)
+            } catch {
+                return FailedTransport(error)
+            }
+        }
+    }
+
     public func connect(_ credential: Credential) async throws -> Session {
         try lock.withLock {
             if closed { throw TransportError.notConnected }
@@ -131,6 +144,16 @@ public final class SSHTransport: BoardTransport, @unchecked Sendable {
         await wire?.close()
         eventSink.finish()
     }
+}
+
+/// つなぐ前に分かった失敗（鍵が無い・読めない）を、connect で返すだけの通信
+struct FailedTransport: BoardTransport, @unchecked Sendable {
+    let error: any Error
+    let events: AsyncStream<BoardEvent> = AsyncStream { $0.finish() }
+    init(_ error: any Error) { self.error = error }
+    func connect(_ credential: Credential) async throws -> Session { throw error }
+    func invoke(_ channel: String, _ arg: JSONValue?) async throws -> JSONValue { throw TransportError.notConnected }
+    func close() async {}
 }
 
 /// SSH でつなぎ、direct-tcpip のチャネルを1本開く

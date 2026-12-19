@@ -1,7 +1,7 @@
 # Worktree Kanban for iOS
 
 PC 版の「RC設定」でつなぐクライアントの1台として、iPhone からボードを見て、承認・質問・計画に答えるアプリです（SwiftUI、iOS 17 以上）。
-設計は docs/adr/0008 を見てください。
+設計は docs/adr/0008（土台）・0009（SSH）・0010（つなぎ方と再接続）を見てください。使い方は docs/usage.ja.md の「iPhone アプリ（iOS）」にあります。
 
 ## 中身
 
@@ -9,7 +9,7 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 | --- | --- |
 | `KanbanCore/` | 土台の Swift Package。JSON の読み方（`JSONValue`・`Card`・`Board`）、通信の形（`BoardTransport`・`BoardEvent`・`RemoteWire`）、ボードの状態と再接続（`BoardStore`）、デモ（`DemoTransport`）、PC 版の JS を動かす `BoardRules` |
 | `KanbanSSH/` | SSH の接続と鍵の Swift Package。`SSHTransport`（SwiftNIO SSH の `direct-tcpip` でホストの 127.0.0.1:17831 につなぐ `BoardTransport`）、`WireClient`（1行1つの JSON・`id` での対応付け・イベント）、`Vault`（Secure Enclave の P-256 の鍵・`.pub` の書き出し・Keychain のトークンとホストの鍵） |
-| `App/Sources/` | 画面（SwiftUI）。`Model/AppModel.swift` が BoardStore から届くボードを持ち、操作は BoardTransport を通して送る。通信の方式は `ConnectionBackend` で切り替え、画面は知らない |
+| `App/Sources/` | 画面（SwiftUI）。`Model/AppModel.swift` が BoardStore から届くボードを持ち、操作は BoardTransport を通して送る。通信の方式は `ConnectionBackend` で切り替え、画面は知らない。本番は `Model/SSHBackend.swift` の `AppBackend`（デモは DemoTransport、接続先は SSHTransport と Vault）。初めての接続の流れ・指紋の確認・プライバシーポリシー・なくしたときの手順は `Views/SettingsView.swift`・`Views/OnboardingViews.swift` |
 | `App/Resources/` | 画面の文言の String Catalog（`Localizable.xcstrings`・`InfoPlist.xcstrings`。日本語が元で、英語の訳を持つ） |
 | `App/Tests/` | 画面の状態（デモでの操作・Face ID・切れている間）、文言の訳、アプリに同梱した JS・Keychain（`VaultKeychainTests`）のテスト |
 | `project.yml` | XcodeGen の設定（`.xcodeproj` はコミットしない） |
@@ -27,7 +27,7 @@ xcodegen generate                       # WorktreeKanban.xcodeproj を作る
 (cd KanbanCore && swift test)           # 土台のテスト（macOS で動く）
 (cd KanbanSSH && swift test)            # SSH と鍵のテスト（node が要る。sshd があれば SSH も通す）
 xcodebuild build-for-testing -project WorktreeKanban.xcodeproj -scheme WorktreeKanban \
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGN_IDENTITY=-
 xcodebuild test -project WorktreeKanban.xcodeproj -scheme WorktreeKanban \
   -destination 'platform=iOS Simulator,name=iPhone 17'   # シミュレーターで動かす
 ```
@@ -38,12 +38,16 @@ CoreSimulator が Xcode より古いマシンでは、`xcodebuild test` がシ�
 scripts/sim-test.sh <シミュレーターの UDID>
 ```
 
+`CODE_SIGNING_ALLOWED=NO` でビルドすると、シミュレーターでも Keychain が使えず（-34018）、`VaultKeychainTests` が落ちます。上のように `CODE_SIGN_IDENTITY=-`（その場の署名）でビルドしてください。
+
 ## 画面
 
 タブは「あなた待ち」（起動したら最初に出す）・「ボード」・「通知」・「設定」の4つです。タスクを開くと、会話・差分・概要と、下に入力欄が出ます。
 
 - マージ・PR の作成・「常に許可」は、確認画面のあと Face ID（使えなければパスコード）で確かめてから送ります。起動時と前面に戻ったときの Face ID は、初期値でオンです
 - 切れている間は、最後のボードに「最終更新 12:34」を付けて出し、操作のボタンは押せません。アプリ切り替え画面ではボードを隠します
+- 接続先もデモもないときは、はじめの画面（「PC につなぐ」・「デモで試す」）を出します。「PC につなぐ」は、鍵を作って `.pub` を共有 → 接続先・ユーザー名 → 6桁のコード → ホストの鍵の指紋の確認、を1枚のシートで進めます
+- 公開鍵が未登録・ホストの鍵が違うなど、待っても直らない失敗では自動の再接続をやめ、帯に理由と「もう一度つなぐ」を出します。`BAD_TOKEN` ならコードの入力のシートを出します
 - リポジトリの切り替え（`repo:switchTab`）は PC の画面にも効くので、切り替える前に確かめます。「あなた待ち」は切り替えずに全リポジトリに答えられます
 
 画面に文言を足したら、`App/Resources/Localizable.xcstrings` に英語の訳を足します（キーは日本語の文言。`\(…)` は `%@`）。`npm test` の `test/ios-strings.test.js` と、アプリの `LocalizationTests` が、訳の抜けを見つけます。

@@ -66,6 +66,8 @@ public enum SSHTransportError: Error, Sendable, Hashable, LocalizedError {
     case tunnelRejected
     /// SSH のあいさつ（鍵の交換と認証）が時間内に終わらない
     case handshakeTimeout
+    /// この iPhone の SSH の鍵をまだ作っていない
+    case noClientKey
 
     public var errorDescription: String? {
         switch self {
@@ -85,6 +87,20 @@ public enum SSHTransportError: Error, Sendable, Hashable, LocalizedError {
                                  en: "Could not reach the host's remote control. Make sure \"Start host\" is on in the PC app")
         case .handshakeTimeout:
             return CoreText.pick(ja: "SSH の接続が時間内に終わりませんでした", en: "The SSH connection timed out")
+        case .noClientKey:
+            return CoreText.pick(ja: "この iPhone の SSH の鍵がまだありません。設定で鍵を作り、公開鍵を PC に登録してください",
+                                 en: "This iPhone has no SSH key yet. Create one in Settings and register the public key on the PC")
+        }
+    }
+}
+
+// 待って試し直しても直らない失敗は、BoardStore が自動の再接続を止めて、画面に理由を出す。
+// 「ホストを開始」していない（tunnelRejected）・時間切れは、そのうち直りうるので試し続ける
+extension SSHTransportError: UserActionRequiredError {
+    public var requiresUserAction: Bool {
+        switch self {
+        case .hostKeyUnknown, .hostKeyMismatch, .hostKeyRejected, .publicKeyRejected, .noClientKey: return true
+        case .tunnelRejected, .handshakeTimeout: return false
         }
     }
 }

@@ -132,6 +132,59 @@ final class BoardStoreTests: XCTestCase {
         await store.suspend()
     }
 
+    func testErrorNeedingAPersonStopsRetryingUntilResumed() async throws {
+        let host = ScriptedHost()
+        await host.setOutcomes([.fail, .needsPerson])
+        let (store, _) = makeStore(host: host)
+        await store.start()
+        let stopped = await eventually { await store.current.connection == .stopped(message: "key not registered") }
+        XCTAssertTrue(stopped, "公開鍵が未登録などは、理由を出して止める")
+        let v1 = await store.current.lastError
+        XCTAssertEqual(v1, "key not registered")
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let v2 = await host.connects.count
+        XCTAssertEqual(v2, 2, "止めたあとは自動で試さない")
+
+        // 前面に戻ったら（PC で鍵を登録してきたら）もう一度試し、つながったら理由を消す
+        await store.resume()
+        let ok = await eventually { await store.current.connection == .connected }
+        XCTAssertTrue(ok)
+        let v3 = await store.current.lastError
+        XCTAssertNil(v3)
+        await store.suspend()
+    }
+
+    func testRetryNowRestartsAStoppedConnection() async throws {
+        let host = ScriptedHost()
+        await host.setOutcomes([.needsPerson])
+        let (store, _) = makeStore(host: host)
+        await store.start()
+        let stopped = await eventually { if case .stopped = await store.current.connection { return true } else { return false } }
+        XCTAssertTrue(stopped)
+        await store.retryNow()
+        let ok = await eventually { await store.current.connection == .connected }
+        XCTAssertTrue(ok)
+        await store.suspend()
+    }
+
+    func testReconnectNowDropsTheOldConnectionAndReloads() async throws {
+        let host = ScriptedHost()
+        let (store, _) = makeStore(host: host)
+        await store.start()
+        let ok = await eventually { await store.current.connection == .connected }
+        XCTAssertTrue(ok)
+        await store.reconnectNow()
+        let again = await eventually {
+            let made = await host.transportsMade
+            let state = await store.current.connection
+            return made == 2 && state == .connected
+        }
+        XCTAssertTrue(again, "回線が変わったら、前の接続を捨ててすぐつなぎ直す")
+        let gets = await host.channels().filter { $0 == "board:get" }.count
+        XCTAssertEqual(gets, 2)
+        await store.suspend()
+    }
+
     func testNoTokenNeedsPairing() async {
         let host = ScriptedHost()
         let (store, _) = makeStore(host: host, token: nil)

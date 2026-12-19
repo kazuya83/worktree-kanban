@@ -59,7 +59,7 @@ func eventually(timeout: Double = 3, _ check: @escaping () async -> Bool) async 
 
 /// 作り物のホスト。接続ごとの結果を決めておき、届いた要求を記録する
 actor ScriptedHost {
-    enum ConnectOutcome { case ok, fail, badToken }
+    enum ConnectOutcome { case ok, fail, badToken, needsPerson }
     var connectOutcomes: [ConnectOutcome] = []
     var connects: [Credential] = []
     var invokes: [(channel: String, arg: JSONValue?)] = []
@@ -128,6 +128,7 @@ final class ScriptedTransport: BoardTransport, @unchecked Sendable {
             return Session()
         case .fail: throw TransportError.connectFailed("no route")
         case .badToken: throw TransportError.badToken("bad token")
+        case .needsPerson: throw NeedsPersonError()
         }
     }
 
@@ -150,6 +151,12 @@ final class ScriptedTransport: BoardTransport, @unchecked Sendable {
     }
 
     func close() async { drop() }
+}
+
+/// 待っても直らない失敗（公開鍵が未登録など）
+struct NeedsPersonError: UserActionRequiredError, LocalizedError {
+    var requiresUserAction: Bool { true }
+    var errorDescription: String? { "key not registered" }
 }
 
 /// 待ち時間を記録して、すぐ返す
