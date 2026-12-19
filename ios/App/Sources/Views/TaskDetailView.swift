@@ -306,8 +306,8 @@ struct OverviewPane: View {
             .disabled(!model.canOperate)
         }
         .listStyle(.insetGrouped)
-        .sheet(isPresented: $merging) { MergeSheet(card: card) }
-        .sheet(isPresented: $makingPR) { PRSheet(card: card) }
+        .sheet(isPresented: $merging) { MergeSheet(card: card).sheetOperationAlert() }
+        .sheet(isPresented: $makingPR) { PRSheet(card: card).sheetOperationAlert() }
         .confirmationDialog("タスクを完了にしますか？", isPresented: $confirmComplete, titleVisibility: .visible) {
             Button("完了にする") { Task { await model.run("complete:\(card.id)") { try await $0.completeCard(card.id) } } }
             Button("キャンセル", role: .cancel) {}

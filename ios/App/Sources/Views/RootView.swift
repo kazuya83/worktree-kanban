@@ -23,17 +23,14 @@ struct RootView: View {
             }
         }
         // 初めての接続の流れと、コードの入れ直し（BAD_TOKEN のとき）は、どの画面からでも出す
-        .sheet(isPresented: $model.showAddProfile) { AddProfileView() }
-        .sheet(isPresented: $model.showPairing) { PairingView() }
+        .sheet(isPresented: $model.showAddProfile) { AddProfileView().sheetOperationAlert() }
+        .sheet(isPresented: $model.showPairing) { PairingView().sheetOperationAlert() }
         // アプリ切り替え画面・ロック中は、シート・確認画面も含めて全部を隠す（いちばん上の別のウィンドウで覆う）
         .onChange(of: coverMode, initial: true) { _, mode in
             cover.update(mode, model: model)
         }
-        .alert("操作できませんでした", isPresented: Binding(get: { model.alertMessage != nil }, set: { if !$0 { model.alertMessage = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(verbatim: model.alertMessage ?? "")
-        }
+        // 失敗の知らせ。シートを出している間は、いちばん上のシートが出す（operationAlert）
+        .operationAlert(depth: 0)
         .onChange(of: scenePhase, initial: true) { _, phase in
             model.scenePhaseChanged(phase)
         }
@@ -225,4 +222,46 @@ extension View {
     func connectionBanner() -> some View {
         safeAreaInset(edge: .top, spacing: 0) { ConnectionBanner() }
     }
+}
+
+/// 操作の失敗（理由・結果が分からないときの知らせ）を出すアラート。
+/// シートを出している間は下の画面のアラートが出ないので、いちばん上の画面（depth が sheetDepth と同じもの）だけが出す
+struct OperationAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let depth: Int
+
+    func body(content: Content) -> some View {
+        content.alert("操作できませんでした", isPresented: Binding(
+            get: { model.alertMessage != nil && model.sheetDepth == depth },
+            set: { if !$0 { model.alertMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: model.alertMessage ?? "")
+        }
+    }
+}
+
+/// シートの中身に付ける。シートの深さを数え、そのシートの中で失敗の知らせを出す
+struct SheetOperationAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @State private var depth: Int?
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(OperationAlert(depth: depth ?? -1))
+            .onAppear { if depth == nil { depth = model.sheetAppeared() } }
+            .onDisappear {
+                if depth != nil {
+                    model.sheetDisappeared()
+                    depth = nil
+                }
+            }
+    }
+}
+
+extension View {
+    func operationAlert(depth: Int) -> some View { modifier(OperationAlert(depth: depth)) }
+    /// シートの中身に付ける（マージ・PR・タスクの作成など。失敗をシートの中で知らせる）
+    func sheetOperationAlert() -> some View { modifier(SheetOperationAlert()) }
 }

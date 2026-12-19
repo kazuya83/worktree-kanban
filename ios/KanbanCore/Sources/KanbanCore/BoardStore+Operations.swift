@@ -81,6 +81,18 @@ public extension BoardStore {
         try await perform("card:create", task.arg).stringValue
     }
 
+    /// expectedRepo（作る画面を開いたときのリポジトリ）に作る。card:create はホストの「今のリポジトリ」に作るので、
+    /// 送る直前に今のリポジトリを確かめ、替わっていたら送らずに StoreError.repoChanged で止める。
+    /// 確かめてから送るまでの間に、ほかの処理は挟まらない（actor の中で await せずに送り始める）
+    @discardableResult
+    func createCard(_ task: NewTask, inRepo expectedRepo: String) async throws -> String? {
+        let current = self.current.board?.repoPath ?? ""
+        guard current == expectedRepo else {
+            throw StoreError.repoChanged(expected: expectedRepo, current: current)
+        }
+        return try await createCard(task)
+    }
+
     // MARK: 話す
 
     /// 追加の指示（レビュー待ち・完了のタスクに）

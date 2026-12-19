@@ -49,7 +49,7 @@ struct BoardView: View {
                 TaskDetailView(cardId: id)
             }
             .sheet(isPresented: $creating) {
-                NewTaskView()
+                NewTaskView().sheetOperationAlert()
             }
             .confirmationDialog(Text("「\(switchTo?.name ?? "")」に切り替えますか？"), isPresented: Binding(get: { switchTo != nil }, set: { if !$0 { switchTo = nil } }), titleVisibility: .visible, presenting: switchTo) { tab in
                 Button("切り替える") {

@@ -2010,6 +2010,36 @@
           }
         }
       }
+    },
+    "PC で今のリポジトリが「%@」に替わりました。このまま作ると「%@」ではなく「%@」に作られるので、送るのを止めています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current repository on the PC changed to \"%@\". Creating now would put the task in \"%@\" instead of \"%@\", so sending is on hold."
+          }
+        }
+      }
+    },
+    "「%@」に作る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create in \"%@\""
+          }
+        }
+      }
+    },
+    "「%@」に作るときは、キャンセルしてボードでリポジトリを切り替えてから作ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To create it in \"%@\", cancel, switch the repository on the board, then create it again."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -479,3 +479,66 @@ extension BoardStoreTests {
         XCTAssertEqual(BoardStore.mergeLogs(history: [], arrived: [a]), [a])
     }
 }
+
+// MARK: - ペアリング中に戻ってきたとき
+
+extension BoardStoreTests {
+    func testResumingDuringPairingDoesNotStartASecondConnection() async throws {
+        let host = ScriptedHost()
+        await host.setOutcomes([.hold])
+        // トークンが残っている（前のペアが生きている）ときも、ペアリング中は別の接続を始めない
+        let (store, tokens) = makeStore(host: host, token: "old-token")
+        let pairing = Task { try await store.pair(code: "123456") }
+        let holding = await eventually { await host.isHolding }
+        XCTAssertTrue(holding)
+
+        // 非アクティブから戻った・「もう一度つなぐ」・回線が変わった
+        await store.resume()
+        await store.retryNow()
+        await store.start()
+        await store.networkChanged()
+        await store.reconnectNow()
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let madeWhilePairing = await host.transportsMade
+        XCTAssertEqual(madeWhilePairing, 1, "ペアリング中は、別の接続を作らない")
+
+        await host.release()
+        try await pairing.value
+        let ok = await eventually { await store.current.connection == .connected }
+        XCTAssertTrue(ok)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let made = await host.transportsMade
+        XCTAssertEqual(made, 1, "接続はペアリングの1本だけ")
+        let connects = await host.connects
+        XCTAssertEqual(connects, [.pairingCode("123456")], "古いトークンでつなぎに行かない")
+        let gets = await host.channels().filter { $0 == "board:get" }.count
+        XCTAssertEqual(gets, 1)
+        let token = await tokens.loadToken()
+        XCTAssertEqual(token, "tok-new")
+
+        // ペアリングが終わったあとは、ふつうに resume できる（つながっているので何もしない）
+        await store.resume()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let after = await host.transportsMade
+        XCTAssertEqual(after, 1)
+        await store.suspend()
+    }
+
+    func testResumeAfterPairingWasCancelledStartsNormally() async throws {
+        let host = ScriptedHost()
+        await host.setOutcomes([.hold, .ok])
+        let (store, _) = makeStore(host: host, token: "tok")
+        let pairing = Task { try await store.pair(code: "123456") }
+        _ = await eventually { await host.isHolding }
+        // 背面に回ってペアリングを止めたあと、前面に戻れば、保存したトークンでふつうにつなぐ
+        await store.suspend()
+        await host.release()
+        _ = try? await pairing.value
+        await store.resume()
+        let ok = await eventually { await store.current.connection == .connected }
+        XCTAssertTrue(ok, "止めたペアリングが、そのあとの接続を妨げない")
+        let made = await host.transportsMade
+        XCTAssertEqual(made, 2)
+        await store.suspend()
+    }
+}

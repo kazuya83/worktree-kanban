@@ -102,6 +102,7 @@ struct PermissionPanel: View {
             ReasonSheet(title: "拒否する理由", placeholder: "例: テストは手元で動かすので不要です", sendLabel: "拒否する", optional: true) { text in
                 await model.run(key) { try await $0.answerPermission(cardId: cardId, reqId: reqId, decision: .deny, message: text) }
             }
+            .sheetOperationAlert()
         }
     }
 
@@ -315,6 +316,7 @@ struct PlanPanel: View {
             ReasonSheet(title: "直してほしい点", placeholder: "例: 2 と 3 の順番を入れ替えて", sendLabel: "送る", optional: false) { text in
                 await model.run(key) { try await $0.revisePlan(cardId: card.id, feedback: text) }
             }
+            .sheetOperationAlert()
         }
         .confirmationDialog("計画をやめますか？", isPresented: $confirmCancel, titleVisibility: .visible) {
             Button("やめる", role: .destructive) {

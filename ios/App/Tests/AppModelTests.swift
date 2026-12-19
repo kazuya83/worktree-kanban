@@ -201,4 +201,27 @@ final class AppModelTests: XCTestCase {
         let ok = await auth.authenticate(reason: "test")
         XCTAssertFalse(ok, "パスコードの無い端末で、確認なしに通さない")
     }
+
+    // MARK: - シートの中の失敗の知らせ
+
+    func testFailuresWhileASheetIsOpenAreShownByTheTopSheet() async throws {
+        let (model, _) = makeModel(demo: false)
+        XCTAssertEqual(model.sheetDepth, 0)
+        // マージのシートを開いた（いちばん上は深さ 1 のシート）
+        let merge = model.sheetAppeared()
+        XCTAssertEqual(merge, 1)
+        // つながっていないので送れない → 知らせはシートの深さ（1）で出す
+        let ok = await model.run("merge") { try await $0.merge(cardId: "x", target: "main", push: false) }
+        XCTAssertFalse(ok)
+        XCTAssertNotNil(model.alertMessage)
+        XCTAssertEqual(model.sheetDepth, merge, "シートが開いている間は、親の画面（深さ 0）では出さない")
+        // 理由を書くシートを重ねたら、そちらが出す
+        let reason = model.sheetAppeared()
+        XCTAssertEqual(reason, 2)
+        model.sheetDisappeared()
+        model.sheetDisappeared()
+        XCTAssertEqual(model.sheetDepth, 0, "シートを閉じたら親の画面に戻る")
+        model.sheetDisappeared()
+        XCTAssertEqual(model.sheetDepth, 0, "0 より小さくしない")
+    }
 }

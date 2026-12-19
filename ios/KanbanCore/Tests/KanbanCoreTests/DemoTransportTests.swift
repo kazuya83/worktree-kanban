@@ -166,6 +166,39 @@ final class DemoTransportTests: XCTestCase {
         XCTAssertNil(board.card("b1"), "card(_:) は今のリポジトリだけ")
     }
 
+    func testCreateCardStopsWhenTheHostSwitchedRepository() async throws {
+        let (store, _) = await connectedStore()
+        let firstPath = await store.current.board?.repoPath
+        let pinned = try XCTUnwrap(firstPath)
+        let lastPath = await store.current.board?.repoTabs.last?.path
+        let other = try XCTUnwrap(lastPath)
+        XCTAssertNotEqual(pinned, other)
+        let before = await store.current.board?.cards.count ?? 0
+
+        // 作る画面を開いたあとで、PC が今のリポジトリを切り替えた
+        try await store.switchRepo(path: other)
+        _ = await eventually { await store.current.board?.repoPath == other }
+        let otherBefore = await store.current.board?.cards.count ?? 0
+        let task = NewTask(title: "t", prompt: "p", autoStart: true, agent: nil, skill: nil, readOnly: false)
+        do {
+            _ = try await store.createCard(task, inRepo: pinned)
+            XCTFail("リポジトリが替わっていたのに送った")
+        } catch let e as StoreError {
+            XCTAssertEqual(e, .repoChanged(expected: pinned, current: other))
+        }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let otherAfter = await store.current.board?.cards.count ?? 0
+        XCTAssertEqual(otherAfter, otherBefore, "意図しないリポジトリに作らない")
+
+        // 作る先を今のリポジトリにし直せば作れる
+        let id = try await store.createCard(task, inRepo: other)
+        XCTAssertNotNil(id)
+        let made = await eventually { (await store.current.board?.cards.count ?? 0) == otherBefore + 1 }
+        XCTAssertTrue(made)
+        XCTAssertGreaterThan(before, 0)
+        await store.suspend()
+    }
+
     func testUnknownChannelIsRefused() async throws {
         let (store, _) = await connectedStore()
         do {

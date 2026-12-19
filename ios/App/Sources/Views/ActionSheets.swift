@@ -173,10 +173,35 @@ struct NewTaskView: View {
     @State private var autoStart = true
     @State private var readOnly = false
     @State private var choices: AgentChoices?
+    /// 作る先のリポジトリ（画面を開いたときに決めて、送るまで変えない）。
+    /// card:create はホストの「今のリポジトリ」に作るので、PC で切り替えられたら送らずに確かめ直す
+    @State private var targetRepo: String?
+
+    /// PC で今のリポジトリが替わっていたら、その新しいリポジトリ
+    private var switchedRepo: String? {
+        guard let t = targetRepo, let cur = model.board?.repoPath, cur != t else { return nil }
+        return cur
+    }
 
     var body: some View {
         NavigationStack {
             Form {
+                if let now = switchedRepo, let was = targetRepo {
+                    Section {
+                        Label {
+                            Text("PC で今のリポジトリが「\(model.repoName(now))」に替わりました。このまま作ると「\(model.repoName(was))」ではなく「\(model.repoName(now))」に作られるので、送るのを止めています。")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
+                        .font(.callout)
+                        Button("「\(model.repoName(now))」に作る") {
+                            targetRepo = now
+                            Task { await reloadChoices() }
+                        }
+                    } footer: {
+                        Text("「\(model.repoName(was))」に作るときは、キャンセルしてボードでリポジトリを切り替えてから作ってください。")
+                    }
+                }
                 Section {
                     TextField("題名（省くと指示から付けます）", text: $title)
                     TextField("指示", text: $prompt, axis: .vertical)
@@ -215,8 +240,8 @@ struct NewTaskView: View {
                     Toggle("すぐ始める", isOn: $autoStart)
                     Toggle("調べるだけ（ファイルを変えない）", isOn: $readOnly)
                 } footer: {
-                    if let b = model.board {
-                        Text("「\(model.repoName(b.repoPath))」に作ります。")
+                    if let t = targetRepo {
+                        Text("「\(model.repoName(t))」に作ります。")
                     }
                 }
             }
@@ -226,18 +251,24 @@ struct NewTaskView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("作る") { create() }
-                        .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !model.canOperate || model.isBusy("create"))
+                        .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !model.canOperate || model.isBusy("create") || targetRepo == nil || switchedRepo != nil)
                 }
             }
         }
         .task {
-            if let s = model.board?.settings, let c = try? model.rules?.agentChoices(settings: s) {
-                choices = c
-                if agent.isEmpty { agent = c.value }
-            }
-            await loadSkills()
+            if targetRepo == nil { targetRepo = model.board?.repoPath }
+            await reloadChoices()
         }
         .onChange(of: agent) { _, _ in Task { await loadSkills() } }
+    }
+
+    /// エージェントの選択肢とスキル（リポジトリごとの設定で変わるので、作る先を替えたら読み直す）
+    private func reloadChoices() async {
+        if let s = model.board?.settings, let c = try? model.rules?.agentChoices(settings: s) {
+            choices = c
+            if agent.isEmpty || !c.groups.contains(where: { $0.options.contains { $0.value == agent && !$0.disabled } }) { agent = c.value }
+        }
+        await loadSkills()
     }
 
     /// スキルの一覧（ホストが skills:list に答えないときは、名前を手で入れる）
@@ -257,8 +288,10 @@ struct NewTaskView: View {
             skill: skill.isEmpty ? nil : skill,
             readOnly: readOnly
         )
+        guard let target = targetRepo, switchedRepo == nil else { return }
         Task {
-            if await model.run("create", { try await $0.createCard(task) }) { dismiss() }
+            // 送る直前にも、ホストの今のリポジトリが作る先のままかを確かめる（替わっていたら送らない）
+            if await model.run("create", { try await $0.createCard(task, inRepo: target) }) { dismiss() }
         }
     }
 }

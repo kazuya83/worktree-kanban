@@ -63,10 +63,18 @@ public enum StoreNotice: Sendable, Hashable {
 public enum StoreError: Error, Sendable, Hashable, LocalizedError {
     /// 返事が来る前に切れた。結果はボードを読み直して確かめる（再送はしない）
     case outcomeUnknown(channel: String)
+    /// 送る前に、ホストの「今のリポジトリ」が替わっていた（PC で切り替えたなど）。送っていない
+    case repoChanged(expected: String, current: String)
 
     public var errorDescription: String? {
-        CoreText.pick(ja: "返事が来る前に接続が切れました。二重に実行しないよう再送はせず、ボードを読み直します",
-                      en: "The connection dropped before the host replied. The request was not resent; the board will be reloaded")
+        switch self {
+        case .outcomeUnknown:
+            return CoreText.pick(ja: "返事が来る前に接続が切れました。二重に実行しないよう再送はせず、ボードを読み直します。結果をボードで確かめてから、もう一度送るか決めてください",
+                                 en: "The connection dropped before the host replied. The request was not resent; the board will be reloaded. Check the board before sending it again")
+        case .repoChanged:
+            return CoreText.pick(ja: "PC で今のリポジトリが替わったので、送りませんでした",
+                                 en: "The current repository changed on the PC, so nothing was sent")
+        }
     }
 }
 
@@ -121,6 +129,8 @@ public actor BoardStore {
     private var logLoadCounter = 0
     /// ペアリングの世代。stopLoop()・新しいペアリングで進め、古いペアリングの結果（トークン・つなぎ直し）を捨てる
     private var pairingEpoch = 0
+    /// 進行中のペアリングの世代（ペアリング中だけ値がある）。この間は start() で別の接続を始めない
+    private var pairingOwner: Int?
 
     public init(
         transport makeTransport: @escaping TransportFactory,
@@ -178,9 +188,11 @@ public actor BoardStore {
 
     // MARK: - 接続
 
-    /// 保存したトークンでつなぎ始める（つながっている・つなぎ中なら何もしない）
+    /// 保存したトークンでつなぎ始める（つながっている・つなぎ中・ペアリング中なら何もしない）。
+    /// ペアリング中は、ペアリングが終わったときに自分でつなぐので、ここで別の接続を始めない
+    /// （非アクティブから戻ったときの resume() などで、接続が2つにならないように）
     public func start() {
-        guard loopTask == nil else { return }
+        guard loopTask == nil, pairingOwner == nil else { return }
         loopTask = Task { await self.runLoop(initial: nil) }
     }
 
@@ -188,13 +200,24 @@ public actor BoardStore {
     /// 途中で背面に回る・接続先を忘れる（stopLoop()）・新しいペアリングを始めると、この呼び出しは
     /// CancellationError で終わり、届いた結果（トークン・つなぎ直し）は捨てる
     public func pair(code: String) async throws {
-        await stopLoop()
+        // 最初の await より前に「ペアリング中」にする（前の接続を止めている間に start() が別の接続を始めないように）
         pairingEpoch += 1
         let epoch = pairingEpoch
+        pairingOwner = epoch
+        defer {
+            if pairingOwner == epoch { pairingOwner = nil }
+            if pairingEpoch == epoch { pairingTransport = nil }
+        }
+        // 前のペアリング（あれば）と、今の接続を止める
+        if let old = pairingTransport {
+            pairingTransport = nil
+            await old.close()
+        }
+        await stopLoop(cancellingPairing: false)
+        if isStalePairing(epoch) { throw CancellationError() }
         setConnection(.connecting(attempt: 0))
         let t = makeTransport()
         pairingTransport = t
-        defer { if pairingEpoch == epoch { pairingTransport = nil } }
         do {
             let session = try await t.connect(.pairingCode(code))
             if isStalePairing(epoch) { throw CancellationError() }
@@ -270,12 +293,15 @@ public actor BoardStore {
         publish()
     }
 
-    private func stopLoop() async {
+    private func stopLoop(cancellingPairing: Bool = true) async {
         // 進行中のペアリングも止める（結果は pair(code:) の中で捨てる）
-        pairingEpoch += 1
-        if let p = pairingTransport {
-            pairingTransport = nil
-            await p.close()
+        if cancellingPairing {
+            pairingEpoch += 1
+            pairingOwner = nil
+            if let p = pairingTransport {
+                pairingTransport = nil
+                await p.close()
+            }
         }
         let task = loopTask
         loopTask = nil

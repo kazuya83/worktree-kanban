@@ -30,6 +30,19 @@ final class AppModel {
     var inboxPath: [String] = []
     /// 操作に失敗したときに出す文
     var alertMessage: String?
+    /// 開いているシートの重なり（0 ならシートなし）。失敗の知らせは、いちばん上の画面が出す
+    /// （シートを出している間、下の画面のアラートは出ないため。View の operationAlert()）
+    private(set) var sheetDepth = 0
+
+    /// シートを出したときに呼ぶ。そのシートの深さを返す
+    func sheetAppeared() -> Int {
+        sheetDepth += 1
+        return sheetDepth
+    }
+
+    func sheetDisappeared() {
+        sheetDepth = max(0, sheetDepth - 1)
+    }
     /// 送っている途中の操作（ボタンを押せなくする）
     private(set) var busy: Set<String> = []
     /// 接続先を追加する画面（初めての接続の流れ）を出す
