@@ -122,6 +122,27 @@ final class RemoteWireTests: XCTestCase {
         XCTAssertEqual(s.pendingBytes, 0)
     }
 
+    func testLineSplitterHandlesManyTinyChunksOfALongLine() throws {
+        var s = LineSplitter()
+        let text = String(repeating: "日本語🙂", count: 20_000)
+        let payload = Data(#"{"text":"\#(text)"}"#.utf8)
+        let stream = payload + Data([0x0A]) + Data(#"{"b":2}"#.utf8) + Data([0x0A, 0x0A])
+        var lines: [Data] = []
+        // 1〜7 バイトずつ届く（前に見た所を探し直すと、ここでとても遅くなる）
+        var i = 0
+        var size = 1
+        let started = Date()
+        while i < stream.count {
+            let end = min(stream.count, i + size)
+            lines += s.append(stream.subdata(in: i..<end))
+            i = end
+            size = size % 7 + 1
+        }
+        XCTAssertEqual(lines, [payload, Data(#"{"b":2}"#.utf8)])
+        XCTAssertEqual(s.pendingBytes, 0)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10)
+    }
+
     func testPendingRepliesMatchByIdAndFailOnClose() async throws {
         let p = PendingReplies()
         let id1 = await p.allocate()
@@ -143,5 +164,18 @@ final class RemoteWireTests: XCTestCase {
         } catch let e as TransportError {
             XCTAssertEqual(e, .connectionLost)
         }
+    }
+}
+
+final class SecretRedactionTests: XCTestCase {
+    func testCredentialAndSessionDoNotPrintSecrets() {
+        let code = Credential.pairingCode("482913")
+        let token = Credential.token("abcdef0123456789")
+        let session = Session(token: "abcdef0123456789", port: 17831)
+        for text in ["\(code)", String(reflecting: code), "\(token)", String(reflecting: token), "\(session)", String(reflecting: session), "\([token])"] {
+            XCTAssertFalse(text.contains("482913"), text)
+            XCTAssertFalse(text.contains("abcdef0123456789"), text)
+        }
+        XCTAssertEqual("\(session)", "Session(token: <redacted>, port: 17831)")
     }
 }

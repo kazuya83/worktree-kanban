@@ -8,14 +8,16 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 | 場所 | 役割 |
 | --- | --- |
 | `KanbanCore/` | 土台の Swift Package。JSON の読み方（`JSONValue`・`Card`・`Board`）、通信の形（`BoardTransport`・`BoardEvent`・`RemoteWire`）、ボードの状態と再接続（`BoardStore`）、デモ（`DemoTransport`）、PC 版の JS を動かす `BoardRules` |
+| `KanbanSSH/` | SSH の接続と鍵の Swift Package。`SSHTransport`（SwiftNIO SSH の `direct-tcpip` でホストの 127.0.0.1:17831 につなぐ `BoardTransport`）、`WireClient`（1行1つの JSON・`id` での対応付け・イベント）、`Vault`（Secure Enclave の P-256 の鍵・`.pub` の書き出し・Keychain のトークンとホストの鍵） |
 | `App/Sources/` | 画面（SwiftUI）。`Model/AppModel.swift` が BoardStore から届くボードを持ち、操作は BoardTransport を通して送る。通信の方式は `ConnectionBackend` で切り替え、画面は知らない |
 | `App/Resources/` | 画面の文言の String Catalog（`Localizable.xcstrings`・`InfoPlist.xcstrings`。日本語が元で、英語の訳を持つ） |
-| `App/Tests/` | 画面の状態（デモでの操作・Face ID・切れている間）、文言の訳、アプリに同梱した JS のテスト |
+| `App/Tests/` | 画面の状態（デモでの操作・Face ID・切れている間）、文言の訳、アプリに同梱した JS・Keychain（`VaultKeychainTests`）のテスト |
 | `project.yml` | XcodeGen の設定（`.xcodeproj` はコミットしない） |
 | `scripts/copy-board-rules.sh` | ビルドのたびに、PC 版の JS をリポジトリからアプリの `BoardRules/` にコピーする |
 | `scripts/board-rules-golden.js` | 列の振り分けの「Node での答え」を作る（iOS のテストがこれとくらべる） |
 | `scripts/make-board-cases.js` | そのくらべる入力を作る |
 | `scripts/sim-test.sh` | `xcodebuild test` がシミュレーターを使えないマシンで、アプリのテストをシミュレーターのアプリに差し込んで動かす |
+| `scripts/remote-host-harness.js` | KanbanSSH のテストが立てる、本物の `RemoteHost`（`src/remote.js`）。操作だけを作り物にし、返事を 1〜7 バイトずつに切って送る中継も持つ |
 
 ## ビルドとテスト
 
@@ -23,6 +25,7 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 cd ios
 xcodegen generate                       # WorktreeKanban.xcodeproj を作る
 (cd KanbanCore && swift test)           # 土台のテスト（macOS で動く）
+(cd KanbanSSH && swift test)            # SSH と鍵のテスト（node が要る。sshd があれば SSH も通す）
 xcodebuild build-for-testing -project WorktreeKanban.xcodeproj -scheme WorktreeKanban \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 xcodebuild test -project WorktreeKanban.xcodeproj -scheme WorktreeKanban \
@@ -61,3 +64,12 @@ node ios/scripts/board-rules-golden.js --check   # 古くなっていないか�
 ```
 
 列の振り分けなどの決まりは、iOS 側に複製しません。PC 版の JS を直せば、次のビルドで iOS にもそのまま入ります。
+
+## SSH の接続（KanbanSSH）
+
+- `SSHTransport` は1回の接続に1つ作り、`SSHTransport.factory(...)` を `BoardStore` に渡す。iPhone の中に待ち受けのポートは作らず、SSH のチャネルの中で直接 JSON の行をやり取りする。
+- ホストの鍵: 初めての接続では `confirmHostKey` に指紋（`SHA256:…`）が渡るので、人に見せて確かめてもらう。確かめた鍵は Vault に保存し、次から違う鍵なら `SSHTransportError.hostKeyMismatch` で止める（「続ける」は無い）。自動の再接続では `confirmHostKey` を渡さない。
+- 鍵: `Vault().loadOrCreateClientKey()` が Secure Enclave の P-256 で作る（シミュレーターではふつうの P-256）。`writePublicKeyFile()` が `ecdsa-sha2-nistp256 … worktree-kanban-iphone` の `.pub` を書き出す。
+- トークン・ホストの鍵は Keychain（`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`・同期しない）。トークン・コード・会話の内容はログに書かない（`Credential`・`Session` は print しても伏せる）。
+
+`swift test` は、`node` で `scripts/remote-host-harness.js` を立てて行の層を確かめ（ペアリング・無効なトークン・途中の切断・日本語が途中で切れた受信）、`/usr/sbin/sshd` があれば、テストのためだけの sshd（自分のユーザー・決めた鍵だけ・空いているポート）を立てて SSH を通して確かめる。sshd が無いマシンでは SSH のテストを飛ばす。macOS の `swift test` では Keychain と Secure Enclave の鍵を使えないので、Keychain はアプリのテスト（`App/Tests/VaultKeychainTests.swift`）で確かめる。

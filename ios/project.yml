@@ -15,6 +15,9 @@ settings:
 packages:
   KanbanCore:
     path: KanbanCore
+  # SSH の接続（SwiftNIO SSH の direct-tcpip）と、鍵・トークン・ホストの鍵の置き場所（Vault）
+  KanbanSSH:
+    path: KanbanSSH
 targets:
   WorktreeKanban:
     type: application
@@ -25,6 +28,7 @@ targets:
       - path: App/Resources
     dependencies:
       - package: KanbanCore
+      - package: KanbanSSH
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.agentkanban.ios
@@ -60,6 +64,7 @@ targets:
     dependencies:
       - target: WorktreeKanban
       - package: KanbanCore
+      - package: KanbanSSH
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
