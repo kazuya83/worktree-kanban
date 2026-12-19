@@ -23,6 +23,10 @@ struct AppBackend: ConnectionBackend {
 
     func makeTransport(for profile: ConnectionProfile) -> BoardStore.TransportFactory {
         if profile.isDemo { return DemoTransport.factory(host: demoHost) }
+        // QR コード（PC の「スマホから使う」）でつないだ接続先は、Cloudflare 経由の /api/v1 で話す（ADR 0011）
+        if profile.isTunnel, let s = profile.tunnelURL, let url = URL(string: s) {
+            return HTTPTransport.factory(baseURL: url)
+        }
         let prompt = hostKeys
         let label = profile.displayName
         // 初めてのホストの指紋は、人がペアリングしている間だけ聞く（自動の再接続では聞かずに止める。ADR 0009）
@@ -45,8 +49,9 @@ struct AppBackend: ConnectionBackend {
 
     func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async {
         guard !profile.isDemo else { return }
-        let stillUsed = Set(remaining.filter { !$0.isDemo && $0.id != profile.id }.map { Self.endpoint(for: $0).hostId })
-        vault.forget(profileId: profile.id, hostId: Self.endpoint(for: profile).hostId, stillUsedHostIds: stillUsed)
+        // Cloudflare 経由の接続先にはホストの鍵が無い（トークンだけ消す）
+        let stillUsed = Set(remaining.filter { !$0.isDemo && !$0.isTunnel && $0.id != profile.id }.map { Self.endpoint(for: $0).hostId })
+        vault.forget(profileId: profile.id, hostId: profile.isTunnel ? nil : Self.endpoint(for: profile).hostId, stillUsedHostIds: stillUsed)
     }
 }
 

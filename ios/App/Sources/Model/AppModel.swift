@@ -49,6 +49,8 @@ final class AppModel {
     var showAddProfile = false
     /// 6桁のコードの入れ直しの画面を出す（トークンが無効になったとき）
     var showPairing = false
+    /// QR コード（PC の「スマホから使う」）を読み取る画面を出す
+    var showScanQR = false
     /// 6桁のコードでペアリングしている途中
     private(set) var pairing = false
     /// この iPhone の SSH の鍵を作ってあるか（初めての接続の流れで、鍵を作るまで「つなぐ」を押せなくする）
@@ -207,6 +209,33 @@ final class AppModel {
         }
     }
 
+    /// QR コード（PC の「スマホから使う」）のリンクでつなぐ。Cloudflare 経由の接続先を足して（同じ URL ならそれを使い）、
+    /// コードでペアリングする。replacing に今の Cloudflare 経由の接続先を渡すと、その URL を新しいものに替える
+    /// （Quick Tunnel は PC のアプリを起動し直すたびに URL が変わるため）。
+    /// 失敗したら理由の文を返す。新しく足した接続先は、つなげなければ消す（中途半端に残さない）
+    func connectByQR(_ link: MobilePairLink, replacing replaceId: String? = nil) async -> String? {
+        if locked { return String(localized: "ロックを解除してから操作してください") }
+        let url = link.baseURL.absoluteString
+        var isNew = false
+        let p: ConnectionProfile
+        if let id = replaceId, let old = prefs.profiles.first(where: { $0.id == id && $0.isTunnel }) {
+            var changed = ConnectionProfile.tunnel(link.baseURL, id: old.id)
+            changed.name = old.name
+            p = changed
+        } else if let same = prefs.profiles.first(where: { $0.isTunnel && $0.tunnelURL == url }) {
+            p = same
+        } else {
+            p = ConnectionProfile.tunnel(link.baseURL)
+            isNew = true
+        }
+        addProfile(p)
+        let error = await pair(code: link.code)
+        if error != nil, isNew, let added = prefs.profiles.first(where: { $0.id == p.id }) {
+            await deleteProfile(added)
+        }
+        return error
+    }
+
     /// 「もう一度つなぐ」（人の手が要る失敗で止めたとき・待っている間）
     func retryConnection() {
         guard let s = store else { return }
@@ -299,6 +328,8 @@ final class AppModel {
 
     var board: Board? { snapshot?.board }
     var canOperate: Bool { snapshot?.canOperate ?? false }
+    /// この操作（channel）を今の経路で使えるか（Cloudflare 経由ではマージ・PR・完了が無い）
+    func allows(_ channel: String) -> Bool { snapshot?.allows(channel) ?? true }
     var connection: ConnectionState { snapshot?.connection ?? .idle }
     /// 開いているタスクの会話（そのタスクを開いていなければ空）
     func logs(of cardId: String) -> [JSONValue] {

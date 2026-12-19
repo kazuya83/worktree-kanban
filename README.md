@@ -129,6 +129,7 @@ Steps, and how to fix a connection that fails, are in [docs/mobile.md](docs/mobi
 A native iPhone app (`ios/`, SwiftUI, iOS 17 or later) connects to the PC's host mode over SSH — the same entry point as RC — so it works over Tailscale from anywhere, with nothing exposed to the internet.
 
 - First connection: create a key on the iPhone (Secure Enclave), share the `.pub` and register it on the PC, enter the host (Tailscale IP or name), user name and the 6-digit code from "Start host", then check the host key fingerprint. After that, opening the app reconnects to the last host
+- Or just scan the QR code from "Use from your phone" on the PC: the app pairs over Cloudflare Tunnel without SSH or Tailscale (merging, pull requests and completing stay on the PC)
 - Four tabs: Waiting on you (approvals, questions and plans across all repositories), Board, Notifications and Settings; task details show the conversation, diff and summary. Merge, PR creation and "Always allow" go through a confirmation screen and Face ID
 - The column layout runs the PC's own JavaScript in JavaScriptCore, so it always matches the PC. A demo mode works without a PC. The app sends no data to the developer's servers
 - It is built from source with Xcode for now (App Store release is in preparation). See "iPhone app (iOS)" in [docs/usage.md](docs/usage.md) and [ios/README.md](ios/README.md)

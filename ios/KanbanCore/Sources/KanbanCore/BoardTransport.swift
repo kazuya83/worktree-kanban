@@ -4,7 +4,7 @@ import Foundation
 
 /// 接続するときに渡す、ホストに入るための情報
 public enum Credential: Sendable, Hashable {
-    /// 初めての接続。PC の「ホストを開始」で出た6桁のコード
+    /// 初めての接続。PC の「ホストを開始」で出た6桁のコード（Cloudflare 経由では「スマホから使う」の8文字のコード）
     case pairingCode(String)
     /// 2回目から。ペアリングでもらったトークン
     case token(String)
@@ -36,10 +36,14 @@ public struct Session: Sendable, Hashable {
     public var token: String?
     /// ホストの待ち受けのポート
     public var port: Int?
+    /// この経路で使える操作（channel）。nil なら全部（SSH の入口）。
+    /// Cloudflare 経由（スマホ用の API）では、マージ・PR・完了などが使えない
+    public var channels: Set<String>?
 
-    public init(token: String? = nil, port: Int? = nil) {
+    public init(token: String? = nil, port: Int? = nil, channels: Set<String>? = nil) {
         self.token = token
         self.port = port
+        self.channels = channels
     }
 }
 

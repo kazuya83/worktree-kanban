@@ -25,6 +25,7 @@ struct RootView: View {
         // 初めての接続の流れと、コードの入れ直し（BAD_TOKEN のとき）は、どの画面からでも出す
         .sheet(isPresented: $model.showAddProfile) { AddProfileView().sheetOperationAlert() }
         .sheet(isPresented: $model.showPairing) { PairingView().sheetOperationAlert() }
+        .sheet(isPresented: $model.showScanQR) { ScanQRView().sheetOperationAlert() }
         // アプリ切り替え画面・ロック中は、シート・確認画面も含めて全部を隠す（いちばん上の別のウィンドウで覆う）
         .onChange(of: coverMode, initial: true) { _, mode in
             cover.update(mode, model: model)
@@ -149,7 +150,11 @@ struct ConnectionBanner: View {
             } label: {
                 bar(icon: "key", tint: .orange) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ペアリングが必要です。ここを押して6桁のコードを入れてください")
+                        if model.profile?.isTunnel == true {
+                            Text("ペアリングが必要です。ここを押して、PC の「スマホから使う」の QR コードを読み取ってください")
+                        } else {
+                            Text("ペアリングが必要です。ここを押して6桁のコードを入れてください")
+                        }
                         if !message.isEmpty { Text(verbatim: message).font(.caption2).foregroundStyle(.secondary) }
                     }
                 }

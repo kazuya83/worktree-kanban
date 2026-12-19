@@ -17,6 +17,22 @@ struct WelcomeView: View {
                     Text("PC の Worktree Kanban のボードを iPhone で見て、エージェントの承認・質問・計画に答えます。")
                         .foregroundStyle(.secondary)
                 }
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("QR コードでつなぐ（かんたん）", systemImage: "qrcode.viewfinder").font(.headline)
+                    Text("PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了は PC で行います。")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Button {
+                        model.showScanQR = true
+                    } label: {
+                        Text("QR コードを読み取る").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("scanQR")
+                }
+                Divider()
+                Label("SSH でつなぐ（全部の操作）", systemImage: "terminal").font(.headline)
                 VStack(alignment: .leading, spacing: 16) {
                     step("1", "key", "この iPhone で鍵を作り、公開鍵（.pub）を PC に送って登録します")
                     step("2", "desktopcomputer", "PC で「RC設定」→「ホストを開始」を押し、出てきた6桁のコードを入れます")
@@ -26,9 +42,9 @@ struct WelcomeView: View {
                     Button {
                         model.showAddProfile = true
                     } label: {
-                        Text("PC につなぐ").frame(maxWidth: .infinity)
+                        Text("SSH でつなぐ").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.bordered)
                     .controlSize(.large)
                     .accessibilityIdentifier("startPairing")
                     Button {

@@ -680,9 +680,23 @@ When a task enters "Done", if there are **tasks with similar work** among earlie
 ## iPhone app (iOS)
 The iPhone app in `ios/` (SwiftUI, iOS 17 or later) is one more client of the host mode in RC settings. It connects over SSH to the host PC's `127.0.0.1:17831`, the same way another PC does with RC, so the PC side needs no changes and nothing is exposed to the internet. Use Tailscale to reach the PC from outside your home network.
 
-### First connection
+There are two ways to connect.
+
+| Way | What you can do | What you need |
+| --- | --- | --- |
+| QR code (via Cloudflare) | View, answer, create and start tasks, send follow-up instructions (no merging, pull requests or completing) | "Use from your phone" on the PC (cloudflared) |
+| SSH | Everything | An SSH server on the PC, and Tailscale when you're out |
+
+### Connect with a QR code (via Cloudflare)
+1. In Worktree Kanban on the PC, turn on "Use from your phone" and show its QR code (see [mobile.md](mobile.md))
+2. On the iPhone, press "Scan QR code" (or Settings → "Add by scanning a QR code") and point the camera at the PC's QR code. It pairs and connects right away. If the camera can't be used, enter the URL and the 8-character code shown next to the QR code
+3. The host does not accept merging, pull requests or completing tasks on this route, so those buttons are not shown in task details (do them on the PC, or connect over SSH)
+
+The iPhone appears in the device list of "Use from your phone" on the PC and can be revoked there on its own. A Quick Tunnel gets a new URL each time the PC app restarts; if the app can no longer connect, scan a new QR code (Settings → "Pair again with a QR code" replaces the URL of the same connection).
+
+### Connect over SSH (first connection)
 1. Prepare the host PC as for RC: turn on its SSH server, and in Worktree Kanban open "RC settings" → "Start host" (see [remote.md](remote.md))
-2. On the iPhone, choose "Connect to a PC" (or Settings → "Add host") and press "Create key". The key is made in the Secure Enclave and never leaves it. Share the public key (`worktree-kanban-ios.pub`) with AirDrop or similar, and on the PC register it with "RC settings" → "Register the client public key"
+2. On the iPhone, choose "Connect over SSH" (or Settings → "Add an SSH connection") and press "Create key". The key is made in the Secure Enclave and never leaves it. Share the public key (`worktree-kanban-ios.pub`) with AirDrop or similar, and on the PC register it with "RC settings" → "Register the client public key"
 3. Enter the host (Tailscale IP such as `100.x.y.z`, or its name), the port (usually 22), your user name on the PC, and the 6-digit code shown by "Start host", then press "Connect"
 4. The first time, the app shows the host key fingerprint (`SHA256:…`). Run the command it shows on the PC (for example `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) and connect only if they match. The key is remembered; if it ever changes, the app stops and does not offer to continue
 

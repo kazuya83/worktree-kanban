@@ -51,6 +51,23 @@
           }
         }
       }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used to scan the QR code shown in “Connect from phone” on your PC. No photos or videos are saved."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PC の「スマホから使う」に出る QR コードを読み取るために使います。写真や動画は保存しません。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

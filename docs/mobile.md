@@ -69,6 +69,8 @@ The token is stored in the OS secure storage (macOS Keychain, Windows DPAPI, GNO
 
 The code works **once, for 10 minutes**. To connect a second phone, click "Connect a phone" again.
 
+If you have the iPhone app (`ios/`), scan the same QR code with "Scan QR code" in the app to connect from the app instead of the browser (merging, pull requests and completing are not available; see "iPhone app (iOS)" in [usage.md](usage.md)).
+
 ## Security
 
 - A paired phone receives a token from the app. **Tokens expire after 30 days**. When it expires, connect again with a QR code

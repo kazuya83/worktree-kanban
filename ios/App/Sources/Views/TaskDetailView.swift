@@ -337,15 +337,24 @@ struct OverviewPane: View {
             action("再開", "playpause.fill") { try await $0.resumeCard(card.id) }
         }
         if s == .review || s == .failed {
-            if card.mergedInto.isEmpty && !card.branch.isEmpty {
+            // Cloudflare 経由（スマホから使う）では、マージ・PR・完了の操作をホストが受け付けない
+            if card.mergedInto.isEmpty && !card.branch.isEmpty && model.allows("card:merge") {
                 Button { merging = true } label: { Label("マージ…", systemImage: "arrow.triangle.merge") }
                     .accessibilityIdentifier("merge")
             }
-            if card.prUrl.isEmpty && !card.branch.isEmpty {
+            if card.prUrl.isEmpty && !card.branch.isEmpty && model.allows("card:pr") {
                 Button { makingPR = true } label: { Label("PR を作る…", systemImage: "arrow.up.right.square") }
                     .accessibilityIdentifier("createPR")
             }
-            Button { confirmComplete = true } label: { Label("完了にする", systemImage: "checkmark.circle") }
+            if model.allows("card:complete") {
+                Button { confirmComplete = true } label: { Label("完了にする", systemImage: "checkmark.circle") }
+            }
+            if !model.allows("card:merge") || !model.allows("card:complete") {
+                Text("マージ・PR の作成・完了は、QR コード（Cloudflare 経由）でつないでいる間は使えません。PC で行うか、SSH でつないでください。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("cloudflareLimited")
+            }
         }
         if s == .done {
             Text("このタスクは完了しています").foregroundStyle(.secondary)

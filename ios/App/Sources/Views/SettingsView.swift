@@ -40,21 +40,31 @@ struct SettingsView: View {
                         }
                     }
                     Button {
+                        model.showScanQR = true
+                    } label: {
+                        Label("QR コードを読み取って追加", systemImage: "qrcode.viewfinder")
+                    }
+                    .accessibilityIdentifier("addByQR")
+                    Button {
                         model.showAddProfile = true
                     } label: {
-                        Label("接続先を追加", systemImage: "plus")
+                        Label("SSH の接続先を追加", systemImage: "plus")
                     }
                     if case .needsPairing = model.connection, model.profile?.isDemo == false {
                         Button {
                             model.showPairing = true
                         } label: {
-                            Label("6桁のコードでペアリング", systemImage: "number")
+                            if model.profile?.isTunnel == true {
+                                Label("QR コードでペアリングし直す", systemImage: "qrcode.viewfinder")
+                            } else {
+                                Label("6桁のコードでペアリング", systemImage: "number")
+                            }
                         }
                     }
                 } header: {
                     Text("接続先")
                 } footer: {
-                    Text("ホストの PC の Worktree Kanban で「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。")
+                    Text("QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由。マージ・PR・完了は使えません）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。")
                 }
 
                 KeySection()
@@ -293,18 +303,44 @@ struct PairingView: View {
     @State private var code = ""
     @State private var working = false
     @State private var failure: String?
+    @State private var scanning = false
+
+    /// QR コード（Cloudflare 経由）でつないだ接続先か
+    private var tunnel: Bool { model.profile?.isTunnel == true }
 
     var body: some View {
         NavigationStack {
             Form {
+                if tunnel {
+                    Section {
+                        Button {
+                            scanning = true
+                        } label: {
+                            Label("QR コードを読み取る", systemImage: "qrcode.viewfinder")
+                        }
+                    } footer: {
+                        Text("PC の「スマホから使う」で新しいコードを出して、QR コードを読み取ります。PC のアプリを起動し直して URL が変わったときも、読み取れば新しい URL に替わります。")
+                    }
+                }
                 Section {
-                    TextField("6桁のコード", text: $code)
-                        .keyboardType(.numberPad)
-                        .font(.title3.monospacedDigit())
+                    if tunnel {
+                        TextField("コード（8文字）", text: $code)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .font(.title3.monospaced())
+                    } else {
+                        TextField("6桁のコード", text: $code)
+                            .keyboardType(.numberPad)
+                            .font(.title3.monospacedDigit())
+                    }
                 } header: {
                     if let p = model.profile { Text(verbatim: p.address) }
                 } footer: {
-                    Text("PC で「ホストを開始」を押すと出るコードです（10分で切れます）。")
+                    if tunnel {
+                        Text("URL が変わっていなければ、QR コードの横に出ているコードを入れてもつながります（10分で切れます）。")
+                    } else {
+                        Text("PC で「ホストを開始」を押すと出るコードです（10分で切れます）。")
+                    }
                 }
                 if let failure {
                     Section {
@@ -326,13 +362,23 @@ struct PairingView: View {
                             if let error { failure = error } else { dismiss() }
                         }
                     }
-                    .disabled(working || !isCode(code))
+                    .disabled(working || !(tunnel ? isTunnelCode(code) : isCode(code)))
                 }
             }
             .hostKeyConfirmation()
+            // 読み取ってつながると AppModel.pair が showPairing を下ろすので、この画面ごと閉じる
+            .sheet(isPresented: $scanning) {
+                ScanQRView(replacing: model.profile?.id).sheetOperationAlert()
+            }
         }
         .presentationDetents([.medium, .large])
     }
 }
 
 private func isCode(_ s: String) -> Bool { s.count == 6 && s.allSatisfy(\.isASCII) && s.allSatisfy(\.isNumber) }
+
+/// 「スマホから使う」のコード（英数字 8 文字。区切りの空白・ハイフンはホストが外す）
+private func isTunnelCode(_ s: String) -> Bool {
+    let c = s.filter { $0.isLetter || $0.isNumber }
+    return c.count >= 6 && c.count <= 12 && c.allSatisfy(\.isASCII)
+}

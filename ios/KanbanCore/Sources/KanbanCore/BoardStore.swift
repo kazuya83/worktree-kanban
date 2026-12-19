@@ -91,9 +91,14 @@ public struct BoardSnapshot: Sendable, Hashable {
     public var notice: StoreNotice?
     /// 最後につなげなかった理由（試し直している間に出す。つながったら消す）
     public var lastError: String?
+    /// 今の経路で使える操作（nil なら全部）。Cloudflare 経由ではマージ・PR・完了が無い
+    public var availableChannels: Set<String>?
 
     /// 操作ボタンを押せるか（切れている間は押せない）
     public var canOperate: Bool { connection.isConnected }
+
+    /// この操作（channel）を今の経路で使えるか
+    public func allows(_ channel: String) -> Bool { availableChannels?.contains(channel) ?? true }
 }
 
 /// ボードの状態を持ち、接続・再接続・操作を受け持つ。
@@ -220,6 +225,7 @@ public actor BoardStore {
         pairingTransport = t
         do {
             let session = try await t.connect(.pairingCode(code))
+            snapshot.availableChannels = session.channels
             if isStalePairing(epoch) { throw CancellationError() }
             guard let token = session.token, !token.isEmpty else {
                 throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
@@ -342,7 +348,8 @@ public actor BoardStore {
                 setConnection(.connecting(attempt: attempt))
                 t = makeTransport()
                 do {
-                    _ = try await t.connect(.token(token))
+                    let session = try await t.connect(.token(token))
+                    snapshot.availableChannels = session.channels
                 } catch TransportError.badToken(let message) {
                     await t.close()
                     await tokens.deleteToken()

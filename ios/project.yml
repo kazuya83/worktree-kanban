@@ -46,6 +46,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Worktree Kanban
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "家の LAN にあるホストの PC につなぐために使います。"
+        INFOPLIST_KEY_NSCameraUsageDescription: "PC の「スマホから使う」に出る QR コードを読み取るために使います。写真や動画は保存しません。"
         INFOPLIST_KEY_NSFaceIDUsageDescription: "マージ・PR の作成・「常に許可」の前と起動時に、本人かを確かめるために使います。"
         # 輸出の申告: 「iOS 以外の暗号を使わない」で申告する（2026-12-20、持ち主の判断）。
         # SSH の暗号（SwiftNIO SSH）は含むが、YES にすると App Store Connect の暗号化の書類のキーの値

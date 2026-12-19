@@ -12,14 +12,26 @@ struct ConnectionProfile: Codable, Hashable, Identifiable, Sendable {
     var user: String
     /// デモ（PC なしで触れる作り物のボード）
     var isDemo: Bool
+    /// Cloudflare 経由（PC の「スマホから使う」の QR コード）でつなぐときの URL（https://xxx.trycloudflare.com）。
+    /// nil なら SSH。前の版で保存した一覧には無い項目なので、無ければ SSH として読む
+    var tunnelURL: String?
 
-    init(id: String = UUID().uuidString, name: String = "", host: String, port: Int = 22, user: String, isDemo: Bool = false) {
+    init(id: String = UUID().uuidString, name: String = "", host: String, port: Int = 22, user: String, isDemo: Bool = false, tunnelURL: String? = nil) {
         self.id = id
         self.name = name
         self.host = host
         self.port = port
         self.user = user
         self.isDemo = isDemo
+        self.tunnelURL = tunnelURL
+    }
+
+    /// QR コード（Cloudflare 経由）でつなぐ接続先
+    var isTunnel: Bool { !isDemo && tunnelURL != nil }
+
+    /// QR コードのリンクから作る（host にはトンネルのホスト名を入れて、一覧に出す）
+    static func tunnel(_ baseURL: URL, id: String = UUID().uuidString) -> ConnectionProfile {
+        ConnectionProfile(id: id, name: "", host: baseURL.host ?? baseURL.absoluteString, port: baseURL.port ?? 443, user: "", tunnelURL: baseURL.absoluteString)
     }
 
     static let demo = ConnectionProfile(id: "demo", name: "", host: "demo", port: 0, user: "demo", isDemo: true)
@@ -29,7 +41,11 @@ struct ConnectionProfile: Codable, Hashable, Identifiable, Sendable {
         return name.isEmpty ? host : name
     }
 
-    var address: String { isDemo ? String(localized: "PC なしで試す") : "\(user)@\(host)" + (port == 22 ? "" : ":\(port)") }
+    var address: String {
+        if isDemo { return String(localized: "PC なしで試す") }
+        if isTunnel { return String(localized: "QR コード（Cloudflare 経由）") + " · " + host }
+        return "\(user)@\(host)" + (port == 22 ? "" : ":\(port)")
+    }
 }
 
 /// 接続先の一覧と、今つないでいる接続先・設定を、アプリ内のファイルに保存する

@@ -196,4 +196,43 @@ final class ConnectionFlowTests: XCTestCase {
         // デモは Vault を使わない
         XCTAssertTrue(backend.makeTransport(for: .demo)() is DemoTransport)
     }
+
+    // MARK: - QR コード（Cloudflare 経由）
+
+    func testOldSavedProfilesWithoutTunnelURLAreStillSSH() throws {
+        // 前の版で保存した一覧（tunnelURL の項目が無い）も読める
+        let old = #"{"profiles":[{"id":"a","name":"","host":"my-mac","port":22,"user":"me","isDemo":false}],"currentProfileId":"a","lockOnLaunch":true,"demoMode":false}"#
+        try Data(old.utf8).write(to: prefsURL)
+        let prefs = AppPreferences.load(from: prefsURL)
+        XCTAssertEqual(prefs.profiles.count, 1)
+        XCTAssertFalse(prefs.profiles[0].isTunnel)
+        XCTAssertNil(prefs.profiles[0].tunnelURL)
+    }
+
+    func testScanningAQRCodeAddsATunnelConnectionAndPairs() async throws {
+        var prefs = AppPreferences()
+        prefs.lockOnLaunch = false
+        prefs.save(to: prefsURL)
+        let counter = Counter()
+        let backend = FailingBackend(error: TransportError.pairingFailed("コードが違います"), tokens: MemoryTokenStore(), connects: counter)
+        let model = AppModel(backend: backend, authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        let link = try XCTUnwrap(MobilePairLink(string: "https://abc-def.trycloudflare.com/#pair=K7QH4M2X"))
+
+        // つなげなければ理由を返し、足した接続先は残さない
+        let error = await model.connectByQR(link)
+        XCTAssertEqual(error, "コードが違います")
+        XCTAssertTrue(model.prefs.profiles.isEmpty, "つなげなかった QR の接続先は消す")
+        XCTAssertGreaterThanOrEqual(counter.value, 1, "QR のコードでペアリングを試した")
+    }
+
+    func testTunnelProfilesUseTheCloudflareTransport() {
+        let backend = AppBackend(demoHost: DemoHost(language: "ja", replyDelay: 0), vault: Vault(store: MemorySecretStore(), useSecureEnclave: false), hostKeys: HostKeyPrompt())
+        let p = ConnectionProfile.tunnel(URL(string: "https://abc-def.trycloudflare.com")!)
+        XCTAssertTrue(p.isTunnel)
+        XCTAssertEqual(p.host, "abc-def.trycloudflare.com")
+        let t = backend.makeTransport(for: p)()
+        XCTAssertTrue(t is HTTPTransport, "QR でつないだ接続先は Cloudflare 経由（/api/v1）で話す")
+        XCTAssertEqual((t as? HTTPTransport)?.baseURL.absoluteString, "https://abc-def.trycloudflare.com")
+        XCTAssertTrue(backend.makeTransport(for: ConnectionProfile(host: "my-mac", user: "me"))() is SSHTransport, "SSH の接続先はそのまま")
+    }
 }

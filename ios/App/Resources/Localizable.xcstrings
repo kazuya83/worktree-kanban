@@ -131,16 +131,6 @@
         }
       }
     },
-    "PC につなぐ": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect to a PC"
-          }
-        }
-      }
-    },
     "PC の Worktree Kanban で「RC設定」を開き、「ペアを破棄」を押します。この iPhone のトークンが無効になります。": {
       "localizations": {
         "en": {
@@ -917,16 +907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approvals and questions appear here once connected to the host."
-          }
-        }
-      }
-    },
-    "ホストの PC の Worktree Kanban で「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On the host PC, open “Remote settings” in Worktree Kanban and press “Start host” before connecting. Away from home, use the Tailscale IP or name."
           }
         }
       }
@@ -2037,6 +2017,256 @@
           "stringUnit": {
             "state": "translated",
             "value": "To create it in \"%@\", cancel, switch the repository on the board, then create it again."
+          }
+        }
+      }
+    },
+    "QR コード（Cloudflare 経由）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code (via Cloudflare)"
+          }
+        }
+      }
+    },
+    "QR コードでつなぐ（かんたん）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect with a QR code (easy)"
+          }
+        }
+      }
+    },
+    "PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了は PC で行います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just scan the QR code shown in “Use from your phone” on your PC. It goes through Cloudflare Tunnel, so it also works when you're out. Merging, creating pull requests and completing tasks are done on the PC."
+          }
+        }
+      }
+    },
+    "QR コードを読み取る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR code"
+          }
+        }
+      }
+    },
+    "SSH でつなぐ（全部の操作）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect over SSH (all actions)"
+          }
+        }
+      }
+    },
+    "SSH でつなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect over SSH"
+          }
+        }
+      }
+    },
+    "ペアリングが必要です。ここを押して、PC の「スマホから使う」の QR コードを読み取ってください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing is needed. Tap here and scan the QR code in “Use from your phone” on your PC"
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban で「スマホから使う」を開き、出ている QR コードを映してください。コードは 1 回だけ、10 分まで使えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open “Use from your phone” in Worktree Kanban on your PC and point the camera at its QR code. The code works once, for up to 10 minutes."
+          }
+        }
+      }
+    },
+    "Worktree Kanban の「スマホから使う」の QR コードではありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn't the QR code from “Use from your phone” in Worktree Kanban"
+          }
+        }
+      }
+    },
+    "読み取れないとき（URL とコードを入れる）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't scan? Enter the URL and code"
+          }
+        }
+      }
+    },
+    "コード（8文字）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code (8 characters)"
+          }
+        }
+      }
+    },
+    "URL とコードは、PC の「スマホから使う」の QR コードの横に出ています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The URL and code are shown next to the QR code in “Use from your phone” on your PC."
+          }
+        }
+      }
+    },
+    "QR コードでつなぐと、Cloudflare Tunnel を通るので、外出先でも Tailscale なしで使えます。ただし、マージ・PR の作成・完了は使えません（PC で行うか、SSH でつなぎます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting with a QR code goes through Cloudflare Tunnel, so it works when you're out without Tailscale. Merging, creating pull requests and completing tasks aren't available (do them on the PC, or connect over SSH)."
+          }
+        }
+      }
+    },
+    "QR コードでつなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect with QR code"
+          }
+        }
+      }
+    },
+    "QR コードを読み取るカメラ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera for scanning the QR code"
+          }
+        }
+      }
+    },
+    "カメラの使用が許可されていません。設定アプリで許可するか、下の「読み取れないとき」から URL とコードを入れてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access isn't allowed. Allow it in the Settings app, or enter the URL and code under “Can't scan?” below."
+          }
+        }
+      }
+    },
+    "設定を開く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "この端末ではカメラで読み取れません。下の「読み取れないとき」から URL とコードを入れてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device can't scan with the camera. Enter the URL and code under “Can't scan?” below."
+          }
+        }
+      }
+    },
+    "QR コードを読み取って追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add by scanning a QR code"
+          }
+        }
+      }
+    },
+    "SSH の接続先を追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an SSH connection"
+          }
+        }
+      }
+    },
+    "QR コードでペアリングし直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair again with a QR code"
+          }
+        }
+      }
+    },
+    "QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由。マージ・PR・完了は使えません）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code: scan the QR code in “Use from your phone” on your PC (via Cloudflare; merging, pull requests and completing aren't available). SSH: press Remote settings → “Start host” on the PC first. When you're out, use the Tailscale IP or name."
+          }
+        }
+      }
+    },
+    "PC の「スマホから使う」で新しいコードを出して、QR コードを読み取ります。PC のアプリを起動し直して URL が変わったときも、読み取れば新しい URL に替わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a new code in “Use from your phone” on your PC and scan its QR code. If the URL changed because the PC app restarted, scanning switches to the new URL."
+          }
+        }
+      }
+    },
+    "URL が変わっていなければ、QR コードの横に出ているコードを入れてもつながります（10分で切れます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the URL hasn't changed, you can also enter the code shown next to the QR code (expires in 10 minutes)."
+          }
+        }
+      }
+    },
+    "マージ・PR の作成・完了は、QR コード（Cloudflare 経由）でつないでいる間は使えません。PC で行うか、SSH でつないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merging, creating pull requests and completing aren't available while connected with a QR code (via Cloudflare). Do them on the PC, or connect over SSH."
           }
         }
       }

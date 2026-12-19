@@ -7,7 +7,7 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 
 | 場所 | 役割 |
 | --- | --- |
-| `KanbanCore/` | 土台の Swift Package。JSON の読み方（`JSONValue`・`Card`・`Board`）、通信の形（`BoardTransport`・`BoardEvent`・`RemoteWire`）、ボードの状態と再接続（`BoardStore`）、デモ（`DemoTransport`）、PC 版の JS を動かす `BoardRules` |
+| `KanbanCore/` | 土台の Swift Package。JSON の読み方（`JSONValue`・`Card`・`Board`）、通信の形（`BoardTransport`・`BoardEvent`・`RemoteWire`）、ボードの状態と再接続（`BoardStore`）、デモ（`DemoTransport`）、PC 版の JS を動かす `BoardRules`、Cloudflare 経由（PC の「スマホから使う」の `/api/v1`）の `HTTPTransport` と QR コードのリンク（`MobilePairLink`） |
 | `KanbanSSH/` | SSH の接続と鍵の Swift Package。`SSHTransport`（SwiftNIO SSH の `direct-tcpip` でホストの 127.0.0.1:17831 につなぐ `BoardTransport`）、`WireClient`（1行1つの JSON・`id` での対応付け・イベント）、`Vault`（Secure Enclave の P-256 の鍵・`.pub` の書き出し・Keychain のトークンとホストの鍵） |
 | `App/Sources/` | 画面（SwiftUI）。`Model/AppModel.swift` が BoardStore から届くボードを持ち、操作は BoardTransport を通して送る。通信の方式は `ConnectionBackend` で切り替え、画面は知らない。本番は `Model/SSHBackend.swift` の `AppBackend`（デモは DemoTransport、接続先は SSHTransport と Vault）。初めての接続の流れ・指紋の確認・プライバシーポリシー・なくしたときの手順は `Views/SettingsView.swift`・`Views/OnboardingViews.swift` |
 | `App/Resources/` | 画面の文言の String Catalog（`Localizable.xcstrings`・`InfoPlist.xcstrings`。日本語が元で、英語の訳を持つ） |
@@ -21,6 +21,7 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 | `scripts/make-app-icon.sh` | アイコン（1024×1024・透明なし）を `design/icon-ios.svg` から作る |
 | `store/testflight.md` | TestFlight で試すまでの手順（画面の作業と、試してほしいこと） |
 | `scripts/sim-test.sh` | `xcodebuild test` がシミュレーターを使えないマシンで、アプリのテストをシミュレーターのアプリに差し込んで動かす |
+| `scripts/mobile-server-harness.js` | KanbanCore の HTTPTransport のテストが立てる、本物の `MobileServer`（`src/mobile-server.js`）。操作だけを作り物にする |
 | `scripts/remote-host-harness.js` | KanbanSSH のテストが立てる、本物の `RemoteHost`（`src/remote.js`）。操作だけを作り物にし、返事を 1〜7 バイトずつに切って送る中継も持つ |
 
 ## ビルドとテスト
