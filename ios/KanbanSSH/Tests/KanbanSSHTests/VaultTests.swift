@@ -131,12 +131,36 @@ final class VaultTests: XCTestCase {
     func testErrorDescriptionsDoNotContainSecrets() {
         let errors: [Error] = [
             SSHTransportError.publicKeyRejected, SSHTransportError.tunnelRejected, SSHTransportError.hostKeyRejected,
-            SSHTransportError.handshakeTimeout, VaultError.unreadableKey, KeychainError(status: -25300),
+            SSHTransportError.handshakeTimeout, SSHTransportError.noClientKey, VaultError.unreadableKey, KeychainError(status: -25300),
         ]
         for e in errors {
             let d = e.localizedDescription
             XCTAssertFalse(d.isEmpty)
             XCTAssertFalse(d.contains("token"), d)
         }
+    }
+
+    func testFactoryWithoutAKeyStopsAndAsksForTheKey() async throws {
+        let vault = Vault(store: MemorySecretStore(), useSecureEnclave: false)
+        let make = SSHTransport.factory(endpoint: SSHEndpoint(host: "127.0.0.1", port: 1, username: "me"), vault: vault)
+        do {
+            _ = try await make().connect(.token("t"))
+            XCTFail("鍵が無いのにつながった")
+        } catch let e as SSHTransportError {
+            XCTAssertEqual(e, .noClientKey)
+            XCTAssertTrue(e.requiresUserAction, "鍵が無いのは待っても直らない")
+        }
+        // 鍵を作れば、同じ作り方で SSHTransport ができる（つなぐたびに Vault から読む）
+        try vault.createClientKey()
+        XCTAssertTrue(make() is SSHTransport)
+    }
+
+    func testOnlyErrorsThatNeedAPersonStopReconnecting() {
+        XCTAssertTrue(SSHTransportError.publicKeyRejected.requiresUserAction)
+        XCTAssertTrue(SSHTransportError.hostKeyMismatch(expected: "a", actual: "b").requiresUserAction)
+        XCTAssertTrue(SSHTransportError.hostKeyRejected.requiresUserAction)
+        XCTAssertTrue(VaultError.unreadableKey.requiresUserAction)
+        XCTAssertFalse(SSHTransportError.tunnelRejected.requiresUserAction, "「ホストを開始」すれば直るので試し続ける")
+        XCTAssertFalse(SSHTransportError.handshakeTimeout.requiresUserAction)
     }
 }

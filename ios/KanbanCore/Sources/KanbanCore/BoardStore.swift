@@ -40,8 +40,17 @@ public enum ConnectionState: Sendable, Hashable {
     case needsPairing(message: String)
     /// アプリが背面に回ったので閉じた
     case suspended
+    /// 人の手が要る失敗（公開鍵が未登録・ホストの鍵が違うなど）で、自動の再接続を止めた。
+    /// 前面に戻ったとき・「もう一度つなぐ」で、もう一度試す
+    case stopped(message: String)
 
     public var isConnected: Bool { self == .connected }
+}
+
+/// 接続の失敗のうち、待って試し直しても直らないもの（人の手が要るもの）を見分ける。
+/// 通信の方式（SSH など）の失敗の型が守る。requiresUserAction が true なら、BoardStore は自動の再接続を止める
+public protocol UserActionRequiredError: Error {
+    var requiresUserAction: Bool { get }
 }
 
 /// 画面に知らせたいこと
@@ -72,6 +81,8 @@ public struct BoardSnapshot: Sendable, Hashable {
     /// 開いているタスクの会話（card:logs と、そのあと届いた card:log）
     public var openCardLogs: [JSONValue]
     public var notice: StoreNotice?
+    /// 最後につなげなかった理由（試し直している間に出す。つながったら消す）
+    public var lastError: String?
 
     /// 操作ボタンを押せるか（切れている間は押せない）
     public var canOperate: Bool { connection.isConnected }
@@ -192,9 +203,30 @@ public actor BoardStore {
         setConnection(.suspended)
     }
 
-    /// 前面に戻った
+    /// 前面に戻った（人の手が要る失敗で止めていたときも、もう一度試す）
     public func resume() {
         if case .needsPairing = snapshot.connection { return }
+        start()
+    }
+
+    /// 「もう一度つなぐ」。待っている間なら待たずに試し、止めていたら始め直す
+    public func retryNow() {
+        if case .needsPairing = snapshot.connection { return }
+        if loopTask != nil {
+            networkChanged()
+        } else {
+            start()
+        }
+    }
+
+    /// 回線が変わった（Wi-Fi から 5G など）ときに、つながっている接続を捨てて、すぐつなぎ直す。
+    /// 前の回線の接続は、黙って届かなくなることがあるため
+    public func reconnectNow() async {
+        if case .needsPairing = snapshot.connection { return }
+        guard loopTask != nil else { return }
+        await stopLoop()
+        wakeRequested = true
+        setConnection(.connecting(attempt: 0))
         start()
     }
 
@@ -259,8 +291,15 @@ public actor BoardStore {
                     await tokens.deleteToken()
                     setConnection(.needsPairing(message: message))
                     break
+                } catch let e as UserActionRequiredError where e.requiresUserAction {
+                    // 待っても直らない（公開鍵が未登録・ホストの鍵が違うなど）。理由を出して止める
+                    await t.close()
+                    snapshot.lastError = e.localizedDescription
+                    setConnection(.stopped(message: e.localizedDescription))
+                    break
                 } catch {
                     await t.close()
+                    snapshot.lastError = error.localizedDescription
                     attempt += 1
                     continue
                 }
@@ -302,6 +341,7 @@ public actor BoardStore {
                 }
             }
             loaded = true
+            snapshot.lastError = nil
             snapshot.connection = .connected
             publish()
         } catch {

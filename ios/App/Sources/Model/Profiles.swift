@@ -64,7 +64,7 @@ struct AppPreferences: Codable, Hashable, Sendable {
 
 /// 接続先ごとの通信の作り方・トークンの置き場所・鍵。
 /// 画面は BoardTransport だけを通して操作し、通信の方式（SSH・デモ）はここで切り替える。
-/// SSH（SSHTransport・Vault）は別のサブタスクで作り、「つないで仕上げ」でここに差し込む。
+/// 本番は AppBackend（SSHBackend.swift。SSHTransport・Vault）、画面のテストは DefaultBackend（デモだけ）。
 protocol ConnectionBackend: Sendable {
     func makeTransport(for profile: ConnectionProfile) -> BoardStore.TransportFactory
     func tokenStore(for profile: ConnectionProfile) -> any TokenStore
@@ -76,7 +76,7 @@ protocol ConnectionBackend: Sendable {
     func forget(_ profile: ConnectionProfile) async
 }
 
-/// デモと、SSH がまだ差し込まれていないときの代わり
+/// デモだけの作り方（画面のテスト用。本番は SSHBackend.swift の AppBackend）
 struct DefaultBackend: ConnectionBackend {
     let demoHost: DemoHost
     private let demoTokens = MemoryTokenStore(token: DemoHost.token)
@@ -103,7 +103,7 @@ struct DefaultBackend: ConnectionBackend {
     func forget(_ profile: ConnectionProfile) async {}
 }
 
-/// SSH が入るまでの通信（つなごうとすると失敗する）
+/// DefaultBackend で接続先につなごうとしたときの通信（いつも失敗する）
 struct UnavailableTransport: BoardTransport {
     let events: AsyncStream<BoardEvent> = AsyncStream { $0.finish() }
     func connect(_ credential: Credential) async throws -> Session {

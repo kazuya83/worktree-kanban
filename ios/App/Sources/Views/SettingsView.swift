@@ -4,8 +4,6 @@ import KanbanCore
 /// 設定: 接続先の一覧・鍵・Face ID・デモモード
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var adding = false
-    @State private var pairing = false
     @State private var deleting: ConnectionProfile?
 
     var body: some View {
@@ -42,13 +40,13 @@ struct SettingsView: View {
                         }
                     }
                     Button {
-                        adding = true
+                        model.showAddProfile = true
                     } label: {
                         Label("接続先を追加", systemImage: "plus")
                     }
                     if case .needsPairing = model.connection, model.profile?.isDemo == false {
                         Button {
-                            pairing = true
+                            model.showPairing = true
                         } label: {
                             Label("6桁のコードでペアリング", systemImage: "number")
                         }
@@ -69,22 +67,32 @@ struct SettingsView: View {
                     Text("マージ・PR の作成・「常に許可」は、この設定にかかわらず、毎回 Face ID で確かめます。")
                 }
 
-                Section("iPhone をなくしたとき") {
+                Section {
+                    NavigationLink {
+                        LostPhoneView()
+                    } label: {
+                        Label("iPhone をなくしたとき", systemImage: "exclamationmark.lock")
+                    }
+                    .accessibilityIdentifier("lostPhone")
+                } footer: {
                     Text("PC の ~/.ssh/authorized_keys から、この iPhone の鍵の行を消し、PC の「RC設定」でペアを破棄してください。")
-                        .font(.footnote)
                 }
 
                 Section {
                     Text("このアプリは、あなたのホストの PC とだけ通信します。開発者のサーバーにデータは送りません。会話と差分は保存せず、最後のボードだけをこの端末に暗号化して残します。")
                         .font(.footnote)
+                    NavigationLink {
+                        PrivacyPolicyView()
+                    } label: {
+                        Label("プライバシーポリシー", systemImage: "hand.raised")
+                    }
+                    .accessibilityIdentifier("privacyPolicy")
                     LabeledContent("バージョン") { Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") }
                 } header: {
                     Text("このアプリについて")
                 }
             }
             .navigationTitle("設定")
-            .sheet(isPresented: $adding) { AddProfileView() }
-            .sheet(isPresented: $pairing) { PairingView() }
             .confirmationDialog(Text("「\(deleting?.displayName ?? "")」を削除しますか？"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { p in
                 Button("削除", role: .destructive) { Task { await model.deleteProfile(p) } }
                 Button("キャンセル", role: .cancel) {}
@@ -97,13 +105,19 @@ struct SettingsView: View {
 
 /// この端末の鍵（Secure Enclave の P-256）。公開鍵の .pub を共有シートで PC に送る
 struct KeySection: View {
+    /// 初めての接続の流れでは「1. この iPhone の鍵」と出す
+    var step = false
     @Environment(AppModel.self) private var model
     @State private var key: String?
     @State private var loaded = false
     @State private var creating = false
+    @State private var failure: String?
 
     var body: some View {
         Section {
+            if let failure {
+                Text(verbatim: failure).font(.footnote).foregroundStyle(.red)
+            }
             if let key {
                 Text(verbatim: key)
                     .font(.caption2.monospaced())
@@ -117,23 +131,30 @@ struct KeySection: View {
                 Button {
                     creating = true
                     Task {
-                        do { key = try await model.createKey() } catch { model.alertMessage = error.localizedDescription }
+                        do {
+                            key = try await model.createKey()
+                            model.hasKey = true
+                        } catch {
+                            failure = error.localizedDescription
+                        }
                         creating = false
                     }
                 } label: {
                     Label("鍵を作る", systemImage: "key")
                 }
                 .disabled(creating)
+                .accessibilityIdentifier("createKey")
             } else {
                 ProgressView()
             }
         } header: {
-            Text("この iPhone の鍵")
+            if step { Text("1. この iPhone の鍵") } else { Text("この iPhone の鍵") }
         } footer: {
             Text("鍵は Secure Enclave の中で作り、外には出しません。公開鍵を PC の「RC設定」→「操作側の公開鍵を登録する」で登録してください。")
         }
         .task {
             key = await model.publicKey()
+            model.hasKey = key != nil
             loaded = true
         }
     }
@@ -151,66 +172,117 @@ struct PublicKeyFile: Transferable {
     }
 }
 
-/// 接続先を追加する（そのあと6桁のコードでペアリングする）
+/// 初めての接続の流れ: 1. 鍵を作り .pub を共有する → 2. 接続先・ユーザー名 → 3. 6桁のコード →（ホストの鍵の指紋を確かめて）つなぐ
 struct AddProfileView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var profileId = UUID().uuidString
+    @State private var added = false
     @State private var name = ""
     @State private var host = ""
     @State private var port = "22"
     @State private var user = ""
     @State private var code = ""
     @State private var working = false
+    @State private var failure: String?
 
     var body: some View {
         NavigationStack {
             Form {
+                KeySection(step: true)
                 Section {
                     TextField("名前（任意）", text: $name)
                     TextField("接続先（Tailscale の IP か名前）", text: $host)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
+                        .accessibilityIdentifier("host")
                     TextField("ポート", text: $port)
                         .keyboardType(.numberPad)
                     TextField("ユーザー名", text: $user)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .accessibilityIdentifier("user")
                 } header: {
-                    Text("ホストの PC")
+                    Text("2. ホストの PC")
+                } footer: {
+                    Text("ユーザー名は、PC にログインするときの名前です。外出先からは Tailscale の IP（100.x.y.z）か名前を使います。")
                 }
                 Section {
                     TextField("6桁のコード", text: $code)
                         .keyboardType(.numberPad)
                         .font(.title3.monospacedDigit())
+                        .accessibilityIdentifier("pairingCode")
                 } header: {
-                    Text("ペアリング")
+                    Text("3. ペアリング")
                 } footer: {
                     Text("PC で「ホストを開始」を押すと出るコードです（10分で切れます）。つなぐ前に、ホストの鍵の指紋を確かめる画面が出ます。")
+                }
+                if working {
+                    Section {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("つないでいます…")
+                        }
+                    }
+                }
+                if let failure {
+                    Section {
+                        Text(verbatim: failure)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("pairingError")
+                    } header: {
+                        Text("つなげませんでした")
+                    }
                 }
             }
             .navigationTitle("接続先を追加")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { cancel() }.disabled(working) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("つなぐ") { add() }
-                        .disabled(working || host.trimmingCharacters(in: .whitespaces).isEmpty || user.trimmingCharacters(in: .whitespaces).isEmpty || !isCode(code))
+                    Button("つなぐ") { connect() }
+                        .disabled(!canConnect)
+                        .accessibilityIdentifier("connect")
                 }
+            }
+            .hostKeyConfirmation()
+        }
+        .interactiveDismissDisabled(working)
+    }
+
+    private var canConnect: Bool {
+        !working && model.hasKey && !trimmed(host).isEmpty && !trimmed(user).isEmpty && isCode(code) && (Int(port).map { (1...65535).contains($0) } ?? false)
+    }
+
+    private func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func connect() {
+        let p = ConnectionProfile(id: profileId, name: trimmed(name), host: trimmed(host), port: Int(port) ?? 22, user: trimmed(user))
+        // 入れ直してもう一度押したときは、同じ接続先を置き換える（増やさない）
+        model.addProfile(p)
+        added = true
+        working = true
+        failure = nil
+        let c = code
+        Task {
+            let error = await model.pair(code: c)
+            working = false
+            if let error {
+                failure = error
+            } else {
+                dismiss()
             }
         }
     }
 
-    private func add() {
-        let p = ConnectionProfile(name: name.trimmingCharacters(in: .whitespaces), host: host.trimmingCharacters(in: .whitespaces), port: Int(port) ?? 22, user: user.trimmingCharacters(in: .whitespaces))
-        model.addProfile(p)
-        working = true
-        let c = code
-        Task {
-            let ok = await model.pair(code: c)
-            working = false
-            if ok { dismiss() }
+    /// つながらないまま閉じたら、足した接続先を消す（中途半端な接続先を残さない）
+    private func cancel() {
+        if added, let p = model.prefs.profiles.first(where: { $0.id == profileId }) {
+            Task { await model.deleteProfile(p) }
         }
+        dismiss()
     }
 }
 
@@ -220,6 +292,7 @@ struct PairingView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var working = false
+    @State private var failure: String?
 
     var body: some View {
         NavigationStack {
@@ -228,8 +301,15 @@ struct PairingView: View {
                     TextField("6桁のコード", text: $code)
                         .keyboardType(.numberPad)
                         .font(.title3.monospacedDigit())
+                } header: {
+                    if let p = model.profile { Text(verbatim: p.address) }
                 } footer: {
                     Text("PC で「ホストを開始」を押すと出るコードです（10分で切れます）。")
+                }
+                if let failure {
+                    Section {
+                        Text(verbatim: failure).font(.footnote).foregroundStyle(.red)
+                    }
                 }
             }
             .navigationTitle("ペアリング")
@@ -239,17 +319,19 @@ struct PairingView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("つなぐ") {
                         working = true
+                        failure = nil
                         Task {
-                            let ok = await model.pair(code: code)
+                            let error = await model.pair(code: code)
                             working = false
-                            if ok { dismiss() }
+                            if let error { failure = error } else { dismiss() }
                         }
                     }
                     .disabled(working || !isCode(code))
                 }
             }
+            .hostKeyConfirmation()
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }
 

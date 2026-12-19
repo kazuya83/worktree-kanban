@@ -8,22 +8,16 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
-        TabView(selection: $model.selectedTab) {
-            InboxView()
-                .tabItem { Label("あなた待ち", systemImage: "tray.full") }
-                .badge(model.inboxEntries.count)
-                .tag(AppModel.Tab.inbox)
-            BoardView()
-                .tabItem { Label("ボード", systemImage: "rectangle.split.3x1") }
-                .tag(AppModel.Tab.board)
-            NotificationsView()
-                .tabItem { Label("通知", systemImage: "bell") }
-                .badge(model.board?.unreadNotificationCount ?? 0)
-                .tag(AppModel.Tab.notifications)
-            SettingsView()
-                .tabItem { Label("設定", systemImage: "gearshape") }
-                .tag(AppModel.Tab.settings)
+        Group {
+            if model.needsOnboarding {
+                WelcomeView()
+            } else {
+                tabs
+            }
         }
+        // 初めての接続の流れと、コードの入れ直し（BAD_TOKEN のとき）は、どの画面からでも出す
+        .sheet(isPresented: $model.showAddProfile) { AddProfileView() }
+        .sheet(isPresented: $model.showPairing) { PairingView() }
         // アプリ切り替え画面・ロック中は、ボードを隠す
         .overlay {
             if model.locked {
@@ -40,12 +34,36 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             model.scenePhaseChanged(phase)
         }
+        .task {
+            // スクリーンショット用: 初めての接続のシートを開く
+            if model.launch.sheet == "addProfile" { model.showAddProfile = true }
+        }
         .task(id: model.board?.cards.count) {
             // スクリーンショット用: 指定のタスクを開く
             if let id = model.launch.openCard, model.boardPath.isEmpty, model.card(id) != nil {
                 model.selectedTab = .board
                 model.boardPath = [id]
             }
+        }
+    }
+
+    private var tabs: some View {
+        @Bindable var model = model
+        return TabView(selection: $model.selectedTab) {
+            InboxView()
+                .tabItem { Label("あなた待ち", systemImage: "tray.full") }
+                .badge(model.inboxEntries.count)
+                .tag(AppModel.Tab.inbox)
+            BoardView()
+                .tabItem { Label("ボード", systemImage: "rectangle.split.3x1") }
+                .tag(AppModel.Tab.board)
+            NotificationsView()
+                .tabItem { Label("通知", systemImage: "bell") }
+                .badge(model.board?.unreadNotificationCount ?? 0)
+                .tag(AppModel.Tab.notifications)
+            SettingsView()
+                .tabItem { Label("設定", systemImage: "gearshape") }
+                .tag(AppModel.Tab.settings)
         }
     }
 }
@@ -114,10 +132,29 @@ struct ConnectionBanner: View {
         case .connected:
             EmptyView()
         case .needsPairing(let message):
-            bar(icon: "key", tint: .orange) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("ペアリングが必要です。設定から6桁のコードを入れてください")
-                    if !message.isEmpty { Text(verbatim: message).font(.caption2).foregroundStyle(.secondary) }
+            Button {
+                model.showPairing = true
+            } label: {
+                bar(icon: "key", tint: .orange) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("ペアリングが必要です。ここを押して6桁のコードを入れてください")
+                        if !message.isEmpty { Text(verbatim: message).font(.caption2).foregroundStyle(.secondary) }
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        case .stopped(let message):
+            // 人の手が要る失敗（公開鍵が未登録・ホストの鍵が違うなど）。理由を出して、直したら押してもらう
+            bar(icon: "exclamationmark.triangle", tint: .red) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("つなげませんでした")
+                    Text(verbatim: message).font(.caption2).foregroundStyle(.secondary)
+                    if let t = model.lastUpdatedText {
+                        Text("最終更新 \(t)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                    Button("もう一度つなぐ") { model.retryConnection() }
+                        .font(.caption.bold())
+                        .accessibilityIdentifier("retryConnection")
                 }
             }
         case .idle where model.profile == nil:
@@ -128,12 +165,20 @@ struct ConnectionBanner: View {
             bar(icon: "wifi.slash", tint: .orange) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(stateText)
+                    if let e = model.snapshot?.lastError, !isSuspended {
+                        Text(verbatim: e).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+                    }
                     if let t = model.lastUpdatedText {
                         Text("最終更新 \(t)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
             }
         }
+    }
+
+    private var isSuspended: Bool {
+        if case .suspended = model.connection { return true }
+        return false
     }
 
     private var stateText: LocalizedStringKey {

@@ -125,6 +125,14 @@ Desde cualquier lugar, puede ver el tablero en el navegador del teléfono (Safar
 
 Los pasos, y cómo arreglar una conexión que falla, están en [docs/mobile.md](docs/mobile.md) (English).
 
+### App para iPhone (iOS)
+Una app nativa para iPhone (`ios/`, SwiftUI, iOS 17 o posterior) se conecta al modo anfitrión del PC por SSH —la misma entrada que RC—, así que funciona desde cualquier lugar con Tailscale sin exponer nada a internet.
+
+- Primera conexión: crea una clave en el iPhone (Secure Enclave), comparte el `.pub` y regístralo en el PC, introduce el anfitrión (IP o nombre de Tailscale), el usuario y el código de 6 dígitos de "Iniciar anfitrión", y comprueba la huella de la clave del anfitrión. Después, al abrir la app se reconecta al último anfitrión
+- Cuatro pestañas: Te esperan (aprobaciones, preguntas y planes de todos los repositorios), Tablero, Notificaciones y Ajustes; el detalle de la tarea muestra la conversación, el diff y el resumen. Fusionar, crear un PR y "Permitir siempre" pasan por una pantalla de confirmación y Face ID
+- El reparto en columnas ejecuta el JavaScript del PC en JavaScriptCore, así que siempre coincide con el PC. Hay un modo demo que funciona sin PC. La app no envía datos a los servidores del desarrollador
+- Por ahora se compila desde el código fuente con Xcode (la publicación en la App Store está en preparación). Consulta [docs/usage.md](docs/usage.md) (English) e [ios/README.md](ios/README.md)
+
 ### Usar desde otras herramientas (CLI y MCP)
 Agentes y scripts pueden crear tareas, consultar su estado y manejarlas: iniciar, aprobar, responder, fusionar, abrir PR, eliminar y ejecutar Pipelines.
 
