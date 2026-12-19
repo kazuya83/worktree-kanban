@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b7bff"/>
+      <stop offset="1" stop-color="#3a2fd0"/>
+    </linearGradient>
+  </defs>
+  <!-- iOS: 余白なしの正方形（角はシステムが丸める）。中身の配置は PC 版の build/icon.svg と同じ -->
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#bg)"/>
+  <!-- 3 columns -->
+  <g fill="#ffffff" fill-opacity="0.16">
+    <rect x="176" y="208" width="200" height="608" rx="40"/>
+    <rect x="412" y="208" width="200" height="608" rx="40"/>
+    <rect x="648" y="208" width="200" height="608" rx="40"/>
+  </g>
+  <!-- cards -->
+  <g fill="#ffffff">
+    <rect x="200" y="240" width="152" height="104" rx="24"/>
+    <rect x="200" y="368" width="152" height="104" rx="24" fill-opacity="0.85"/>
+    <rect x="436" y="240" width="152" height="104" rx="24"/>
+    <rect x="672" y="240" width="152" height="104" rx="24" fill-opacity="0.85"/>
+    <rect x="672" y="368" width="152" height="104" rx="24" fill-opacity="0.7"/>
+    <rect x="672" y="496" width="152" height="104" rx="24" fill-opacity="0.55"/>
+  </g>
+  <!-- waiting-for-approval card (highlighted) -->
+  <rect x="436" y="368" width="152" height="104" rx="24" fill="#ffb547"/>
+  <path d="M478 420 l22 22 l40 -44" stroke="#3a2fd0" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

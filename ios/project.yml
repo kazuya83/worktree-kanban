@@ -10,7 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
+    # App Store Connect の版と文字まで同じにする（違うと版のページでビルドを選べない）
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   KanbanCore:
@@ -33,6 +34,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.agentkanban.ios
         PRODUCT_NAME: Worktree Kanban
+        # アイコンは ios/scripts/make-app-icon.sh で ios/design/icon-ios.svg から作る
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # iPhone 向け。iPad では拡大表示で動く
         TARGETED_DEVICE_FAMILY: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES

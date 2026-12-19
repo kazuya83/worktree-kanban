@@ -16,6 +16,10 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 | `scripts/copy-board-rules.sh` | ビルドのたびに、PC 版の JS をリポジトリからアプリの `BoardRules/` にコピーする |
 | `scripts/board-rules-golden.js` | 列の振り分けの「Node での答え」を作る（iOS のテストがこれとくらべる） |
 | `scripts/make-board-cases.js` | そのくらべる入力を作る |
+| `scripts/release.sh` | 本番のアーカイブ → ストア用の書き出し → 中身の確認（`--upload` で App Store Connect に上げる） |
+| `scripts/upload-when-registered.sh` | App Store Connect の登録を待って上げ、処理が終わる（VALID）まで見る |
+| `scripts/make-app-icon.sh` | アイコン（1024×1024・透明なし）を `design/icon-ios.svg` から作る |
+| `store/testflight.md` | TestFlight で試すまでの手順（画面の作業と、試してほしいこと） |
 | `scripts/sim-test.sh` | `xcodebuild test` がシミュレーターを使えないマシンで、アプリのテストをシミュレーターのアプリに差し込んで動かす |
 | `scripts/remote-host-harness.js` | KanbanSSH のテストが立てる、本物の `RemoteHost`（`src/remote.js`）。操作だけを作り物にし、返事を 1〜7 バイトずつに切って送る中継も持つ |
 
@@ -77,3 +81,14 @@ node ios/scripts/board-rules-golden.js --check   # 古くなっていないか�
 - トークン・ホストの鍵は Keychain（`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`・同期しない）。トークン・コード・会話の内容はログに書かない（`Credential`・`Session` は print しても伏せる）。
 
 `swift test` は、`node` で `scripts/remote-host-harness.js` を立てて行の層を確かめ（ペアリング・無効なトークン・途中の切断・日本語が途中で切れた受信）、`/usr/sbin/sshd` があれば、テストのためだけの sshd（自分のユーザー・決めた鍵だけ・空いているポート）を立てて SSH を通して確かめる。sshd が無いマシンでは SSH のテストを飛ばす。macOS の `swift test` では Keychain と Secure Enclave の鍵を使えないので、Keychain はアプリのテスト（`App/Tests/VaultKeychainTests.swift`）で確かめる。
+
+## TestFlight に出す
+
+```sh
+ios/scripts/release.sh            # アーカイブ・書き出し・確認だけ（上げない）
+ios/scripts/release.sh --upload   # 同じアーカイブから App Store Connect に上げる
+```
+
+- 版（`MARKETING_VERSION`）は App Store Connect の版と文字まで同じにします。上げ直すときは `CURRENT_PROJECT_VERSION` を 1 つ上げます（同じ番号は上がりません）。
+- 作業のファイルは外付け（`/Volumes/PHIXERO/tmp/wk-ios-release`、`WK_RELEASE_DIR` で替えられる）に置きます。Xcode → Settings → Accounts にサインインしていないと、書き出しが「No Accounts」で止まります。
+- 画面の作業（アプリの登録・輸出コンプライアンス・内部テスト）は `store/testflight.md` にあります。
