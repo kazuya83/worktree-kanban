@@ -33,6 +33,13 @@ final class BundledRulesTests: XCTestCase {
     }
 
     func testLastBoardFileIsProtected() throws {
+        // シミュレーターにはファイル保護（Data Protection）が無く、属性が返らない。実機でだけ確かめる
+        #if targetEnvironment(simulator)
+        let onSimulator = true
+        #else
+        let onSimulator = false
+        #endif
+        try XCTSkipIf(onSimulator, "シミュレーターではファイル保護を確かめられません")
         let cache = BoardCache(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("p-\(UUID().uuidString)/b.json"))
         try cache.save(["cards": []])
         XCTAssertEqual(cache.protection(), .complete)

@@ -21,20 +21,25 @@ targets:
     platform: iOS
     sources:
       - path: App/Sources
+      # 画面の文言（日本語と英語の String Catalog）
+      - path: App/Resources
     dependencies:
       - package: KanbanCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.agentkanban.ios
         PRODUCT_NAME: Worktree Kanban
+        # iPhone 向け。iPad では拡大表示で動く
         TARGETED_DEVICE_FAMILY: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Worktree Kanban
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "家の LAN にあるホストの PC につなぐために使います。"
-        INFOPLIST_KEY_NSFaceIDUsageDescription: "マージや「常に許可」の前に、本人かを確かめるために使います。"
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "マージ・PR の作成・「常に許可」の前と起動時に、本人かを確かめるために使います。"
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: YES
         # 下の「BoardRules をコピー」は、リポジトリの renderer/・mobile/assets/ を読む
         ENABLE_USER_SCRIPT_SANDBOXING: NO

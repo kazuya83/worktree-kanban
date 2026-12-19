@@ -1,0 +1,114 @@
+import Foundation
+import KanbanCore
+
+/// 接続先（ホストの PC）。一覧はアプリ内のファイルに保存する（トークン・鍵は Vault が Keychain に置くので、ここには持たない）
+struct ConnectionProfile: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    /// 画面に出す名前（空なら host）
+    var name: String
+    /// Tailscale の IP か名前
+    var host: String
+    var port: Int
+    var user: String
+    /// デモ（PC なしで触れる作り物のボード）
+    var isDemo: Bool
+
+    init(id: String = UUID().uuidString, name: String = "", host: String, port: Int = 22, user: String, isDemo: Bool = false) {
+        self.id = id
+        self.name = name
+        self.host = host
+        self.port = port
+        self.user = user
+        self.isDemo = isDemo
+    }
+
+    static let demo = ConnectionProfile(id: "demo", name: "", host: "demo", port: 0, user: "demo", isDemo: true)
+
+    var displayName: String {
+        if isDemo { return String(localized: "デモ") }
+        return name.isEmpty ? host : name
+    }
+
+    var address: String { isDemo ? String(localized: "PC なしで試す") : "\(user)@\(host)" + (port == 22 ? "" : ":\(port)") }
+}
+
+/// 接続先の一覧と、今つないでいる接続先・設定を、アプリ内のファイルに保存する
+struct AppPreferences: Codable, Hashable, Sendable {
+    var profiles: [ConnectionProfile] = []
+    var currentProfileId: String?
+    /// 起動時・前面に戻ったときの Face ID（初期値はオン）
+    var lockOnLaunch: Bool = true
+    /// デモモード（設定でオンにすると、接続先の代わりにデモにつなぐ）
+    var demoMode: Bool = false
+
+    static func load(from url: URL) -> AppPreferences {
+        guard let data = try? Data(contentsOf: url), let p = try? JSONDecoder().decode(AppPreferences.self, from: data) else {
+            return AppPreferences()
+        }
+        return p
+    }
+
+    func save(to url: URL) {
+        let dir = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    static var defaultURL: URL {
+        let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("preferences.json")
+    }
+}
+
+/// 接続先ごとの通信の作り方・トークンの置き場所・鍵。
+/// 画面は BoardTransport だけを通して操作し、通信の方式（SSH・デモ）はここで切り替える。
+/// SSH（SSHTransport・Vault）は別のサブタスクで作り、「つないで仕上げ」でここに差し込む。
+protocol ConnectionBackend: Sendable {
+    func makeTransport(for profile: ConnectionProfile) -> BoardStore.TransportFactory
+    func tokenStore(for profile: ConnectionProfile) -> any TokenStore
+    /// この端末の公開鍵（OpenSSH の1行）。まだ作っていなければ nil
+    func publicKey() async -> String?
+    /// 鍵を作る（Secure Enclave の P-256）。作った公開鍵の1行を返す
+    func createKey() async throws -> String
+    /// 接続先を忘れるときに、その接続先のトークン・ホストの鍵を消す
+    func forget(_ profile: ConnectionProfile) async
+}
+
+/// デモと、SSH がまだ差し込まれていないときの代わり
+struct DefaultBackend: ConnectionBackend {
+    let demoHost: DemoHost
+    private let demoTokens = MemoryTokenStore(token: DemoHost.token)
+
+    init(demoHost: DemoHost) {
+        self.demoHost = demoHost
+    }
+
+    func makeTransport(for profile: ConnectionProfile) -> BoardStore.TransportFactory {
+        if profile.isDemo { return DemoTransport.factory(host: demoHost) }
+        return { UnavailableTransport() }
+    }
+
+    func tokenStore(for profile: ConnectionProfile) -> any TokenStore {
+        profile.isDemo ? demoTokens : MemoryTokenStore()
+    }
+
+    func publicKey() async -> String? { nil }
+
+    func createKey() async throws -> String {
+        throw TransportError.connectFailed(String(localized: "この版では鍵を作れません"))
+    }
+
+    func forget(_ profile: ConnectionProfile) async {}
+}
+
+/// SSH が入るまでの通信（つなごうとすると失敗する）
+struct UnavailableTransport: BoardTransport {
+    let events: AsyncStream<BoardEvent> = AsyncStream { $0.finish() }
+    func connect(_ credential: Credential) async throws -> Session {
+        throw TransportError.connectFailed(String(localized: "この版では SSH でつなげません"))
+    }
+    func invoke(_ channel: String, _ arg: JSONValue?) async throws -> JSONValue { throw TransportError.notConnected }
+    func close() async {}
+}
