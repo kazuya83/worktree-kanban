@@ -62,6 +62,8 @@ public enum RemoteWire {
 /// 届いたバイト列を改行で行に分ける。日本語（UTF-8 の複数バイト）が途中で切れて届いても、行がそろうまで待つ
 public struct LineSplitter: Sendable {
     private var buffer = Data()
+    /// 改行を探し終えたところ（細かく切れて届いても、前に見た所を探し直さない）
+    private var scanned = 0
     /// 1行の上限（これを超えたら捨てる。壊れた相手でメモリを使い切らないように）
     public var maxLineBytes: Int
 
@@ -73,13 +75,21 @@ public struct LineSplitter: Sendable {
     public mutating func append(_ chunk: Data) -> [Data] {
         buffer.append(chunk)
         var lines: [Data] = []
-        while let nl = buffer.firstIndex(of: 0x0A) {
-            var line = buffer[buffer.startIndex..<nl]
+        var start = buffer.startIndex
+        var from = buffer.startIndex + scanned
+        while let nl = buffer[from...].firstIndex(of: 0x0A) {
+            var line = buffer[start..<nl]
             if line.last == 0x0D { line = line.dropLast() }
             if !line.isEmpty { lines.append(Data(line)) }
-            buffer = Data(buffer[buffer.index(after: nl)...])
+            start = buffer.index(after: nl)
+            from = start
         }
-        if buffer.count > maxLineBytes { buffer = Data() }
+        if start != buffer.startIndex { buffer = Data(buffer[start...]) }
+        scanned = buffer.count
+        if buffer.count > maxLineBytes {
+            buffer = Data()
+            scanned = 0
+        }
         return lines
     }
 

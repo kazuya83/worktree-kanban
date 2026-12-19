@@ -10,6 +10,26 @@ public enum Credential: Sendable, Hashable {
     case token(String)
 }
 
+// トークン・コードは、print やログ・エラーの説明に出さない（"\(credential)" と書いても伏せる）
+extension Credential: CustomStringConvertible, CustomDebugStringConvertible {
+    public var description: String {
+        switch self {
+        case .pairingCode: return "pairingCode(<redacted>)"
+        case .token: return "token(<redacted>)"
+        }
+    }
+
+    public var debugDescription: String { description }
+}
+
+extension Session: CustomStringConvertible, CustomDebugStringConvertible {
+    public var description: String {
+        "Session(token: \(token == nil ? "nil" : "<redacted>"), port: \(port.map(String.init) ?? "nil"))"
+    }
+
+    public var debugDescription: String { description }
+}
+
 /// つながった結果
 public struct Session: Sendable, Hashable {
     /// ペアリングしたときにホストが出したトークン（Vault に保存する）。token で入ったときは nil

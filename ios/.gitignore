@@ -5,3 +5,5 @@ KanbanCore/.swiftpm/
 build/
 DerivedData/
 *.xcresult
+KanbanSSH/.build/
+KanbanSSH/.swiftpm/
