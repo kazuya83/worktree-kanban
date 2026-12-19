@@ -1561,6 +1561,16 @@
         }
       }
     },
+    "未読": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unread"
+          }
+        }
+      }
+    },
     "概要": {
       "localizations": {
         "en": {
