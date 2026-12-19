@@ -1,0 +1,140 @@
+import XCTest
+@testable import KanbanCore
+
+final class DemoTransportTests: XCTestCase {
+    private func connectedStore(language: String = "ja") async -> (BoardStore, DemoHost) {
+        let host = DemoHost(language: language, replyDelay: 0)
+        let store = BoardStore(transport: DemoTransport.factory(host: host), tokens: MemoryTokenStore(), sleeper: { _ in })
+        try? await store.pair(code: "000000")
+        _ = await eventually { await store.current.connection == .connected }
+        return (store, host)
+    }
+
+    func testDemoBoardHasEveryKindOfWaitingItem() async throws {
+        let (store, _) = await connectedStore()
+        let boardOpt = await store.current.board
+        let board = try XCTUnwrap(boardOpt)
+        XCTAssertEqual(board.repoTabs.count, 2)
+        XCTAssertEqual(Set(board.inbox.map(\.kind)), [.permission, .question, .spec])
+        XCTAssertEqual(board.inbox.filter { $0.kind == .permission }.count, 2, "別のリポジトリの承認も、あなた待ちに出る")
+        XCTAssertTrue(board.cards.contains { $0.planGate?.state == "pending" })
+        XCTAssertTrue(board.cards.contains { $0.status == .todo })
+        XCTAssertTrue(board.cards.contains { $0.status == .done })
+        let v1_0 = try await store.diff(cardId: "demo-dark").isEmpty
+        XCTAssertFalse(v1_0)
+        let v2_0 = try await store.logs(cardId: "demo-login").isEmpty
+        XCTAssertFalse(v2_0)
+        XCTAssertEqual(board.unreadNotificationCount, 1)
+
+        // 列の振り分け（同梱する JS）でも、全部の列にカードが入る
+        let rules = try BoardRules(scriptsDirectory: try boardRulesDirectory())
+        try rules.setLanguage("ja")
+        let layout = try rules.layout(board: board)
+        XCTAssertEqual(layout.columns.map(\.key), ["todo", "running", "review", "done"])
+        XCTAssertTrue(layout.columns.allSatisfy { !$0.cards.isEmpty })
+        await store.suspend()
+    }
+
+    func testWrongPairingCodeIsRejected() async {
+        let host = DemoHost(replyDelay: 0)
+        let store = BoardStore(transport: DemoTransport.factory(host: host), tokens: MemoryTokenStore(), sleeper: { _ in })
+        do {
+            try await store.pair(code: "12")
+            XCTFail()
+        } catch {
+            if case .pairingFailed = error as? TransportError {} else { XCTFail("\(error)") }
+        }
+    }
+
+    func testAnsweringRemovesItemsFromInbox() async throws {
+        let (store, _) = await connectedStore()
+        try await store.answerPermission(cardId: "demo-login", reqId: "perm-1", decision: .allow)
+        try await store.answerQuestion(cardId: "demo-readme", reqId: "q-1", answers: ["README は何語で書きますか？": "日本語"])
+        let rules = try BoardRules(scriptsDirectory: try boardRulesDirectory())
+        let msg = try rules.specAnswerMessage(questions: (await store.current.board?.card("demo-api")?.specQuestions) ?? [], answers: [:], auto: true)
+        try await store.send(cardId: "demo-api", message: msg)
+        let ok = await eventually {
+            let inbox = await store.current.board?.inbox ?? []
+            return inbox.map(\.key) == ["p:perm-2"]
+        }
+        XCTAssertTrue(ok)
+        await store.suspend()
+    }
+
+    func testCreateStartAndFinishTask() async throws {
+        let (store, _) = await connectedStore(language: "en")
+        let created = try await store.createCard(NewTask(title: "New", prompt: "Do it", autoStart: true))
+        let id = try XCTUnwrap(created)
+        let reviewed = await eventually { await store.current.board?.card(id)?.status == .review }
+        XCTAssertTrue(reviewed)
+        try await store.openCard(id)
+        let logs = await store.current.openCardLogs
+        XCTAssertEqual(logs.first?["kind"], "user")
+        XCTAssertEqual(logs.last?["kind"], "text")
+        let v3_0 = try await store.diff(cardId: id).isEmpty
+        XCTAssertFalse(v3_0)
+        await store.suspend()
+    }
+
+    func testPlanMergePRAndNotifications() async throws {
+        let (store, _) = await connectedStore()
+        try await store.revisePlan(cardId: "demo-webhook", feedback: "テストを先に")
+        let revised = await eventually { await store.current.board?.card("demo-webhook")?.planGate?.round == 1 }
+        XCTAssertTrue(revised, "直した点を送ると、計画の版が1つ進む")
+        try await store.approvePlan(cardId: "demo-webhook")
+        let implemented = await eventually { await store.current.board?.card("demo-webhook")?.status == .review }
+        XCTAssertTrue(implemented)
+
+        let draft = try await store.prDraft(cardId: "demo-dark", base: "main")
+        XCTAssertEqual(draft.title, "ダークモードの色を整える")
+        try await store.createPullRequest(cardId: "demo-dark", base: "main", title: draft.title, body: draft.body)
+        let prMade = await eventually { await store.current.board?.card("demo-dark")?.prUrl.isEmpty == false }
+        XCTAssertTrue(prMade)
+        try await store.merge(cardId: "demo-dark", target: "main", push: true)
+        let merged = await eventually { await store.current.board?.card("demo-dark")?.mergedInto == ["main"] }
+        XCTAssertTrue(merged)
+
+        try await store.markNotificationsRead()
+        _ = await eventually { await store.current.board?.unreadNotificationCount == 0 }
+        let v5_0 = await store.current.board?.unreadNotificationCount
+        XCTAssertEqual(v5_0, 0)
+        try await store.clearNotifications()
+        _ = await eventually { await store.current.board?.notifications.isEmpty == true }
+        let v6_0 = await store.current.board?.notifications.count
+        XCTAssertEqual(v6_0, 0)
+
+        try await store.stopCard("demo-login")
+        try await store.completeCard("demo-search")
+        _ = await eventually { await store.current.board?.card("demo-search")?.status == .done }
+        let v7_0 = await store.current.board?.card("demo-search")?.status
+        XCTAssertEqual(v7_0, .done)
+        await store.suspend()
+    }
+
+    func testSwitchRepoAndStatePersistsAcrossReconnect() async throws {
+        let (store, _) = await connectedStore()
+        let lastPath = await store.current.board?.repoTabs.last?.path
+        let other = try XCTUnwrap(lastPath)
+        try await store.switchRepo(path: other)
+        _ = await eventually { await store.current.board?.repoPath == other }
+        let v8_0 = await store.current.board?.cards.map(\.id)
+        XCTAssertEqual(v8_0, ["demo-blog"])
+        await store.suspend()
+        await store.resume()
+        _ = await eventually { await store.current.connection == .connected }
+        let v9_0 = await store.current.board?.repoPath
+        XCTAssertEqual(v9_0, other, "デモの状態はつなぎ直しても続く")
+        await store.suspend()
+    }
+
+    func testUnknownChannelIsRefused() async throws {
+        let (store, _) = await connectedStore()
+        do {
+            try await store.perform("terminal:open", nil)
+            XCTFail()
+        } catch {
+            if case .remote = error as? TransportError {} else { XCTFail("\(error)") }
+        }
+        await store.suspend()
+    }
+}

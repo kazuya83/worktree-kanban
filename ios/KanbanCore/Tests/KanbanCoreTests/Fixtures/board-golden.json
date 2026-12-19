@@ -1,0 +1,3898 @@
+[
+ {
+  "name": "default-ja",
+  "language": "ja",
+  "layout": {
+   "columns": [
+    {
+     "key": "proposals",
+     "label": "提案",
+     "stage": "todo",
+     "description": "AI が出した改善の提案。「タスクにする」を押したものだけが Todo のタスクになります",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c23",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "todo",
+     "label": "Todo",
+     "stage": "todo",
+     "description": "まだ始めていないタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c1",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "running",
+     "label": "実行中",
+     "stage": "running",
+     "description": "エージェントが作業しているタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "parent",
+       "lane": "main"
+      },
+      {
+       "id": "c5",
+       "lane": "main"
+      },
+      {
+       "id": "c4",
+       "lane": "main"
+      },
+      {
+       "id": "c29",
+       "lane": "main"
+      },
+      {
+       "id": "c6",
+       "lane": "main"
+      },
+      {
+       "id": "c3",
+       "lane": "main"
+      },
+      {
+       "id": "c2",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "review",
+     "label": "レビュー",
+     "stage": "review",
+     "description": "エージェントの作業が終わり、確かめるのを待っているタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c17",
+       "lane": "main"
+      },
+      {
+       "id": "c12",
+       "lane": "main"
+      },
+      {
+       "id": "c11",
+       "lane": "main"
+      },
+      {
+       "id": "c9",
+       "lane": "main"
+      },
+      {
+       "id": "c8",
+       "lane": "main"
+      },
+      {
+       "id": "c30",
+       "lane": "main"
+      },
+      {
+       "id": "manual-stale",
+       "lane": "main"
+      },
+      {
+       "id": "manual-ok",
+       "lane": "main"
+      },
+      {
+       "id": "kid",
+       "lane": "main"
+      },
+      {
+       "id": "c16",
+       "lane": "main"
+      },
+      {
+       "id": "c15",
+       "lane": "main"
+      },
+      {
+       "id": "c14",
+       "lane": "main"
+      },
+      {
+       "id": "c13",
+       "lane": "main"
+      },
+      {
+       "id": "c10",
+       "lane": "main"
+      },
+      {
+       "id": "c7",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "done",
+     "label": "完了",
+     "stage": "done",
+     "description": "マージした、または完了にしたタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c20",
+       "lane": "main"
+      },
+      {
+       "id": "c19",
+       "lane": "main"
+      },
+      {
+       "id": "c18",
+       "lane": "main"
+      }
+     ]
+    }
+   ],
+   "cards": {
+    "c1": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c2": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "待機中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c3": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "実行中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c4": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "waiting",
+      "承認待ち"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c5": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "question",
+      "質問"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c6": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "バックグラウンド待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c7": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c8": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "回答待ち"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c9": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "conflict",
+      "コンフリクト"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c10": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "仕様の確認"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c11": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "計画の確認"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c12": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "サブタスクの提案"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c13": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "conflict",
+      "CI 失敗"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c14": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c15": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c16": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "failed",
+      "エラー"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c17": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "interrupted",
+      "中断"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c18": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c19": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c20": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c21": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "返事済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c22": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c23": {
+     "column": "proposals",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "parent": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "サブタスクが対応待ち"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "kid": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "確認待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": true,
+     "moves": []
+    },
+    "manual-ok": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "manual-stale": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c28": {
+     "column": "",
+     "lane": "",
+     "badge": [
+      "something-new",
+      "something-new"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": []
+    },
+    "c29": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "実行中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c30": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "並列の枝を待機中"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    }
+   }
+  },
+  "places": {
+   "c1": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c2": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c3": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c4": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c5": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c6": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c7": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c8": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c9": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c10": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c11": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c12": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c13": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c14": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c15": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c16": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c17": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c18": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c19": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c20": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c21": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c22": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c23": {
+    "col": "proposals",
+    "lane": "main",
+    "manual": false
+   },
+   "parent": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "kid": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "manual-ok": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "manual-stale": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c28": null,
+   "c29": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c30": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   }
+  }
+ },
+ {
+  "name": "default-en",
+  "language": "en",
+  "layout": {
+   "columns": [
+    {
+     "key": "proposals",
+     "label": "Proposals",
+     "stage": "todo",
+     "description": "Improvement proposals from AI. Only those you turn into tasks with \"Make a task\" become Todo tasks",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c23",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "todo",
+     "label": "Todo",
+     "stage": "todo",
+     "description": "Tasks that haven’t started yet",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c1",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "running",
+     "label": "Running",
+     "stage": "running",
+     "description": "Tasks an agent is working on",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "parent",
+       "lane": "main"
+      },
+      {
+       "id": "c5",
+       "lane": "main"
+      },
+      {
+       "id": "c4",
+       "lane": "main"
+      },
+      {
+       "id": "c29",
+       "lane": "main"
+      },
+      {
+       "id": "c6",
+       "lane": "main"
+      },
+      {
+       "id": "c3",
+       "lane": "main"
+      },
+      {
+       "id": "c2",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "review",
+     "label": "Review",
+     "stage": "review",
+     "description": "Tasks the agent has finished, waiting to be checked",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c17",
+       "lane": "main"
+      },
+      {
+       "id": "c12",
+       "lane": "main"
+      },
+      {
+       "id": "c11",
+       "lane": "main"
+      },
+      {
+       "id": "c9",
+       "lane": "main"
+      },
+      {
+       "id": "c8",
+       "lane": "main"
+      },
+      {
+       "id": "c30",
+       "lane": "main"
+      },
+      {
+       "id": "manual-stale",
+       "lane": "main"
+      },
+      {
+       "id": "manual-ok",
+       "lane": "main"
+      },
+      {
+       "id": "kid",
+       "lane": "main"
+      },
+      {
+       "id": "c16",
+       "lane": "main"
+      },
+      {
+       "id": "c15",
+       "lane": "main"
+      },
+      {
+       "id": "c14",
+       "lane": "main"
+      },
+      {
+       "id": "c13",
+       "lane": "main"
+      },
+      {
+       "id": "c10",
+       "lane": "main"
+      },
+      {
+       "id": "c7",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "done",
+     "label": "Done",
+     "stage": "done",
+     "description": "Tasks that were merged or marked done",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c20",
+       "lane": "main"
+      },
+      {
+       "id": "c19",
+       "lane": "main"
+      },
+      {
+       "id": "c18",
+       "lane": "main"
+      }
+     ]
+    }
+   ],
+   "cards": {
+    "c1": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "Not started"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c2": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "Queued"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c3": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "Running"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c4": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "waiting",
+      "Waiting for approval"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c5": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "question",
+      "Question"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c6": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "Waiting on background"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c7": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c8": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "Waiting for an answer"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c9": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "conflict",
+      "Conflict"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c10": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "Spec check"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c11": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "Plan review"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c12": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "Subtask proposal"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c13": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "conflict",
+      "CI failed"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c14": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c15": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c16": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "failed",
+      "Error"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c17": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "interrupted",
+      "Interrupted"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c18": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "Merged"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c19": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "Merged"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c20": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "Merged"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c21": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Replied"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c22": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "Not started"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c23": {
+     "column": "proposals",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "Not started"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "parent": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "Subtasks need you"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "kid": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": true,
+     "moves": []
+    },
+    "manual-ok": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "manual-stale": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c28": {
+     "column": "",
+     "lane": "",
+     "badge": [
+      "something-new",
+      "something-new"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": []
+    },
+    "c29": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "Running"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c30": {
+     "column": "review",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "Waiting for parallel branches"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    }
+   }
+  },
+  "places": {
+   "c1": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c2": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c3": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c4": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c5": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c6": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c7": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c8": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c9": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c10": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c11": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c12": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c13": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c14": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c15": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c16": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c17": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c18": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c19": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c20": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c21": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c22": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c23": {
+    "col": "proposals",
+    "lane": "main",
+    "manual": false
+   },
+   "parent": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "kid": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "manual-ok": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "manual-stale": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   },
+   "c28": null,
+   "c29": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c30": {
+    "col": "review",
+    "lane": "main",
+    "manual": false
+   }
+  }
+ },
+ {
+  "name": "custom-ja",
+  "language": "ja",
+  "layout": {
+   "columns": [
+    {
+     "key": "proposals",
+     "label": "提案",
+     "stage": "todo",
+     "description": "AI が出した改善の提案。「タスクにする」を押したものだけが Todo のタスクになります",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c23",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "todo",
+     "label": "Todo",
+     "stage": "todo",
+     "description": "not started",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c1",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "running",
+     "label": "Doing",
+     "stage": "running",
+     "description": "agent working",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "parent",
+       "lane": "main"
+      },
+      {
+       "id": "c5",
+       "lane": "main"
+      },
+      {
+       "id": "c4",
+       "lane": "main"
+      },
+      {
+       "id": "c29",
+       "lane": "main"
+      },
+      {
+       "id": "c6",
+       "lane": "main"
+      },
+      {
+       "id": "c3",
+       "lane": "main"
+      },
+      {
+       "id": "c2",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "attn",
+     "label": "Needs you",
+     "stage": "review",
+     "description": "waiting",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c17",
+       "lane": "main"
+      },
+      {
+       "id": "c8",
+       "lane": "main"
+      },
+      {
+       "id": "c10",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "ci",
+     "label": "CI",
+     "stage": "review",
+     "description": "ci pending or failed",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c14",
+       "lane": "main"
+      },
+      {
+       "id": "c13",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "review",
+     "label": "Review",
+     "stage": "review",
+     "description": "review",
+     "lanes": [
+      {
+       "id": "codex",
+       "name": "Codex"
+      },
+      {
+       "id": "docs",
+       "name": "Docs"
+      },
+      {
+       "id": "rest",
+       "name": "Rest"
+      }
+     ],
+     "cards": [
+      {
+       "id": "c12",
+       "lane": "rest"
+      },
+      {
+       "id": "c11",
+       "lane": "rest"
+      },
+      {
+       "id": "c9",
+       "lane": "rest"
+      },
+      {
+       "id": "c30",
+       "lane": "rest"
+      },
+      {
+       "id": "manual-stale",
+       "lane": "rest"
+      },
+      {
+       "id": "kid",
+       "lane": "rest"
+      },
+      {
+       "id": "c16",
+       "lane": "rest"
+      },
+      {
+       "id": "c15",
+       "lane": "docs"
+      },
+      {
+       "id": "c7",
+       "lane": "rest"
+      }
+     ]
+    },
+    {
+     "key": "review2",
+     "label": "Second look",
+     "stage": "review",
+     "description": "second review",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "manual-ok",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "merged",
+     "label": "Merged",
+     "stage": "done",
+     "description": "merged",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c20",
+       "lane": "main"
+      },
+      {
+       "id": "c18",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "done",
+     "label": "Done",
+     "stage": "done",
+     "description": "done",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c19",
+       "lane": "main"
+      }
+     ]
+    }
+   ],
+   "cards": {
+    "c1": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c2": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "待機中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c3": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "実行中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c4": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "waiting",
+      "承認待ち"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c5": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "question",
+      "質問"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c6": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "バックグラウンド待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c7": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c8": {
+     "column": "attn",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "回答待ち"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c9": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "conflict",
+      "コンフリクト"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c10": {
+     "column": "attn",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "仕様の確認"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c11": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "spec",
+      "計画の確認"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c12": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "spec",
+      "サブタスクの提案"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c13": {
+     "column": "ci",
+     "lane": "main",
+     "badge": [
+      "conflict",
+      "CI 失敗"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c14": {
+     "column": "ci",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c15": {
+     "column": "review",
+     "lane": "docs",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c16": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "failed",
+      "エラー"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c17": {
+     "column": "attn",
+     "lane": "main",
+     "badge": [
+      "interrupted",
+      "中断"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c18": {
+     "column": "merged",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c19": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c20": {
+     "column": "merged",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c21": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "review",
+      "返事済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c22": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c23": {
+     "column": "proposals",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "parent": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "サブタスクが対応待ち"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "kid": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "awaiting",
+      "確認待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": true,
+     "moves": []
+    },
+    "manual-ok": {
+     "column": "review2",
+     "lane": "main",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "manual-stale": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c28": {
+     "column": "",
+     "lane": "",
+     "badge": [
+      "something-new",
+      "something-new"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": []
+    },
+    "c29": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "実行中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c30": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "queued",
+      "並列の枝を待機中"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    }
+   }
+  },
+  "places": {
+   "c1": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c2": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c3": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c4": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c5": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c6": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c7": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c8": {
+    "col": "attn",
+    "lane": "main",
+    "manual": false
+   },
+   "c9": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c10": {
+    "col": "attn",
+    "lane": "main",
+    "manual": false
+   },
+   "c11": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c12": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c13": {
+    "col": "ci",
+    "lane": "main",
+    "manual": false
+   },
+   "c14": {
+    "col": "ci",
+    "lane": "main",
+    "manual": false
+   },
+   "c15": {
+    "col": "review",
+    "lane": "docs",
+    "manual": false
+   },
+   "c16": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c17": {
+    "col": "attn",
+    "lane": "main",
+    "manual": false
+   },
+   "c18": {
+    "col": "merged",
+    "lane": "main",
+    "manual": false
+   },
+   "c19": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c20": {
+    "col": "merged",
+    "lane": "main",
+    "manual": false
+   },
+   "c21": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c22": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c23": {
+    "col": "proposals",
+    "lane": "main",
+    "manual": false
+   },
+   "parent": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "kid": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "manual-ok": {
+    "col": "review2",
+    "lane": "main",
+    "manual": true
+   },
+   "manual-stale": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c28": null,
+   "c29": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c30": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   }
+  }
+ },
+ {
+  "name": "custom-en",
+  "language": "en",
+  "layout": {
+   "columns": [
+    {
+     "key": "proposals",
+     "label": "Proposals",
+     "stage": "todo",
+     "description": "Improvement proposals from AI. Only those you turn into tasks with \"Make a task\" become Todo tasks",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c23",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "todo",
+     "label": "Todo",
+     "stage": "todo",
+     "description": "not started",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c1",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "running",
+     "label": "Doing",
+     "stage": "running",
+     "description": "agent working",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "parent",
+       "lane": "main"
+      },
+      {
+       "id": "c5",
+       "lane": "main"
+      },
+      {
+       "id": "c4",
+       "lane": "main"
+      },
+      {
+       "id": "c29",
+       "lane": "main"
+      },
+      {
+       "id": "c6",
+       "lane": "main"
+      },
+      {
+       "id": "c3",
+       "lane": "main"
+      },
+      {
+       "id": "c2",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "attn",
+     "label": "Needs you",
+     "stage": "review",
+     "description": "waiting",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c17",
+       "lane": "main"
+      },
+      {
+       "id": "c8",
+       "lane": "main"
+      },
+      {
+       "id": "c10",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "ci",
+     "label": "CI",
+     "stage": "review",
+     "description": "ci pending or failed",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c14",
+       "lane": "main"
+      },
+      {
+       "id": "c13",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "review",
+     "label": "Review",
+     "stage": "review",
+     "description": "review",
+     "lanes": [
+      {
+       "id": "codex",
+       "name": "Codex"
+      },
+      {
+       "id": "docs",
+       "name": "Docs"
+      },
+      {
+       "id": "rest",
+       "name": "Rest"
+      }
+     ],
+     "cards": [
+      {
+       "id": "c12",
+       "lane": "rest"
+      },
+      {
+       "id": "c11",
+       "lane": "rest"
+      },
+      {
+       "id": "c9",
+       "lane": "rest"
+      },
+      {
+       "id": "c30",
+       "lane": "rest"
+      },
+      {
+       "id": "manual-stale",
+       "lane": "rest"
+      },
+      {
+       "id": "kid",
+       "lane": "rest"
+      },
+      {
+       "id": "c16",
+       "lane": "rest"
+      },
+      {
+       "id": "c15",
+       "lane": "docs"
+      },
+      {
+       "id": "c7",
+       "lane": "rest"
+      }
+     ]
+    },
+    {
+     "key": "review2",
+     "label": "Second look",
+     "stage": "review",
+     "description": "second review",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "manual-ok",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "merged",
+     "label": "Merged",
+     "stage": "done",
+     "description": "merged",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c20",
+       "lane": "main"
+      },
+      {
+       "id": "c18",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "done",
+     "label": "Done",
+     "stage": "done",
+     "description": "done",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c19",
+       "lane": "main"
+      }
+     ]
+    }
+   ],
+   "cards": {
+    "c1": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "Not started"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c2": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "Queued"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c3": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "Running"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c4": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "waiting",
+      "Waiting for approval"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c5": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "question",
+      "Question"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c6": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "Waiting on background"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c7": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c8": {
+     "column": "attn",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "Waiting for an answer"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c9": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "conflict",
+      "Conflict"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c10": {
+     "column": "attn",
+     "lane": "main",
+     "badge": [
+      "spec",
+      "Spec check"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c11": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "spec",
+      "Plan review"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c12": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "spec",
+      "Subtask proposal"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c13": {
+     "column": "ci",
+     "lane": "main",
+     "badge": [
+      "conflict",
+      "CI failed"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c14": {
+     "column": "ci",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c15": {
+     "column": "review",
+     "lane": "docs",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c16": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "failed",
+      "Error"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c17": {
+     "column": "attn",
+     "lane": "main",
+     "badge": [
+      "interrupted",
+      "Interrupted"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c18": {
+     "column": "merged",
+     "lane": "main",
+     "badge": [
+      "done",
+      "Merged"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c19": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "Merged"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c20": {
+     "column": "merged",
+     "lane": "main",
+     "badge": [
+      "done",
+      "Merged"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c21": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "review",
+      "Replied"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c22": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "Not started"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c23": {
+     "column": "proposals",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "Not started"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "parent": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "Subtasks need you"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "kid": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "awaiting",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": true,
+     "moves": []
+    },
+    "manual-ok": {
+     "column": "review2",
+     "lane": "main",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "manual-stale": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "review",
+      "Waiting for review"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c28": {
+     "column": "",
+     "lane": "",
+     "badge": [
+      "something-new",
+      "something-new"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": []
+    },
+    "c29": {
+     "column": "running",
+     "lane": "main",
+     "badge": [
+      "running",
+      "Running"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c30": {
+     "column": "review",
+     "lane": "rest",
+     "badge": [
+      "queued",
+      "Waiting for parallel branches"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    }
+   }
+  },
+  "places": {
+   "c1": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c2": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c3": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c4": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c5": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c6": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c7": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c8": {
+    "col": "attn",
+    "lane": "main",
+    "manual": false
+   },
+   "c9": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c10": {
+    "col": "attn",
+    "lane": "main",
+    "manual": false
+   },
+   "c11": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c12": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c13": {
+    "col": "ci",
+    "lane": "main",
+    "manual": false
+   },
+   "c14": {
+    "col": "ci",
+    "lane": "main",
+    "manual": false
+   },
+   "c15": {
+    "col": "review",
+    "lane": "docs",
+    "manual": false
+   },
+   "c16": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c17": {
+    "col": "attn",
+    "lane": "main",
+    "manual": false
+   },
+   "c18": {
+    "col": "merged",
+    "lane": "main",
+    "manual": false
+   },
+   "c19": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c20": {
+    "col": "merged",
+    "lane": "main",
+    "manual": false
+   },
+   "c21": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c22": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c23": {
+    "col": "proposals",
+    "lane": "main",
+    "manual": false
+   },
+   "parent": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "kid": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "manual-ok": {
+    "col": "review2",
+    "lane": "main",
+    "manual": true
+   },
+   "manual-stale": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   },
+   "c28": null,
+   "c29": {
+    "col": "running",
+    "lane": "main",
+    "manual": false
+   },
+   "c30": {
+    "col": "review",
+    "lane": "rest",
+    "manual": false
+   }
+  }
+ },
+ {
+  "name": "messy-ja",
+  "language": "ja",
+  "layout": {
+   "columns": [
+    {
+     "key": "proposals",
+     "label": "提案",
+     "stage": "todo",
+     "description": "AI が出した改善の提案。「タスクにする」を押したものだけが Todo のタスクになります",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c23",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "c1",
+     "label": "Todo",
+     "stage": "todo",
+     "description": "x",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c1",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "todo",
+     "label": "Dup",
+     "stage": "",
+     "description": "x",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c28",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "run",
+     "label": "Run",
+     "stage": "running",
+     "description": "x",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "parent",
+       "lane": "main"
+      },
+      {
+       "id": "c5",
+       "lane": "main"
+      },
+      {
+       "id": "c4",
+       "lane": "main"
+      },
+      {
+       "id": "c29",
+       "lane": "main"
+      },
+      {
+       "id": "c6",
+       "lane": "main"
+      },
+      {
+       "id": "c3",
+       "lane": "main"
+      },
+      {
+       "id": "c2",
+       "lane": "main"
+      }
+     ]
+    },
+    {
+     "key": "rev",
+     "label": "Rev",
+     "stage": "review",
+     "description": "x",
+     "lanes": [
+      {
+       "id": "a",
+       "name": "A"
+      },
+      {
+       "id": "l2",
+       "name": "B"
+      }
+     ],
+     "cards": [
+      {
+       "id": "c17",
+       "lane": "l2"
+      },
+      {
+       "id": "c12",
+       "lane": "l2"
+      },
+      {
+       "id": "c11",
+       "lane": "l2"
+      },
+      {
+       "id": "c9",
+       "lane": "l2"
+      },
+      {
+       "id": "c8",
+       "lane": "l2"
+      },
+      {
+       "id": "c30",
+       "lane": "l2"
+      },
+      {
+       "id": "manual-stale",
+       "lane": "l2"
+      },
+      {
+       "id": "manual-ok",
+       "lane": "l2"
+      },
+      {
+       "id": "kid",
+       "lane": "l2"
+      },
+      {
+       "id": "c16",
+       "lane": "a"
+      },
+      {
+       "id": "c15",
+       "lane": "l2"
+      },
+      {
+       "id": "c14",
+       "lane": "l2"
+      },
+      {
+       "id": "c13",
+       "lane": "l2"
+      },
+      {
+       "id": "c10",
+       "lane": "l2"
+      },
+      {
+       "id": "c7",
+       "lane": "l2"
+      }
+     ]
+    },
+    {
+     "key": "done",
+     "label": "Done",
+     "stage": "done",
+     "description": "x",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": [
+      {
+       "id": "c20",
+       "lane": "main"
+      },
+      {
+       "id": "c19",
+       "lane": "main"
+      },
+      {
+       "id": "c18",
+       "lane": "main"
+      }
+     ]
+    }
+   ],
+   "cards": {
+    "c1": {
+     "column": "c1",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c2": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "queued",
+      "待機中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c3": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "running",
+      "実行中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c4": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "waiting",
+      "承認待ち"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c5": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "question",
+      "質問"
+     ],
+     "needsYou": true,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c6": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "running",
+      "バックグラウンド待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c7": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c8": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "awaiting",
+      "回答待ち"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c9": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "conflict",
+      "コンフリクト"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c10": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "spec",
+      "仕様の確認"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c11": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "spec",
+      "計画の確認"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c12": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "spec",
+      "サブタスクの提案"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c13": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "conflict",
+      "CI 失敗"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c14": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c15": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c16": {
+     "column": "rev",
+     "lane": "a",
+     "badge": [
+      "failed",
+      "エラー"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c17": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "interrupted",
+      "中断"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c18": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c19": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c20": {
+     "column": "done",
+     "lane": "main",
+     "badge": [
+      "done",
+      "マージ済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "review"
+     ]
+    },
+    "c21": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "review",
+      "返事済み"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "c22": {
+     "column": "c1",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "c23": {
+     "column": "proposals",
+     "lane": "main",
+     "badge": [
+      "todo",
+      "未着手"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": [
+      "running"
+     ]
+    },
+    "parent": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "awaiting",
+      "サブタスクが対応待ち"
+     ],
+     "needsYou": true,
+     "composer": "send",
+     "hidden": false,
+     "moves": []
+    },
+    "kid": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "awaiting",
+      "確認待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": true,
+     "moves": []
+    },
+    "manual-ok": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "manual-stale": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "review",
+      "レビュー待ち"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    },
+    "c28": {
+     "column": "todo",
+     "lane": "main",
+     "badge": [
+      "something-new",
+      "something-new"
+     ],
+     "needsYou": false,
+     "composer": "off",
+     "hidden": false,
+     "moves": []
+    },
+    "c29": {
+     "column": "run",
+     "lane": "main",
+     "badge": [
+      "running",
+      "実行中"
+     ],
+     "needsYou": false,
+     "composer": "btw",
+     "hidden": false,
+     "moves": []
+    },
+    "c30": {
+     "column": "rev",
+     "lane": "l2",
+     "badge": [
+      "queued",
+      "並列の枝を待機中"
+     ],
+     "needsYou": false,
+     "composer": "send",
+     "hidden": false,
+     "moves": [
+      "done"
+     ]
+    }
+   }
+  },
+  "places": {
+   "c1": {
+    "col": "c1",
+    "lane": "main",
+    "manual": false
+   },
+   "c2": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "c3": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "c4": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "c5": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "c6": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "c7": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c8": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c9": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c10": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c11": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c12": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c13": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c14": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c15": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c16": {
+    "col": "rev",
+    "lane": "a",
+    "manual": false
+   },
+   "c17": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c18": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c19": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c20": {
+    "col": "done",
+    "lane": "main",
+    "manual": false
+   },
+   "c21": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c22": {
+    "col": "c1",
+    "lane": "main",
+    "manual": false
+   },
+   "c23": {
+    "col": "proposals",
+    "lane": "main",
+    "manual": false
+   },
+   "parent": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "kid": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "manual-ok": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "manual-stale": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   },
+   "c28": {
+    "col": "todo",
+    "lane": "main",
+    "manual": false
+   },
+   "c29": {
+    "col": "run",
+    "lane": "main",
+    "manual": false
+   },
+   "c30": {
+    "col": "rev",
+    "lane": "l2",
+    "manual": false
+   }
+  }
+ },
+ {
+  "name": "empty",
+  "language": "ja",
+  "layout": {
+   "columns": [
+    {
+     "key": "todo",
+     "label": "Todo",
+     "stage": "todo",
+     "description": "まだ始めていないタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": []
+    },
+    {
+     "key": "running",
+     "label": "実行中",
+     "stage": "running",
+     "description": "エージェントが作業しているタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": []
+    },
+    {
+     "key": "review",
+     "label": "レビュー",
+     "stage": "review",
+     "description": "エージェントの作業が終わり、確かめるのを待っているタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": []
+    },
+    {
+     "key": "done",
+     "label": "完了",
+     "stage": "done",
+     "description": "マージした、または完了にしたタスク",
+     "lanes": [
+      {
+       "id": "main",
+       "name": ""
+      }
+     ],
+     "cards": []
+    }
+   ],
+   "cards": {}
+  },
+  "places": {}
+ }
+]
