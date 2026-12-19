@@ -1,0 +1,392 @@
+import Foundation
+
+/// ペアリングでもらったトークンの置き場所（本番は Vault が Keychain に置く。テストとデモはメモリ）
+public protocol TokenStore: Sendable {
+    func loadToken() async -> String?
+    func saveToken(_ token: String) async throws
+    func deleteToken() async
+}
+
+public actor MemoryTokenStore: TokenStore {
+    private var token: String?
+    public init(token: String? = nil) { self.token = token }
+    public func loadToken() async -> String? { token }
+    public func saveToken(_ token: String) async throws { self.token = token }
+    public func deleteToken() async { token = nil }
+}
+
+/// 再接続の待ち時間（PC 版と同じ 0・2・5・10・20・30 秒。そのあとは 30 秒ごと）
+public struct ReconnectPolicy: Sendable, Hashable {
+    public var delays: [Int]
+    public init(delays: [Int] = [0, 2, 5, 10, 20, 30]) { self.delays = delays }
+    /// attempt 回目（0 から）の前に待つ秒数
+    public func delay(forAttempt attempt: Int) -> Int {
+        guard !delays.isEmpty else { return 0 }
+        return delays[min(max(attempt, 0), delays.count - 1)]
+    }
+}
+
+/// 接続の様子（画面の上の帯・操作ボタンを押せるかに使う）
+public enum ConnectionState: Sendable, Hashable {
+    /// まだ始めていない
+    case idle
+    /// つないでいる（attempt は 0 から）
+    case connecting(attempt: Int)
+    /// つながっていて、ボードを読み終えた
+    case connected
+    /// 次に試すまで待っている
+    case waitingToRetry(attempt: Int, seconds: Int)
+    /// トークンが無い・無効。6桁のコードの入力に戻す（自動の再接続はしない）
+    case needsPairing(message: String)
+    /// アプリが背面に回ったので閉じた
+    case suspended
+
+    public var isConnected: Bool { self == .connected }
+}
+
+/// 画面に知らせたいこと
+public enum StoreNotice: Sendable, Hashable {
+    /// 返事が来る前に切れたので、操作は再送せず、ボードを読み直した（channel は切れた操作）
+    case outcomeUnknown(channel: String)
+}
+
+/// 操作の失敗（TransportError のほかに）
+public enum StoreError: Error, Sendable, Hashable, LocalizedError {
+    /// 返事が来る前に切れた。結果はボードを読み直して確かめる（再送はしない）
+    case outcomeUnknown(channel: String)
+
+    public var errorDescription: String? {
+        CoreText.pick(ja: "返事が来る前に接続が切れました。二重に実行しないよう再送はせず、ボードを読み直します",
+                      en: "The connection dropped before the host replied. The request was not resent; the board will be reloaded")
+    }
+}
+
+/// 画面に渡す、ボードの今の様子
+public struct BoardSnapshot: Sendable, Hashable {
+    public var board: Board?
+    public var connection: ConnectionState
+    /// ボードを最後に受け取った時刻（切れている間は「最終更新 12:34」と出す）
+    public var lastUpdated: Date?
+    /// 開いているタスク
+    public var openCardId: String?
+    /// 開いているタスクの会話（card:logs と、そのあと届いた card:log）
+    public var openCardLogs: [JSONValue]
+    public var notice: StoreNotice?
+
+    /// 操作ボタンを押せるか（切れている間は押せない）
+    public var canOperate: Bool { connection.isConnected }
+}
+
+/// ボードの状態を持ち、接続・再接続・操作を受け持つ。
+/// - 再接続のたびに auth → board:get、開いているタスクがあれば card:logs も読み直す
+/// - 返事が来る前に切れた操作は再送せず、つなぎ直してボードを読み直す
+/// - 最後のボードはファイルに残す（BoardCache）
+public actor BoardStore {
+    public typealias TransportFactory = @Sendable () -> any BoardTransport
+    public typealias Sleeper = @Sendable (_ seconds: Int) async throws -> Void
+
+    private let makeTransport: TransportFactory
+    private let tokens: any TokenStore
+    private let cache: BoardCache?
+    private let policy: ReconnectPolicy
+    private let sleeper: Sleeper
+    private let cacheDelay: Double
+
+    private var snapshot: BoardSnapshot
+    private var transport: (any BoardTransport)?
+    /// つないだ回数（切れた操作が、今の接続のものかを見分ける）
+    private var generation = 0
+    private var loopTask: Task<Void, Never>?
+    private var sleepTask: Task<Void, Error>?
+    private var saveTask: Task<Void, Never>?
+    private var subscribers: [UUID: AsyncStream<BoardSnapshot>.Continuation] = [:]
+    /// 回線が変わったなどで、待たずにすぐ試す
+    private var wakeRequested = false
+
+    public init(
+        transport makeTransport: @escaping TransportFactory,
+        tokens: any TokenStore,
+        cache: BoardCache? = nil,
+        policy: ReconnectPolicy = ReconnectPolicy(),
+        sleeper: Sleeper? = nil,
+        cacheDelay: Double = 1.0
+    ) {
+        self.makeTransport = makeTransport
+        self.tokens = tokens
+        self.cache = cache
+        self.policy = policy
+        self.sleeper = sleeper ?? { s in try await Task.sleep(nanoseconds: UInt64(s) * 1_000_000_000) }
+        self.cacheDelay = cacheDelay
+        // 前回のボードを読んでおく（つながるまで、最終更新の時刻つきで出す）
+        let saved = cache?.load()
+        snapshot = BoardSnapshot(board: saved.flatMap { Board($0.board) }, connection: .idle, lastUpdated: saved?.savedAt, openCardId: nil, openCardLogs: [], notice: nil)
+    }
+
+    // MARK: - 状態の受け取り
+
+    public var current: BoardSnapshot { snapshot }
+
+    /// 状態が変わるたびに届く（最初に今の状態が1回届く）
+    public func updates() -> AsyncStream<BoardSnapshot> {
+        let id = UUID()
+        let (stream, cont) = AsyncStream<BoardSnapshot>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        subscribers[id] = cont
+        cont.yield(snapshot)
+        cont.onTermination = { [weak self] _ in
+            Task { await self?.unsubscribe(id) }
+        }
+        return stream
+    }
+
+    private func unsubscribe(_ id: UUID) {
+        subscribers.removeValue(forKey: id)
+    }
+
+    private func publish() {
+        for c in subscribers.values { c.yield(snapshot) }
+    }
+
+    private func setConnection(_ s: ConnectionState) {
+        guard snapshot.connection != s else { return }
+        snapshot.connection = s
+        publish()
+    }
+
+    public func clearNotice() {
+        snapshot.notice = nil
+        publish()
+    }
+
+    // MARK: - 接続
+
+    /// 保存したトークンでつなぎ始める（つながっている・つなぎ中なら何もしない）
+    public func start() {
+        guard loopTask == nil else { return }
+        loopTask = Task { await self.runLoop(initial: nil) }
+    }
+
+    /// 6桁のコードでペアリングする。トークンを保存し、そのままつながった状態にする
+    public func pair(code: String) async throws {
+        await stopLoop()
+        setConnection(.connecting(attempt: 0))
+        let t = makeTransport()
+        do {
+            let session = try await t.connect(.pairingCode(code))
+            guard let token = session.token, !token.isEmpty else {
+                await t.close()
+                throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
+            }
+            try await tokens.saveToken(token)
+        } catch {
+            await t.close()
+            setConnection(.needsPairing(message: error.localizedDescription))
+            throw error
+        }
+        loopTask = Task { await self.runLoop(initial: t) }
+    }
+
+    /// アプリが背面に回った（iOS は背面の通信を止めるので、閉じておく）
+    public func suspend() async {
+        await stopLoop()
+        flushCache()
+        setConnection(.suspended)
+    }
+
+    /// 前面に戻った
+    public func resume() {
+        if case .needsPairing = snapshot.connection { return }
+        start()
+    }
+
+    /// 回線が変わった（Wi-Fi から 5G など）。待たずにすぐ試す
+    public func networkChanged() {
+        wakeRequested = true
+        sleepTask?.cancel()
+    }
+
+    /// 接続先を忘れる（トークンと保存したボードを消す）
+    public func forget() async {
+        await stopLoop()
+        await tokens.deleteToken()
+        cache?.clear()
+        snapshot = BoardSnapshot(board: nil, connection: .needsPairing(message: ""), lastUpdated: nil, openCardId: nil, openCardLogs: [], notice: nil)
+        publish()
+    }
+
+    private func stopLoop() async {
+        let task = loopTask
+        loopTask = nil
+        task?.cancel()
+        sleepTask?.cancel()
+        if let t = transport {
+            transport = nil
+            await t.close()
+        }
+        await task?.value
+    }
+
+    private func runLoop(initial: (any BoardTransport)?) async {
+        var attempt = 0
+        var ready = initial
+        while !Task.isCancelled {
+            let t: any BoardTransport
+            if let r = ready {
+                t = r
+                ready = nil
+            } else {
+                // 待つ（回線が変わったら待たずに試す）
+                let wait = policy.delay(forAttempt: attempt)
+                if wait > 0 && !wakeRequested {
+                    setConnection(.waitingToRetry(attempt: attempt, seconds: wait))
+                    let s = sleeper
+                    let task = Task { try await s(wait) }
+                    sleepTask = task
+                    _ = try? await task.value
+                    sleepTask = nil
+                    if Task.isCancelled { break }
+                }
+                wakeRequested = false
+                guard let token = await tokens.loadToken(), !token.isEmpty else {
+                    setConnection(.needsPairing(message: ""))
+                    break
+                }
+                setConnection(.connecting(attempt: attempt))
+                t = makeTransport()
+                do {
+                    _ = try await t.connect(.token(token))
+                } catch TransportError.badToken(let message) {
+                    await t.close()
+                    await tokens.deleteToken()
+                    setConnection(.needsPairing(message: message))
+                    break
+                } catch {
+                    await t.close()
+                    attempt += 1
+                    continue
+                }
+            }
+            if Task.isCancelled {
+                await t.close()
+                break
+            }
+            generation += 1
+            transport = t
+            let served = await serve(t)
+            transport = nil
+            await t.close()
+            if Task.isCancelled { break }
+            // つながって読めていたら、次は待たずに試す。読む前に切れたら待ち時間を伸ばす
+            attempt = served ? 0 : attempt + 1
+            setConnection(.connecting(attempt: attempt))
+        }
+        if loopTask != nil, Task.isCancelled == false { loopTask = nil }
+    }
+
+    /// つながった1回分。イベントを先に聞き始めてから board:get（と card:logs）を読み、切れるまでイベントを受ける。
+    /// ボードを読めたら true
+    private func serve(_ t: any BoardTransport) async -> Bool {
+        let events = t.events
+        let listener = Task { [weak self] in
+            for await ev in events {
+                await self?.handle(ev)
+            }
+        }
+        var loaded = false
+        do {
+            let board = try await t.invoke("board:get", nil)
+            applyBoard(board)
+            if let id = snapshot.openCardId {
+                let logs = try await t.invoke("card:logs", .string(id))
+                if snapshot.openCardId == id {
+                    snapshot.openCardLogs = logs.arrayValue ?? []
+                }
+            }
+            loaded = true
+            snapshot.connection = .connected
+            publish()
+        } catch {
+            listener.cancel()
+            return false
+        }
+        await listener.value
+        return loaded
+    }
+
+    private func handle(_ ev: BoardEvent) {
+        switch ev {
+        case .boardChanged(let raw):
+            applyBoard(raw)
+        case .cardLog(let id, let entry):
+            guard id == snapshot.openCardId else { return }
+            snapshot.openCardLogs.append(entry)
+            publish()
+        }
+    }
+
+    private func applyBoard(_ raw: JSONValue) {
+        guard let b = Board(raw) else { return }
+        snapshot.board = b
+        snapshot.lastUpdated = Date()
+        publish()
+        scheduleSave()
+    }
+
+    private func scheduleSave() {
+        guard cache != nil, saveTask == nil else { return }
+        let delay = cacheDelay
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            await self?.flushCache()
+        }
+    }
+
+    /// 待っている保存をすぐ書く
+    public func flushCache() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard let cache, let b = snapshot.board else { return }
+        try? cache.save(b.raw, at: snapshot.lastUpdated ?? Date())
+    }
+
+    // MARK: - タスクを開く
+
+    /// タスクを開く（会話を読む。再接続のたびにも読み直す）
+    public func openCard(_ id: String) async throws {
+        snapshot.openCardId = id
+        snapshot.openCardLogs = []
+        publish()
+        let logs = try await perform("card:logs", .string(id))
+        if snapshot.openCardId == id {
+            snapshot.openCardLogs = logs.arrayValue ?? []
+            publish()
+        }
+    }
+
+    public func closeCard() {
+        snapshot.openCardId = nil
+        snapshot.openCardLogs = []
+        publish()
+    }
+
+    // MARK: - 操作
+
+    /// 操作を1つ送る。返事の前に切れたら再送せず、つなぎ直してボードを読み直す（StoreError.outcomeUnknown）
+    @discardableResult
+    public func perform(_ channel: String, _ arg: JSONValue? = nil) async throws -> JSONValue {
+        guard let t = transport, snapshot.connection.isConnected else { throw TransportError.notConnected }
+        let gen = generation
+        do {
+            return try await t.invoke(channel, arg)
+        } catch TransportError.connectionLost {
+            snapshot.notice = .outcomeUnknown(channel: channel)
+            publish()
+            // 切れた接続を閉じる（イベントが終わり、runLoop がつなぎ直して board:get を読む）
+            if gen == generation, transport != nil {
+                transport = nil
+                setConnection(.connecting(attempt: 0))
+            }
+            await t.close()
+            throw StoreError.outcomeUnknown(channel: channel)
+        }
+    }
+}

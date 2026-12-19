@@ -1,0 +1,7 @@
+# xcodegen generate で作るもの・ビルドの出力
+*.xcodeproj/
+KanbanCore/.build/
+KanbanCore/.swiftpm/
+build/
+DerivedData/
+*.xcresult
