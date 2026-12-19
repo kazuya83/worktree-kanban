@@ -76,6 +76,7 @@ expect "版" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "
 expect "ビルド番号" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" "$build"
 expect "暗号の申告（project.yml の判断どおり NO）" "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$plist")" "false"
 expect "アイコン" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist" 2>/dev/null)" "AppIcon"
+expect "カメラの説明（QR コードの読み取り）" "$([[ -n "$(/usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$plist" 2>/dev/null)" ]] && print yes || print no)" "yes"
 expect "同梱の JS（board-columns.js）" "$([[ -f "$app/BoardRules/board-columns.js" ]] && print yes || print no)" "yes"
 sig=$(codesign -dvv "$app" 2>&1)
 authority=$(print -r -- "$sig" | grep -m1 '^Authority=' || true)
