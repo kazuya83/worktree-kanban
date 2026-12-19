@@ -124,6 +124,15 @@ Claude Code 以外では、CLI によって使える機能が違います。カ�
 
 手順と、つながらないときの直し方は [docs/mobile.ja.md](docs/mobile.ja.md) にあります。
 
+### iPhone アプリ（iOS）
+iPhone のアプリ（`ios/`。SwiftUI、iOS 17 以上）が、RC と同じ SSH の入口から PC の「ホスト」につなぎます。Tailscale で外出先からも使え、インターネットに何も開きません。
+
+- 初めての接続: iPhone で鍵を作り（Secure Enclave）、`.pub` を共有して PC に登録し、接続先（Tailscale の IP か名前）・ユーザー名・「ホストを開始」で出る6桁のコードを入れて、ホストの鍵の指紋を確かめます。2回目からは、開くだけで前回のホストにつながります
+- または、PC の「スマホから使う」の QR コードを読み取るだけでもつながります（Cloudflare 経由。SSH・Tailscale は要りませんが、マージ・PR の作成・完了は PC で行います）
+- タブは「あなた待ち」（全リポジトリの承認・質問・計画）・「ボード」・「通知」・「設定」の4つ。タスクの詳細で会話・差分・ギャラリー（そのタスクの画像・GIF・動画・画面）・概要を見られます。マージ・PR の作成・「常に許可」は、確認画面と Face ID を通します
+- 列の振り分けは PC 版の JavaScript を JavaScriptCore で動かすので、PC と同じになります。PC なしで触れるデモモードもあります。開発者のサーバーにデータは送りません
+- 今は Xcode でソースからビルドします（App Store での公開は準備中）。[docs/usage.ja.md](docs/usage.ja.md) の「iPhone アプリ（iOS）」と [ios/README.md](ios/README.md) を見てください
+
 ### ほかのツールから使う（CLI・MCP）
 エージェントや外のスクリプトから、タスクを作る・状態を見る・操作する（開始・承認・回答・マージ・PR・削除・Pipeline の起動）ができます。
 

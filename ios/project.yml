@@ -1,0 +1,90 @@
+# Worktree Kanban の iOS アプリ。xcodegen generate で WorktreeKanban.xcodeproj を作る（.xcodeproj はコミットしない）
+#   cd ios && xcodegen generate
+name: WorktreeKanban
+options:
+  bundleIdPrefix: dev.agentkanban
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: ja
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # App Store Connect の版と文字まで同じにする（違うと版のページでビルドを選べない）
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "4"
+packages:
+  KanbanCore:
+    path: KanbanCore
+  # SSH の接続（SwiftNIO SSH の direct-tcpip）と、鍵・トークン・ホストの鍵の置き場所（Vault）
+  KanbanSSH:
+    path: KanbanSSH
+targets:
+  WorktreeKanban:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      # 画面の文言（日本語と英語の String Catalog）
+      - path: App/Resources
+    dependencies:
+      - package: KanbanCore
+      - package: KanbanSSH
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.agentkanban.ios
+        PRODUCT_NAME: Worktree Kanban
+        # アイコンは ios/scripts/make-app-icon.sh で ios/design/icon-ios.svg から作る
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # iPhone 向け。iPad では拡大表示で動く
+        TARGETED_DEVICE_FAMILY: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_CFBundleDisplayName: Worktree Kanban
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "家の LAN にあるホストの PC につなぐために使います。"
+        INFOPLIST_KEY_NSCameraUsageDescription: "PC の「スマホから使う」に出る QR コードを読み取るために使います。写真や動画は保存しません。"
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "マージ・PR の作成・「常に許可」の前と起動時に、本人かを確かめるために使います。"
+        # 輸出の申告: 「iOS 以外の暗号を使わない」で申告する（2026-12-20、持ち主の判断）。
+        # SSH の暗号（SwiftNIO SSH）は含むが、YES にすると App Store Connect の暗号化の書類のキーの値
+        # （ITSEncryptionExportComplianceCode）が無いとアップロードを断られるため。変えるときは ios/store/testflight.md も直す
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # 下の「BoardRules をコピー」は、リポジトリの renderer/・mobile/assets/ を読む
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postCompileScripts:
+      - name: BoardRules をコピー（PC 版の JS を同梱する）
+        script: '"$SRCROOT/scripts/copy-board-rules.sh"'
+        basedOnDependencyAnalysis: false
+  WorktreeKanbanTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: App/Tests
+      # くらべる入力と Node での答え（ビルドのときにテストに同梱する。実行中にリポジトリは読まない）
+      - path: KanbanCore/Tests/KanbanCoreTests/Fixtures/board-cases.json
+        buildPhase: resources
+      - path: KanbanCore/Tests/KanbanCoreTests/Fixtures/board-golden.json
+        buildPhase: resources
+    dependencies:
+      - target: WorktreeKanban
+      - package: KanbanCore
+      - package: KanbanSSH
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Worktree Kanban.app/Worktree Kanban"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  WorktreeKanban:
+    build:
+      targets:
+        WorktreeKanban: all
+        WorktreeKanbanTests: [test]
+    test:
+      targets:
+        - WorktreeKanbanTests
+        - package: KanbanCore/KanbanCoreTests
+      gatherCoverageData: false

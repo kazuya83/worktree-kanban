@@ -1,0 +1,2456 @@
+{
+  "sourceLanguage": "ja",
+  "strings": {
+    "%@ 回目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round %@"
+          }
+        }
+      }
+    },
+    "1. この iPhone の鍵": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. This iPhone's key"
+          }
+        }
+      }
+    },
+    "1. 公開鍵の行を消す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Remove the public key line"
+          }
+        }
+      }
+    },
+    "2. ペアを破棄する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Revoke the pairing"
+          }
+        }
+      }
+    },
+    "2. ホストの PC": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Host PC"
+          }
+        }
+      }
+    },
+    "3. ペアリング": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Pairing"
+          }
+        }
+      }
+    },
+    "6桁のコード": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-digit code"
+          }
+        }
+      }
+    },
+    "6桁のコードでペアリング": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair with a 6-digit code"
+          }
+        }
+      }
+    },
+    "PC で「RC設定」→「ホストを開始」を押し、出てきた6桁のコードを入れます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the PC, open Remote settings → “Start host” and enter the 6-digit code it shows"
+          }
+        }
+      }
+    },
+    "PC で「ホストを開始」を押すと出るコードです（10分で切れます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code shown when you press “Start host” on the PC (expires in 10 minutes)."
+          }
+        }
+      }
+    },
+    "PC で「ホストを開始」を押すと出るコードです（10分で切れます）。つなぐ前に、ホストの鍵の指紋を確かめる画面が出ます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code shown when you press “Start host” on the PC (expires in 10 minutes). Before connecting, you will be asked to check the host key fingerprint."
+          }
+        }
+      }
+    },
+    "PC なしで、作り物のボードを触れます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a sample board without a PC"
+          }
+        }
+      }
+    },
+    "PC なしで試す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try without a PC"
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban で「RC設定」を開き、「ペアを破棄」を押します。この iPhone のトークンが無効になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Worktree Kanban on the PC, open Remote settings and press “Drop pairings”. This iPhone's token stops working."
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban のボードを iPhone で見て、エージェントの承認・質問・計画に答えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your PC's Worktree Kanban board on your iPhone and answer your agents' approvals, questions, and plans."
+          }
+        }
+      }
+    },
+    "PC の authorized_keys から、末尾が「worktree-kanban-iphone」の行を消します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the PC's authorized_keys, delete the line that ends with “worktree-kanban-iphone”."
+          }
+        }
+      }
+    },
+    "PC の ~/.ssh/authorized_keys から、この iPhone の鍵の行を消し、PC の「RC設定」でペアを破棄してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the PC, delete this iPhone’s key line from ~/.ssh/authorized_keys, then revoke the pairing in “Remote settings”."
+          }
+        }
+      }
+    },
+    "PC の画面の「今のリポジトリ」も切り替わります。あなた待ちは、切り替えなくても全部のリポジトリに答えられます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This also changes the current repository on the PC. In “For you” you can answer every repository without switching."
+          }
+        }
+      }
+    },
+    "PR を作ります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a pull request"
+          }
+        }
+      }
+    },
+    "PR を作りますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create the pull request?"
+          }
+        }
+      }
+    },
+    "PR を作る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create pull request"
+          }
+        }
+      }
+    },
+    "PR を作る…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create pull request…"
+          }
+        }
+      }
+    },
+    "PR を作る（Face ID）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create pull request (Face ID)"
+          }
+        }
+      }
+    },
+    "SSH の鍵（Secure Enclave の中。外には出せません）、ペアリングのトークンとホストの鍵（Keychain。この端末だけ・iCloud に同期しません）、接続先の一覧と設定、最後に受け取ったボード（暗号化し、バックアップから外します）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your SSH key (inside the Secure Enclave; it cannot be exported), pairing tokens and host keys (in the Keychain, this device only, never synced to iCloud), your list of hosts and settings, and the last board received (encrypted and excluded from backups)."
+          }
+        }
+      }
+    },
+    "Worktree Kanban for iOS は、あなたが登録したホストの PC とだけ、SSH で暗号化して通信します。開発者や第三者のサーバーには、どんなデータも送りません。広告・解析・トラッキングの仕組みは入っていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree Kanban for iOS communicates only with the host PCs you register, encrypted over SSH. It sends no data of any kind to the developer or to third-party servers. It contains no advertising, analytics, or tracking."
+          }
+        }
+      }
+    },
+    "Worktree Kanban を開きます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Worktree Kanban"
+          }
+        }
+      }
+    },
+    "iPhone をなくしたとき": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you lose this iPhone"
+          }
+        }
+      }
+    },
+    "push するかは、このリポジトリの設定として PC にも覚えられ、次に PC でマージするときの初期値になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The push choice is saved as this repository’s setting on the PC and becomes the default the next time you merge there."
+          }
+        }
+      }
+    },
+    "「%@」に作ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The task will be created in “%@”."
+          }
+        }
+      }
+    },
+    "「%@」に切り替えますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to “%@”?"
+          }
+        }
+      }
+    },
+    "「%@」に初めてつなぎます。PC で次のコマンドを実行し、出てきた指紋が同じときだけつないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the first connection to “%@”. Run the command below on the PC and connect only if the fingerprint matches."
+          }
+        }
+      }
+    },
+    "「%@」を push して、「%@」への PR を作ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push “%1$@” and open a pull request into “%2$@”."
+          }
+        }
+      }
+    },
+    "「%@」を「%@」にマージして push します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge “%1$@” into “%2$@” and push."
+          }
+        }
+      }
+    },
+    "「%@」を「%@」にマージします（push はしません）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge “%1$@” into “%2$@” (no push)."
+          }
+        }
+      }
+    },
+    "「%@」を削除しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
+          }
+        }
+      }
+    },
+    "「%@」を常に許可しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always allow “%@”?"
+          }
+        }
+      }
+    },
+    "あなた待ち": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For you"
+          }
+        }
+      }
+    },
+    "おまかせで進める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the agent decide"
+          }
+        }
+      }
+    },
+    "この iPhone で鍵を作り、公開鍵（.pub）を PC に送って登録します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a key on this iPhone, then send the public key (.pub) to your PC and register it"
+          }
+        }
+      }
+    },
+    "この iPhone の鍵": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone’s key"
+          }
+        }
+      }
+    },
+    "このアプリからホストの PC を操作できるため、本人かを確かめてから開きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app can control your host PC, so it checks that it’s you before opening."
+          }
+        }
+      }
+    },
+    "このアプリについて": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        }
+      }
+    },
+    "このアプリは、あなたのホストの PC とだけ通信します。開発者のサーバーにデータは送りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app talks only to your own host PC. It sends no data to the developer's servers."
+          }
+        }
+      }
+    },
+    "このアプリは、あなたのホストの PC とだけ通信します。開発者のサーバーにデータは送りません。会話と差分は保存せず、最後のボードだけをこの端末に暗号化して残します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app talks only to your own host PC and sends no data to the developer’s servers. Conversations and diffs are not stored; only the last board is kept, encrypted, on this device."
+          }
+        }
+      }
+    },
+    "このタスクは今のボードにありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This task is not on the current board"
+          }
+        }
+      }
+    },
+    "このタスクは完了しています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This task is done"
+          }
+        }
+      }
+    },
+    "このリポジトリでは、次からこのツールを聞かずに使います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From now on, this tool will be used in this repository without asking."
+          }
+        }
+      }
+    },
+    "この列にタスクはありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tasks in this column"
+          }
+        }
+      }
+    },
+    "この接続先のトークンと、保存した最後のボードを消します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This deletes the token for this host and the saved board."
+          }
+        }
+      }
+    },
+    "この版では SSH でつなげません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build cannot connect over SSH"
+          }
+        }
+      }
+    },
+    "この版では鍵を作れません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build cannot create a key"
+          }
+        }
+      }
+    },
+    "この種類はアプリでは答えられません。PC で確認してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This kind of request can’t be answered in the app. Please check it on the PC."
+          }
+        }
+      }
+    },
+    "この端末に残すもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What stays on this device"
+          }
+        }
+      }
+    },
+    "すぐ始める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start right away"
+          }
+        }
+      }
+    },
+    "つないでいます…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        }
+      }
+    },
+    "つながっていません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        }
+      }
+    },
+    "つながっていません。%@ 秒後にもう一度試します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected. Retrying in %@ s"
+          }
+        }
+      }
+    },
+    "つながない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't connect"
+          }
+        }
+      }
+    },
+    "つながると読み込みます。差分は保存しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The diff loads once connected. Diffs are not stored."
+          }
+        }
+      }
+    },
+    "つなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        }
+      }
+    },
+    "つなげませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not connect"
+          }
+        }
+      }
+    },
+    "なくした iPhone から PC を操作されないように、PC 側で次の2つを行います。iPhone の鍵は Secure Enclave の中にあり、ほかの端末には写せないので、この2つで止められます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To stop a lost iPhone from controlling your PC, do these two things on the PC. The iPhone's key lives in its Secure Enclave and cannot be copied to another device, so these two steps are enough."
+          }
+        }
+      }
+    },
+    "なし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "まだ会話はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No conversation yet"
+          }
+        }
+      }
+    },
+    "もう一度つなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "やめる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
+    "エージェント": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      }
+    },
+    "エージェントが承認や質問をすると、ここに出ます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approvals and questions from agents show up here."
+          }
+        }
+      }
+    },
+    "エージェントを止めますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the agent?"
+          }
+        }
+      }
+    },
+    "キャンセル": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "スキル": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill"
+          }
+        }
+      }
+    },
+    "スキル（任意）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skill (optional)"
+          }
+        }
+      }
+    },
+    "セキュリティ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security"
+          }
+        }
+      }
+    },
+    "タスク": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task"
+          }
+        }
+      }
+    },
+    "タスクの会話と差分は表示するときに読むだけで、保存しません。ログにトークン・コード・会話の内容は書きません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task conversations and diffs are only loaded for display and are never saved. Tokens, codes, and conversation content are never written to logs."
+          }
+        }
+      }
+    },
+    "タスクをマージします": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge the task"
+          }
+        }
+      }
+    },
+    "タスクを作る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New task"
+          }
+        }
+      }
+    },
+    "タスクを完了にしますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark the task as done?"
+          }
+        }
+      }
+    },
+    "タスクを開く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open task"
+          }
+        }
+      }
+    },
+    "ツールを常に許可します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always allow the tool"
+          }
+        }
+      }
+    },
+    "デモ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo"
+          }
+        }
+      }
+    },
+    "デモで試す（PC なし）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the demo (no PC)"
+          }
+        }
+      }
+    },
+    "デモモード": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo mode"
+          }
+        }
+      }
+    },
+    "バイナリのファイル": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binary file"
+          }
+        }
+      }
+    },
+    "バージョン": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "ブランチ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch"
+          }
+        }
+      }
+    },
+    "プライバシーポリシー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
+          }
+        }
+      }
+    },
+    "ペアリング": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing"
+          }
+        }
+      }
+    },
+    "ペアリングが必要です。ここを押して6桁のコードを入れてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing needed. Tap here to enter the 6-digit code"
+          }
+        }
+      }
+    },
+    "ホストにつながると、ここにタスクが並びます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks appear here once connected to the host."
+          }
+        }
+      }
+    },
+    "ホストにつながると、ここに承認や質問が並びます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approvals and questions appear here once connected to the host."
+          }
+        }
+      }
+    },
+    "ホストの鍵の指紋を確かめてつなぎます。次からは開くだけでつながります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the host key fingerprint and connect. After that, the app connects as soon as you open it"
+          }
+        }
+      }
+    },
+    "ホストの鍵を確かめてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the host key"
+          }
+        }
+      }
+    },
+    "ボード": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        }
+      }
+    },
+    "ボードをまだ読んでいません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board not loaded yet"
+          }
+        }
+      }
+    },
+    "ポート": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port"
+          }
+        }
+      }
+    },
+    "マージ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge"
+          }
+        }
+      }
+    },
+    "マージ…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge…"
+          }
+        }
+      }
+    },
+    "マージしたら push する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push after merging"
+          }
+        }
+      }
+    },
+    "マージしますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge?"
+          }
+        }
+      }
+    },
+    "マージする（Face ID）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge (Face ID)"
+          }
+        }
+      }
+    },
+    "マージせずに「完了」の列へ移します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves it to “Done” without merging."
+          }
+        }
+      }
+    },
+    "マージ・PR の作成・「常に許可」は、この設定にかかわらず、毎回 Face ID で確かめます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merging, creating pull requests and “Always allow” always ask for Face ID, regardless of this setting."
+          }
+        }
+      }
+    },
+    "マージ先": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target branch"
+          }
+        }
+      }
+    },
+    "マージ済み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged into"
+          }
+        }
+      }
+    },
+    "ユーザー名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name"
+          }
+        }
+      }
+    },
+    "ユーザー名は、PC にログインするときの名前です。外出先からは Tailscale の IP（100.x.y.z）か名前を使います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The user name is the one you sign in to the PC with. When away from home, use the Tailscale IP (100.x.y.z) or name."
+          }
+        }
+      }
+    },
+    "ロックしています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        }
+      }
+    },
+    "ロックを解除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        }
+      }
+    },
+    "下書きを読み直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload draft"
+          }
+        }
+      }
+    },
+    "今のリポジトリの通知がここに出ます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications for the current repository appear here."
+          }
+        }
+      }
+    },
+    "仕様の確認": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spec check"
+          }
+        }
+      }
+    },
+    "会話": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "作る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        }
+      }
+    },
+    "作る…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create…"
+          }
+        }
+      }
+    },
+    "作業中のエージェントに伝える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the working agent"
+          }
+        }
+      }
+    },
+    "作業用のフォルダを残す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the worktree folder"
+          }
+        }
+      }
+    },
+    "例: 2 と 3 の順番を入れ替えて": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Swap steps 2 and 3"
+          }
+        }
+      }
+    },
+    "例: テストは手元で動かすので不要です": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. No need, I’ll run the tests myself"
+          }
+        }
+      }
+    },
+    "入力の全文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full input"
+          }
+        }
+      }
+    },
+    "全文はPCで確認": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the full input on the PC"
+          }
+        }
+      }
+    },
+    "全部を既読にする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark all as read"
+          }
+        }
+      }
+    },
+    "全部を消す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear all"
+          }
+        }
+      }
+    },
+    "公開鍵（.pub）を共有": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share public key (.pub)"
+          }
+        }
+      }
+    },
+    "再開": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        }
+      }
+    },
+    "切り替える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch"
+          }
+        }
+      }
+    },
+    "削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "同じなのでつなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It matches — connect"
+          }
+        }
+      }
+    },
+    "名前（任意）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (optional)"
+          }
+        }
+      }
+    },
+    "問い合わせ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact"
+          }
+        }
+      }
+    },
+    "始める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "完了にする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as done"
+          }
+        }
+      }
+    },
+    "差分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diff"
+          }
+        }
+      }
+    },
+    "差分はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No changes"
+          }
+        }
+      }
+    },
+    "差分を読めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t load the diff"
+          }
+        }
+      }
+    },
+    "常に許可": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        }
+      }
+    },
+    "常に許可する（Face ID）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always allow (Face ID)"
+          }
+        }
+      }
+    },
+    "待っているものはありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is waiting for you"
+          }
+        }
+      }
+    },
+    "承認": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approval"
+          }
+        }
+      }
+    },
+    "拒否…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deny…"
+          }
+        }
+      }
+    },
+    "拒否する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deny"
+          }
+        }
+      }
+    },
+    "拒否する理由": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reason for denying"
+          }
+        }
+      }
+    },
+    "指示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        }
+      }
+    },
+    "接続を閉じています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection closed"
+          }
+        }
+      }
+    },
+    "接続先": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts"
+          }
+        }
+      }
+    },
+    "接続先がありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host to connect to"
+          }
+        }
+      }
+    },
+    "接続先がありません。設定で追加するか、デモモードで試してください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host yet. Add one in Settings or try Demo mode"
+          }
+        }
+      }
+    },
+    "接続先を追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add host"
+          }
+        }
+      }
+    },
+    "接続先（Tailscale の IP か名前）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host (Tailscale IP or name)"
+          }
+        }
+      }
+    },
+    "操作": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
+    "操作できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t complete the action"
+          }
+        }
+      }
+    },
+    "新しいタスク": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New task"
+          }
+        }
+      }
+    },
+    "既読": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read"
+          }
+        }
+      }
+    },
+    "最終更新 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last updated %@"
+          }
+        }
+      }
+    },
+    "本人の確認ができなかったので、送りませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sent because your identity couldn’t be verified"
+          }
+        }
+      }
+    },
+    "本文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body"
+          }
+        }
+      }
+    },
+    "概要": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        }
+      }
+    },
+    "止める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "残さないもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is not kept"
+          }
+        }
+      }
+    },
+    "消されたか、別のリポジトリのタスクです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was deleted or belongs to another repository."
+          }
+        }
+      }
+    },
+    "消す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "消すには": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting your data"
+          }
+        }
+      }
+    },
+    "状態": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "直してほしい点": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request changes"
+          }
+        }
+      }
+    },
+    "答えずに続ける": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without answering"
+          }
+        }
+      }
+    },
+    "答えて進める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer and continue"
+          }
+        }
+      }
+    },
+    "答えなかった質問は「おまかせ」として送ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unanswered questions are sent as “up to you”."
+          }
+        }
+      }
+    },
+    "答える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer"
+          }
+        }
+      }
+    },
+    "自由に書く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your own answer"
+          }
+        }
+      }
+    },
+    "表示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        }
+      }
+    },
+    "補足（任意）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note (optional)"
+          }
+        }
+      }
+    },
+    "見つかったら": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you find it again"
+          }
+        }
+      }
+    },
+    "計画の確認": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan review"
+          }
+        }
+      }
+    },
+    "計画をやめますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel the plan?"
+          }
+        }
+      }
+    },
+    "設定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "設定で接続先を削除すると、そのトークン・ホストの鍵・保存したボードを消します。アプリを削除すると、この端末のデータはすべて消えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting a host in Settings removes its token, host key, and saved board. Deleting the app removes all of its data from this device."
+          }
+        }
+      }
+    },
+    "設定で鍵を作り直し、公開鍵を PC に登録し直してから、6桁のコードでペアリングし直します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new key in Settings, register the public key on the PC again, then pair again with a 6-digit code."
+          }
+        }
+      }
+    },
+    "許可": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        }
+      }
+    },
+    "調べるだけ（ファイルを変えない）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only (don’t change files)"
+          }
+        }
+      }
+    },
+    "費用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cost"
+          }
+        }
+      }
+    },
+    "質問": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Question"
+          }
+        }
+      }
+    },
+    "起動時に Face ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID on launch"
+          }
+        }
+      }
+    },
+    "起動時の Face ID を切ります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off Face ID on launch"
+          }
+        }
+      }
+    },
+    "追加の指示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow-up instructions"
+          }
+        }
+      }
+    },
+    "送る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      }
+    },
+    "通知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "通知の操作": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification actions"
+          }
+        }
+      }
+    },
+    "通知はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No notifications"
+          }
+        }
+      }
+    },
+    "通知を全部消しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear all notifications?"
+          }
+        }
+      }
+    },
+    "鍵は Secure Enclave の中で作り、外には出しません。公開鍵を PC の「RC設定」→「操作側の公開鍵を登録する」で登録してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key is created inside the Secure Enclave and never leaves it. Register the public key on the PC under “Remote settings” → “Register a controller’s public key”."
+          }
+        }
+      }
+    },
+    "鍵を作る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create key"
+          }
+        }
+      }
+    },
+    "音声で入れるときは、キーボードのマイクを使ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To dictate, use the microphone on the keyboard."
+          }
+        }
+      }
+    },
+    "題名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
+    "題名（省くと指示から付けます）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title (taken from the instructions if empty)"
+          }
+        }
+      }
+    },
+    "（題名なし）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(Untitled)"
+          }
+        }
+      }
+    },
+    "ロックを解除してから操作してください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock the app before doing this"
+          }
+        }
+      }
+    },
+    "ペアリングを中断しました。PC で新しいコードを出して、もう一度入れてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing was interrupted. Show a new code on the PC and enter it again"
+          }
+        }
+      }
+    },
+    "この iPhone にパスコードが設定されていないため、本人かを確かめられません。設定アプリでパスコードを設定してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone has no passcode, so the app can't confirm it's you. Set a passcode in the Settings app."
+          }
+        }
+      }
+    },
+    "この iPhone では本人の確認（Face ID・パスコード）を使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID and passcode aren't available on this iPhone, so the app can't confirm it's you."
+          }
+        }
+      }
+    },
+    "PC で今のリポジトリが「%@」に替わりました。このまま作ると「%@」ではなく「%@」に作られるので、送るのを止めています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current repository on the PC changed to \"%@\". Creating now would put the task in \"%@\" instead of \"%@\", so sending is on hold."
+          }
+        }
+      }
+    },
+    "「%@」に作る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create in \"%@\""
+          }
+        }
+      }
+    },
+    "「%@」に作るときは、キャンセルしてボードでリポジトリを切り替えてから作ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To create it in \"%@\", cancel, switch the repository on the board, then create it again."
+          }
+        }
+      }
+    },
+    "QR コード（Cloudflare 経由）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code (via Cloudflare)"
+          }
+        }
+      }
+    },
+    "QR コードでつなぐ（かんたん）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect with a QR code (easy)"
+          }
+        }
+      }
+    },
+    "PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了は PC で行います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just scan the QR code shown in “Use from your phone” on your PC. It goes through Cloudflare Tunnel, so it also works when you're out. Merging, creating pull requests and completing tasks are done on the PC."
+          }
+        }
+      }
+    },
+    "QR コードを読み取る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR code"
+          }
+        }
+      }
+    },
+    "SSH でつなぐ（全部の操作）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect over SSH (all actions)"
+          }
+        }
+      }
+    },
+    "SSH でつなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect over SSH"
+          }
+        }
+      }
+    },
+    "ペアリングが必要です。ここを押して、PC の「スマホから使う」の QR コードを読み取ってください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing is needed. Tap here and scan the QR code in “Use from your phone” on your PC"
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban で「スマホから使う」を開き、出ている QR コードを映してください。コードは 1 回だけ、10 分まで使えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open “Use from your phone” in Worktree Kanban on your PC and point the camera at its QR code. The code works once, for up to 10 minutes."
+          }
+        }
+      }
+    },
+    "Worktree Kanban の「スマホから使う」の QR コードではありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn't the QR code from “Use from your phone” in Worktree Kanban"
+          }
+        }
+      }
+    },
+    "読み取れないとき（URL とコードを入れる）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't scan? Enter the URL and code"
+          }
+        }
+      }
+    },
+    "コード（8文字）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code (8 characters)"
+          }
+        }
+      }
+    },
+    "URL とコードは、PC の「スマホから使う」の QR コードの横に出ています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The URL and code are shown next to the QR code in “Use from your phone” on your PC."
+          }
+        }
+      }
+    },
+    "QR コードでつなぐと、Cloudflare Tunnel を通るので、外出先でも Tailscale なしで使えます。ただし、マージ・PR の作成・完了は使えません（PC で行うか、SSH でつなぎます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting with a QR code goes through Cloudflare Tunnel, so it works when you're out without Tailscale. Merging, creating pull requests and completing tasks aren't available (do them on the PC, or connect over SSH)."
+          }
+        }
+      }
+    },
+    "QR コードでつなぐ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect with QR code"
+          }
+        }
+      }
+    },
+    "QR コードを読み取るカメラ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera for scanning the QR code"
+          }
+        }
+      }
+    },
+    "カメラの使用が許可されていません。設定アプリで許可するか、下の「読み取れないとき」から URL とコードを入れてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access isn't allowed. Allow it in the Settings app, or enter the URL and code under “Can't scan?” below."
+          }
+        }
+      }
+    },
+    "設定を開く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "この端末ではカメラで読み取れません。下の「読み取れないとき」から URL とコードを入れてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device can't scan with the camera. Enter the URL and code under “Can't scan?” below."
+          }
+        }
+      }
+    },
+    "QR コードを読み取って追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add by scanning a QR code"
+          }
+        }
+      }
+    },
+    "SSH の接続先を追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an SSH connection"
+          }
+        }
+      }
+    },
+    "QR コードでペアリングし直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair again with a QR code"
+          }
+        }
+      }
+    },
+    "QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由。マージ・PR・完了は使えません）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code: scan the QR code in “Use from your phone” on your PC (via Cloudflare; merging, pull requests and completing aren't available). SSH: press Remote settings → “Start host” on the PC first. When you're out, use the Tailscale IP or name."
+          }
+        }
+      }
+    },
+    "PC の「スマホから使う」で新しいコードを出して、QR コードを読み取ります。PC のアプリを起動し直して URL が変わったときも、読み取れば新しい URL に替わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a new code in “Use from your phone” on your PC and scan its QR code. If the URL changed because the PC app restarted, scanning switches to the new URL."
+          }
+        }
+      }
+    },
+    "URL が変わっていなければ、QR コードの横に出ているコードを入れてもつながります（10分で切れます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the URL hasn't changed, you can also enter the code shown next to the QR code (expires in 10 minutes)."
+          }
+        }
+      }
+    },
+    "マージ・PR の作成・完了は、QR コード（Cloudflare 経由）でつないでいる間は使えません。PC で行うか、SSH でつないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merging, creating pull requests and completing aren't available while connected with a QR code (via Cloudflare). Do them on the PC, or connect over SSH."
+          }
+        }
+      }
+    },
+    "ギャラリーを見られません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery not available"
+          }
+        }
+      }
+    },
+    "PC の Worktree Kanban が古いため、QR コード（Cloudflare 経由）ではギャラリーを読めません。PC のアプリを新しくするか、SSH でつないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree Kanban on the PC is too old to send the gallery over a QR code connection (via Cloudflare). Update the PC app, or connect over SSH."
+          }
+        }
+      }
+    },
+    "このタスクにはまだ成果物がありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This task has no outputs yet"
+          }
+        }
+      }
+    },
+    "画像・GIF・動画・エージェントが撮った画面が、ここに並びます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images, GIFs, videos and screens captured by the agent appear here."
+          }
+        }
+      }
+    },
+    "この種類の成果物はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No outputs of this kind"
+          }
+        }
+      }
+    },
+    "成果物が多いため、新しいものから一部だけを出しています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are many outputs, so only the newest are shown."
+          }
+        }
+      }
+    },
+    "ギャラリーを読めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't load the gallery"
+          }
+        }
+      }
+    },
+    "つながると読み込みます。成果物は保存しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It loads once connected. Outputs are not saved."
+          }
+        }
+      }
+    },
+    "すべて": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images"
+          }
+        }
+      }
+    },
+    "動画": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        }
+      }
+    },
+    "画面": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screens"
+          }
+        }
+      }
+    },
+    "閉じる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "大きすぎるので読み込みません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too large to load"
+          }
+        }
+      }
+    },
+    "%@ あります。PC のギャラリーで見てください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is %@. View it in the gallery on the PC."
+          }
+        }
+      }
+    },
+    "この成果物を読めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read this output"
+          }
+        }
+      }
+    },
+    "つながっているか確かめて、もう一度開いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the connection and open it again."
+          }
+        }
+      }
+    },
+    "ギャラリー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gallery"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

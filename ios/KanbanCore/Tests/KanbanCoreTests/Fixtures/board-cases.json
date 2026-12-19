@@ -1,0 +1,2098 @@
+[
+ {
+  "name": "default-ja",
+  "language": "ja",
+  "config": null,
+  "cards": [
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000001000,
+    "id": "c1",
+    "title": "task 1",
+    "status": "todo"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000002000,
+    "id": "c2",
+    "title": "task 2",
+    "status": "queued"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000003000,
+    "id": "c3",
+    "title": "task 3",
+    "status": "running"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000004000,
+    "id": "c4",
+    "title": "task 4",
+    "status": "running",
+    "permissions": [
+     {
+      "id": "p1",
+      "toolName": "Bash",
+      "summary": "npm test",
+      "detail": "{}",
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000005000,
+    "id": "c5",
+    "title": "task 5",
+    "status": "running",
+    "questions": [
+     {
+      "id": "q1",
+      "questions": [
+       {
+        "question": "Which?",
+        "options": [
+         {
+          "label": "A"
+         }
+        ]
+       }
+      ],
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000006000,
+    "id": "c6",
+    "title": "task 6",
+    "status": "running",
+    "bgWaiting": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000007000,
+    "id": "c7",
+    "title": "task 7",
+    "status": "review"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000008000,
+    "id": "c8",
+    "title": "task 8",
+    "status": "review",
+    "awaitingReply": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000009000,
+    "id": "c9",
+    "title": "task 9",
+    "status": "review",
+    "conflict": {
+     "files": [
+      "a.js"
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000010000,
+    "id": "c10",
+    "title": "task 10",
+    "status": "review",
+    "specState": "pending",
+    "specQuestions": [
+     {
+      "question": "Q?"
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000011000,
+    "id": "c11",
+    "title": "task 11",
+    "status": "review",
+    "planGate": {
+     "state": "pending",
+     "text": "plan"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000012000,
+    "id": "c12",
+    "title": "task 12",
+    "status": "review",
+    "subtaskProposal": {
+     "items": [
+      {
+       "title": "x"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000013000,
+    "id": "c13",
+    "title": "task 13",
+    "status": "review",
+    "prUrl": "https://x/pr/1",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "FAILURE"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "codex",
+    "createdAt": 1765000014000,
+    "id": "c14",
+    "title": "task 14",
+    "status": "review",
+    "prUrl": "https://x/pr/2",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "PENDING"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000015000,
+    "id": "c15",
+    "title": "Update docs for API",
+    "status": "review",
+    "prReview": {
+     "items": [
+      {
+       "body": "nit"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000016000,
+    "id": "c16",
+    "title": "task 16",
+    "status": "failed"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000017000,
+    "id": "c17",
+    "title": "task 17",
+    "status": "review",
+    "interrupted": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000018000,
+    "id": "c18",
+    "title": "task 18",
+    "status": "done",
+    "mergedInto": [
+     "main"
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000019000,
+    "id": "c19",
+    "title": "task 19",
+    "status": "done",
+    "manualDone": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000020000,
+    "id": "c20",
+    "title": "task 20",
+    "status": "done",
+    "prUrl": "https://x/pr/3",
+    "prState": "MERGED"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000021000,
+    "id": "c21",
+    "title": "task 21",
+    "status": "review",
+    "kind": "chat",
+    "unread": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000022000,
+    "id": "c22",
+    "title": "task 22",
+    "status": "todo",
+    "later": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000023000,
+    "id": "c23",
+    "title": "task 23",
+    "status": "todo",
+    "proposal": {
+     "state": "pending"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000024000,
+    "id": "parent",
+    "title": "task 24",
+    "status": "review",
+    "subtasks": {
+     "phase": "run",
+     "merge": "review",
+     "items": [
+      {
+       "cardId": "kid",
+       "state": "running"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000025000,
+    "id": "kid",
+    "title": "task 25",
+    "status": "review",
+    "worktreePath": "/w/kid",
+    "subtaskOf": {
+     "parent": "parent"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000026000,
+    "id": "manual-ok",
+    "title": "task 26",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "review|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000027000,
+    "id": "manual-stale",
+    "title": "task 27",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "running|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000028000,
+    "id": "c28",
+    "title": "task 28",
+    "status": "something-new"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000029000,
+    "id": "c29",
+    "title": "task 29",
+    "status": "running",
+    "relay": {
+     "waiting": true
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000030000,
+    "id": "c30",
+    "title": "task 30",
+    "status": "review",
+    "relay": {
+     "waiting": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "default-en",
+  "language": "en",
+  "config": null,
+  "cards": [
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000001000,
+    "id": "c1",
+    "title": "task 1",
+    "status": "todo"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000002000,
+    "id": "c2",
+    "title": "task 2",
+    "status": "queued"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000003000,
+    "id": "c3",
+    "title": "task 3",
+    "status": "running"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000004000,
+    "id": "c4",
+    "title": "task 4",
+    "status": "running",
+    "permissions": [
+     {
+      "id": "p1",
+      "toolName": "Bash",
+      "summary": "npm test",
+      "detail": "{}",
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000005000,
+    "id": "c5",
+    "title": "task 5",
+    "status": "running",
+    "questions": [
+     {
+      "id": "q1",
+      "questions": [
+       {
+        "question": "Which?",
+        "options": [
+         {
+          "label": "A"
+         }
+        ]
+       }
+      ],
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000006000,
+    "id": "c6",
+    "title": "task 6",
+    "status": "running",
+    "bgWaiting": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000007000,
+    "id": "c7",
+    "title": "task 7",
+    "status": "review"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000008000,
+    "id": "c8",
+    "title": "task 8",
+    "status": "review",
+    "awaitingReply": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000009000,
+    "id": "c9",
+    "title": "task 9",
+    "status": "review",
+    "conflict": {
+     "files": [
+      "a.js"
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000010000,
+    "id": "c10",
+    "title": "task 10",
+    "status": "review",
+    "specState": "pending",
+    "specQuestions": [
+     {
+      "question": "Q?"
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000011000,
+    "id": "c11",
+    "title": "task 11",
+    "status": "review",
+    "planGate": {
+     "state": "pending",
+     "text": "plan"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000012000,
+    "id": "c12",
+    "title": "task 12",
+    "status": "review",
+    "subtaskProposal": {
+     "items": [
+      {
+       "title": "x"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000013000,
+    "id": "c13",
+    "title": "task 13",
+    "status": "review",
+    "prUrl": "https://x/pr/1",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "FAILURE"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "codex",
+    "createdAt": 1765000014000,
+    "id": "c14",
+    "title": "task 14",
+    "status": "review",
+    "prUrl": "https://x/pr/2",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "PENDING"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000015000,
+    "id": "c15",
+    "title": "Update docs for API",
+    "status": "review",
+    "prReview": {
+     "items": [
+      {
+       "body": "nit"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000016000,
+    "id": "c16",
+    "title": "task 16",
+    "status": "failed"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000017000,
+    "id": "c17",
+    "title": "task 17",
+    "status": "review",
+    "interrupted": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000018000,
+    "id": "c18",
+    "title": "task 18",
+    "status": "done",
+    "mergedInto": [
+     "main"
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000019000,
+    "id": "c19",
+    "title": "task 19",
+    "status": "done",
+    "manualDone": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000020000,
+    "id": "c20",
+    "title": "task 20",
+    "status": "done",
+    "prUrl": "https://x/pr/3",
+    "prState": "MERGED"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000021000,
+    "id": "c21",
+    "title": "task 21",
+    "status": "review",
+    "kind": "chat",
+    "unread": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000022000,
+    "id": "c22",
+    "title": "task 22",
+    "status": "todo",
+    "later": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000023000,
+    "id": "c23",
+    "title": "task 23",
+    "status": "todo",
+    "proposal": {
+     "state": "pending"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000024000,
+    "id": "parent",
+    "title": "task 24",
+    "status": "review",
+    "subtasks": {
+     "phase": "run",
+     "merge": "review",
+     "items": [
+      {
+       "cardId": "kid",
+       "state": "running"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000025000,
+    "id": "kid",
+    "title": "task 25",
+    "status": "review",
+    "worktreePath": "/w/kid",
+    "subtaskOf": {
+     "parent": "parent"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000026000,
+    "id": "manual-ok",
+    "title": "task 26",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "review|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000027000,
+    "id": "manual-stale",
+    "title": "task 27",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "running|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000028000,
+    "id": "c28",
+    "title": "task 28",
+    "status": "something-new"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000029000,
+    "id": "c29",
+    "title": "task 29",
+    "status": "running",
+    "relay": {
+     "waiting": true
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000030000,
+    "id": "c30",
+    "title": "task 30",
+    "status": "review",
+    "relay": {
+     "waiting": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "custom-ja",
+  "language": "ja",
+  "config": {
+   "version": 1,
+   "columns": [
+    {
+     "id": "todo",
+     "name": "Todo",
+     "description": "not started",
+     "stage": "todo",
+     "when": {},
+     "next": [
+      "running"
+     ]
+    },
+    {
+     "id": "running",
+     "name": "Doing",
+     "description": "agent working",
+     "stage": "running",
+     "when": {},
+     "next": [
+      "review"
+     ]
+    },
+    {
+     "id": "attn",
+     "name": "Needs you",
+     "description": "waiting",
+     "stage": "review",
+     "when": {
+      "needsYou": true
+     },
+     "next": [
+      "review"
+     ]
+    },
+    {
+     "id": "ci",
+     "name": "CI",
+     "description": "ci pending or failed",
+     "stage": "review",
+     "when": {
+      "ci": [
+       "pending",
+       "failure"
+      ]
+     },
+     "next": [
+      "review"
+     ]
+    },
+    {
+     "id": "review",
+     "name": "Review",
+     "description": "review",
+     "stage": "review",
+     "when": {},
+     "next": [
+      "done",
+      "review2"
+     ],
+     "lanes": [
+      {
+       "id": "codex",
+       "name": "Codex",
+       "description": "by codex",
+       "when": {
+        "agents": [
+         "codex"
+        ]
+       }
+      },
+      {
+       "id": "docs",
+       "name": "Docs",
+       "description": "docs",
+       "when": {
+        "titleIncludes": [
+         "docs",
+         "README"
+        ]
+       }
+      },
+      {
+       "id": "rest",
+       "name": "Rest",
+       "description": "others",
+       "when": {}
+      }
+     ]
+    },
+    {
+     "id": "review2",
+     "name": "Second look",
+     "description": "second review",
+     "stage": "review",
+     "when": {
+      "reviewComments": true
+     },
+     "next": [
+      "done"
+     ]
+    },
+    {
+     "id": "merged",
+     "name": "Merged",
+     "description": "merged",
+     "stage": "done",
+     "when": {
+      "merged": true
+     },
+     "next": []
+    },
+    {
+     "id": "done",
+     "name": "Done",
+     "description": "done",
+     "stage": "done",
+     "when": {},
+     "next": [
+      "review"
+     ]
+    }
+   ]
+  },
+  "cards": [
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000001000,
+    "id": "c1",
+    "title": "task 1",
+    "status": "todo"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000002000,
+    "id": "c2",
+    "title": "task 2",
+    "status": "queued"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000003000,
+    "id": "c3",
+    "title": "task 3",
+    "status": "running"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000004000,
+    "id": "c4",
+    "title": "task 4",
+    "status": "running",
+    "permissions": [
+     {
+      "id": "p1",
+      "toolName": "Bash",
+      "summary": "npm test",
+      "detail": "{}",
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000005000,
+    "id": "c5",
+    "title": "task 5",
+    "status": "running",
+    "questions": [
+     {
+      "id": "q1",
+      "questions": [
+       {
+        "question": "Which?",
+        "options": [
+         {
+          "label": "A"
+         }
+        ]
+       }
+      ],
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000006000,
+    "id": "c6",
+    "title": "task 6",
+    "status": "running",
+    "bgWaiting": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000007000,
+    "id": "c7",
+    "title": "task 7",
+    "status": "review"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000008000,
+    "id": "c8",
+    "title": "task 8",
+    "status": "review",
+    "awaitingReply": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000009000,
+    "id": "c9",
+    "title": "task 9",
+    "status": "review",
+    "conflict": {
+     "files": [
+      "a.js"
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000010000,
+    "id": "c10",
+    "title": "task 10",
+    "status": "review",
+    "specState": "pending",
+    "specQuestions": [
+     {
+      "question": "Q?"
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000011000,
+    "id": "c11",
+    "title": "task 11",
+    "status": "review",
+    "planGate": {
+     "state": "pending",
+     "text": "plan"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000012000,
+    "id": "c12",
+    "title": "task 12",
+    "status": "review",
+    "subtaskProposal": {
+     "items": [
+      {
+       "title": "x"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000013000,
+    "id": "c13",
+    "title": "task 13",
+    "status": "review",
+    "prUrl": "https://x/pr/1",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "FAILURE"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "codex",
+    "createdAt": 1765000014000,
+    "id": "c14",
+    "title": "task 14",
+    "status": "review",
+    "prUrl": "https://x/pr/2",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "PENDING"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000015000,
+    "id": "c15",
+    "title": "Update docs for API",
+    "status": "review",
+    "prReview": {
+     "items": [
+      {
+       "body": "nit"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000016000,
+    "id": "c16",
+    "title": "task 16",
+    "status": "failed"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000017000,
+    "id": "c17",
+    "title": "task 17",
+    "status": "review",
+    "interrupted": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000018000,
+    "id": "c18",
+    "title": "task 18",
+    "status": "done",
+    "mergedInto": [
+     "main"
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000019000,
+    "id": "c19",
+    "title": "task 19",
+    "status": "done",
+    "manualDone": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000020000,
+    "id": "c20",
+    "title": "task 20",
+    "status": "done",
+    "prUrl": "https://x/pr/3",
+    "prState": "MERGED"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000021000,
+    "id": "c21",
+    "title": "task 21",
+    "status": "review",
+    "kind": "chat",
+    "unread": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000022000,
+    "id": "c22",
+    "title": "task 22",
+    "status": "todo",
+    "later": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000023000,
+    "id": "c23",
+    "title": "task 23",
+    "status": "todo",
+    "proposal": {
+     "state": "pending"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000024000,
+    "id": "parent",
+    "title": "task 24",
+    "status": "review",
+    "subtasks": {
+     "phase": "run",
+     "merge": "review",
+     "items": [
+      {
+       "cardId": "kid",
+       "state": "running"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000025000,
+    "id": "kid",
+    "title": "task 25",
+    "status": "review",
+    "worktreePath": "/w/kid",
+    "subtaskOf": {
+     "parent": "parent"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000026000,
+    "id": "manual-ok",
+    "title": "task 26",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "review|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000027000,
+    "id": "manual-stale",
+    "title": "task 27",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "running|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000028000,
+    "id": "c28",
+    "title": "task 28",
+    "status": "something-new"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000029000,
+    "id": "c29",
+    "title": "task 29",
+    "status": "running",
+    "relay": {
+     "waiting": true
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000030000,
+    "id": "c30",
+    "title": "task 30",
+    "status": "review",
+    "relay": {
+     "waiting": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "custom-en",
+  "language": "en",
+  "config": {
+   "version": 1,
+   "columns": [
+    {
+     "id": "todo",
+     "name": "Todo",
+     "description": "not started",
+     "stage": "todo",
+     "when": {},
+     "next": [
+      "running"
+     ]
+    },
+    {
+     "id": "running",
+     "name": "Doing",
+     "description": "agent working",
+     "stage": "running",
+     "when": {},
+     "next": [
+      "review"
+     ]
+    },
+    {
+     "id": "attn",
+     "name": "Needs you",
+     "description": "waiting",
+     "stage": "review",
+     "when": {
+      "needsYou": true
+     },
+     "next": [
+      "review"
+     ]
+    },
+    {
+     "id": "ci",
+     "name": "CI",
+     "description": "ci pending or failed",
+     "stage": "review",
+     "when": {
+      "ci": [
+       "pending",
+       "failure"
+      ]
+     },
+     "next": [
+      "review"
+     ]
+    },
+    {
+     "id": "review",
+     "name": "Review",
+     "description": "review",
+     "stage": "review",
+     "when": {},
+     "next": [
+      "done",
+      "review2"
+     ],
+     "lanes": [
+      {
+       "id": "codex",
+       "name": "Codex",
+       "description": "by codex",
+       "when": {
+        "agents": [
+         "codex"
+        ]
+       }
+      },
+      {
+       "id": "docs",
+       "name": "Docs",
+       "description": "docs",
+       "when": {
+        "titleIncludes": [
+         "docs",
+         "README"
+        ]
+       }
+      },
+      {
+       "id": "rest",
+       "name": "Rest",
+       "description": "others",
+       "when": {}
+      }
+     ]
+    },
+    {
+     "id": "review2",
+     "name": "Second look",
+     "description": "second review",
+     "stage": "review",
+     "when": {
+      "reviewComments": true
+     },
+     "next": [
+      "done"
+     ]
+    },
+    {
+     "id": "merged",
+     "name": "Merged",
+     "description": "merged",
+     "stage": "done",
+     "when": {
+      "merged": true
+     },
+     "next": []
+    },
+    {
+     "id": "done",
+     "name": "Done",
+     "description": "done",
+     "stage": "done",
+     "when": {},
+     "next": [
+      "review"
+     ]
+    }
+   ]
+  },
+  "cards": [
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000001000,
+    "id": "c1",
+    "title": "task 1",
+    "status": "todo"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000002000,
+    "id": "c2",
+    "title": "task 2",
+    "status": "queued"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000003000,
+    "id": "c3",
+    "title": "task 3",
+    "status": "running"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000004000,
+    "id": "c4",
+    "title": "task 4",
+    "status": "running",
+    "permissions": [
+     {
+      "id": "p1",
+      "toolName": "Bash",
+      "summary": "npm test",
+      "detail": "{}",
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000005000,
+    "id": "c5",
+    "title": "task 5",
+    "status": "running",
+    "questions": [
+     {
+      "id": "q1",
+      "questions": [
+       {
+        "question": "Which?",
+        "options": [
+         {
+          "label": "A"
+         }
+        ]
+       }
+      ],
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000006000,
+    "id": "c6",
+    "title": "task 6",
+    "status": "running",
+    "bgWaiting": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000007000,
+    "id": "c7",
+    "title": "task 7",
+    "status": "review"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000008000,
+    "id": "c8",
+    "title": "task 8",
+    "status": "review",
+    "awaitingReply": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000009000,
+    "id": "c9",
+    "title": "task 9",
+    "status": "review",
+    "conflict": {
+     "files": [
+      "a.js"
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000010000,
+    "id": "c10",
+    "title": "task 10",
+    "status": "review",
+    "specState": "pending",
+    "specQuestions": [
+     {
+      "question": "Q?"
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000011000,
+    "id": "c11",
+    "title": "task 11",
+    "status": "review",
+    "planGate": {
+     "state": "pending",
+     "text": "plan"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000012000,
+    "id": "c12",
+    "title": "task 12",
+    "status": "review",
+    "subtaskProposal": {
+     "items": [
+      {
+       "title": "x"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000013000,
+    "id": "c13",
+    "title": "task 13",
+    "status": "review",
+    "prUrl": "https://x/pr/1",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "FAILURE"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "codex",
+    "createdAt": 1765000014000,
+    "id": "c14",
+    "title": "task 14",
+    "status": "review",
+    "prUrl": "https://x/pr/2",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "PENDING"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000015000,
+    "id": "c15",
+    "title": "Update docs for API",
+    "status": "review",
+    "prReview": {
+     "items": [
+      {
+       "body": "nit"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000016000,
+    "id": "c16",
+    "title": "task 16",
+    "status": "failed"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000017000,
+    "id": "c17",
+    "title": "task 17",
+    "status": "review",
+    "interrupted": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000018000,
+    "id": "c18",
+    "title": "task 18",
+    "status": "done",
+    "mergedInto": [
+     "main"
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000019000,
+    "id": "c19",
+    "title": "task 19",
+    "status": "done",
+    "manualDone": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000020000,
+    "id": "c20",
+    "title": "task 20",
+    "status": "done",
+    "prUrl": "https://x/pr/3",
+    "prState": "MERGED"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000021000,
+    "id": "c21",
+    "title": "task 21",
+    "status": "review",
+    "kind": "chat",
+    "unread": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000022000,
+    "id": "c22",
+    "title": "task 22",
+    "status": "todo",
+    "later": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000023000,
+    "id": "c23",
+    "title": "task 23",
+    "status": "todo",
+    "proposal": {
+     "state": "pending"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000024000,
+    "id": "parent",
+    "title": "task 24",
+    "status": "review",
+    "subtasks": {
+     "phase": "run",
+     "merge": "review",
+     "items": [
+      {
+       "cardId": "kid",
+       "state": "running"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000025000,
+    "id": "kid",
+    "title": "task 25",
+    "status": "review",
+    "worktreePath": "/w/kid",
+    "subtaskOf": {
+     "parent": "parent"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000026000,
+    "id": "manual-ok",
+    "title": "task 26",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "review|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000027000,
+    "id": "manual-stale",
+    "title": "task 27",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "running|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000028000,
+    "id": "c28",
+    "title": "task 28",
+    "status": "something-new"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000029000,
+    "id": "c29",
+    "title": "task 29",
+    "status": "running",
+    "relay": {
+     "waiting": true
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000030000,
+    "id": "c30",
+    "title": "task 30",
+    "status": "review",
+    "relay": {
+     "waiting": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "messy-ja",
+  "language": "ja",
+  "config": {
+   "columns": [
+    {
+     "id": "bad id!",
+     "name": "  Todo  ",
+     "description": "x",
+     "stage": "todo",
+     "when": {
+      "failed": "yes",
+      "pr": [
+       "open",
+       "nope"
+      ]
+     },
+     "next": [
+      "bad id!",
+      "missing"
+     ]
+    },
+    {
+     "id": "todo",
+     "name": "Dup",
+     "description": "x",
+     "stage": "nope",
+     "when": {}
+    },
+    {
+     "id": "run",
+     "name": "Run",
+     "description": "x",
+     "stage": "running",
+     "when": {
+      "agents": "CODEX"
+     }
+    },
+    null,
+    {
+     "id": "rev",
+     "name": "Rev",
+     "description": "x",
+     "stage": "review",
+     "lanes": [
+      {
+       "id": "a",
+       "name": "A",
+       "when": {
+        "failed": true
+       }
+      },
+      {
+       "id": "a",
+       "name": "B"
+      }
+     ]
+    },
+    {
+     "id": "done",
+     "name": "Done",
+     "description": "x",
+     "stage": "done"
+    }
+   ]
+  },
+  "cards": [
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000001000,
+    "id": "c1",
+    "title": "task 1",
+    "status": "todo"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000002000,
+    "id": "c2",
+    "title": "task 2",
+    "status": "queued"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000003000,
+    "id": "c3",
+    "title": "task 3",
+    "status": "running"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000004000,
+    "id": "c4",
+    "title": "task 4",
+    "status": "running",
+    "permissions": [
+     {
+      "id": "p1",
+      "toolName": "Bash",
+      "summary": "npm test",
+      "detail": "{}",
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000005000,
+    "id": "c5",
+    "title": "task 5",
+    "status": "running",
+    "questions": [
+     {
+      "id": "q1",
+      "questions": [
+       {
+        "question": "Which?",
+        "options": [
+         {
+          "label": "A"
+         }
+        ]
+       }
+      ],
+      "at": 1765000000000
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000006000,
+    "id": "c6",
+    "title": "task 6",
+    "status": "running",
+    "bgWaiting": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000007000,
+    "id": "c7",
+    "title": "task 7",
+    "status": "review"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000008000,
+    "id": "c8",
+    "title": "task 8",
+    "status": "review",
+    "awaitingReply": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000009000,
+    "id": "c9",
+    "title": "task 9",
+    "status": "review",
+    "conflict": {
+     "files": [
+      "a.js"
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000010000,
+    "id": "c10",
+    "title": "task 10",
+    "status": "review",
+    "specState": "pending",
+    "specQuestions": [
+     {
+      "question": "Q?"
+     }
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000011000,
+    "id": "c11",
+    "title": "task 11",
+    "status": "review",
+    "planGate": {
+     "state": "pending",
+     "text": "plan"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000012000,
+    "id": "c12",
+    "title": "task 12",
+    "status": "review",
+    "subtaskProposal": {
+     "items": [
+      {
+       "title": "x"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000013000,
+    "id": "c13",
+    "title": "task 13",
+    "status": "review",
+    "prUrl": "https://x/pr/1",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "FAILURE"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "codex",
+    "createdAt": 1765000014000,
+    "id": "c14",
+    "title": "task 14",
+    "status": "review",
+    "prUrl": "https://x/pr/2",
+    "prState": "OPEN",
+    "prChecks": {
+     "state": "PENDING"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000015000,
+    "id": "c15",
+    "title": "Update docs for API",
+    "status": "review",
+    "prReview": {
+     "items": [
+      {
+       "body": "nit"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000016000,
+    "id": "c16",
+    "title": "task 16",
+    "status": "failed"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000017000,
+    "id": "c17",
+    "title": "task 17",
+    "status": "review",
+    "interrupted": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000018000,
+    "id": "c18",
+    "title": "task 18",
+    "status": "done",
+    "mergedInto": [
+     "main"
+    ]
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000019000,
+    "id": "c19",
+    "title": "task 19",
+    "status": "done",
+    "manualDone": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000020000,
+    "id": "c20",
+    "title": "task 20",
+    "status": "done",
+    "prUrl": "https://x/pr/3",
+    "prState": "MERGED"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000021000,
+    "id": "c21",
+    "title": "task 21",
+    "status": "review",
+    "kind": "chat",
+    "unread": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000022000,
+    "id": "c22",
+    "title": "task 22",
+    "status": "todo",
+    "later": true
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000023000,
+    "id": "c23",
+    "title": "task 23",
+    "status": "todo",
+    "proposal": {
+     "state": "pending"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000024000,
+    "id": "parent",
+    "title": "task 24",
+    "status": "review",
+    "subtasks": {
+     "phase": "run",
+     "merge": "review",
+     "items": [
+      {
+       "cardId": "kid",
+       "state": "running"
+      }
+     ]
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000025000,
+    "id": "kid",
+    "title": "task 25",
+    "status": "review",
+    "worktreePath": "/w/kid",
+    "subtaskOf": {
+     "parent": "parent"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000026000,
+    "id": "manual-ok",
+    "title": "task 26",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "review|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000027000,
+    "id": "manual-stale",
+    "title": "task 27",
+    "status": "review",
+    "boardPlace": {
+     "col": "review2",
+     "lane": "main",
+     "sig": "running|false|false|false|false|false|false|none|none|false"
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000028000,
+    "id": "c28",
+    "title": "task 28",
+    "status": "something-new"
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000029000,
+    "id": "c29",
+    "title": "task 29",
+    "status": "running",
+    "relay": {
+     "waiting": true
+    }
+   },
+   {
+    "repoPath": "/r/shop",
+    "agent": "claude",
+    "createdAt": 1765000030000,
+    "id": "c30",
+    "title": "task 30",
+    "status": "review",
+    "relay": {
+     "waiting": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "empty",
+  "language": "ja",
+  "config": {
+   "columns": []
+  },
+  "cards": []
+ }
+]
