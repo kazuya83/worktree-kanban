@@ -91,4 +91,4 @@ ios/scripts/release.sh --upload   # 同じアーカイブから App Store Connec
 
 - 版（`MARKETING_VERSION`）は App Store Connect の版と文字まで同じにします。上げ直すときは `CURRENT_PROJECT_VERSION` を 1 つ上げます（同じ番号は上がりません）。
 - 作業のファイルは外付け（`/Volumes/PHIXERO/tmp/wk-ios-release`、`WK_RELEASE_DIR` で替えられる）に置きます。Xcode → Settings → Accounts にサインインしていないと、書き出しが「No Accounts」で止まります。
-- 画面の作業（アプリの登録・輸出コンプライアンス・内部テスト）は `store/testflight.md` にあります。
+- 画面の作業（アプリの登録・内部テスト）と輸出の申告の判断は `store/testflight.md` にあります。

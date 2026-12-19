@@ -74,7 +74,7 @@ expect() {  # $1 = 名前, $2 = 実際, $3 = 期待
 expect "バンドル ID" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" "$bundle"
 expect "版" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" "$version"
 expect "ビルド番号" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" "$build"
-expect "暗号の申告" "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$plist")" "true"
+expect "暗号の申告（project.yml の判断どおり NO）" "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$plist")" "false"
 expect "アイコン" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist" 2>/dev/null)" "AppIcon"
 expect "同梱の JS（board-columns.js）" "$([[ -f "$app/BoardRules/board-columns.js" ]] && print yes || print no)" "yes"
 sig=$(codesign -dvv "$app" 2>&1)

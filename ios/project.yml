@@ -12,7 +12,7 @@ settings:
     SWIFT_VERSION: "5.0"
     # App Store Connect の版と文字まで同じにする（違うと版のページでビルドを選べない）
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
 packages:
   KanbanCore:
     path: KanbanCore
@@ -47,7 +47,10 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Worktree Kanban
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "家の LAN にあるホストの PC につなぐために使います。"
         INFOPLIST_KEY_NSFaceIDUsageDescription: "マージ・PR の作成・「常に許可」の前と起動時に、本人かを確かめるために使います。"
-        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: YES
+        # 輸出の申告: 「iOS 以外の暗号を使わない」で申告する（2026-12-20、持ち主の判断）。
+        # SSH の暗号（SwiftNIO SSH）は含むが、YES にすると App Store Connect の暗号化の書類のキーの値
+        # （ITSEncryptionExportComplianceCode）が無いとアップロードを断られるため。変えるときは ios/store/testflight.md も直す
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         # 下の「BoardRules をコピー」は、リポジトリの renderer/・mobile/assets/ を読む
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     postCompileScripts:

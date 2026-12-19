@@ -7,7 +7,7 @@ TestFlight の「内部テスト」で、自分の iPhone に入れて試すま�
 | 開発（済み） | 本番のアーカイブ・ストア用の書き出し・中身の確認（`ios/scripts/release.sh`） | ― |
 | **あなた** | (A) App Store Connect にアプリを登録する | 3 分 |
 | 開発 | (B) 登録を API で確かめてから上げる（`ios/scripts/release.sh --upload`） | 5〜30 分 |
-| **あなた** | (C) 輸出コンプライアンスの質問に答える | 2 分 |
+| ― | (C) 輸出の申告（Info.plist で済ませたので、画面の作業はなし） | ― |
 | **あなた** | (D) 内部テストのグループを作り、自分とビルドを入れる | 5 分 |
 | **あなた** | (E) iPhone の TestFlight アプリで入れて、試す | ― |
 
@@ -32,20 +32,16 @@ https://appstoreconnect.apple.com/apps →「＋」→「新規 App」で、次�
 
 `GET /v1/apps?filter[bundleId]=dev.agentkanban.ios` で登録を確かめてから、`ios/scripts/release.sh --upload` で同じアーカイブを上げます。処理が終わる（VALID）まで API で見ます。
 
-## (C) 輸出コンプライアンスの質問に答える
+## (C) 輸出の申告
 
-このアプリは SSH の暗号（SwiftNIO SSH。iOS に入っている暗号ではないもの）を含むので、Info.plist で「暗号を使う」と申告しています。そのため、ビルドの処理が終わると TestFlight のビルドに「輸出コンプライアンス情報がありません」と出ます。答えるまで、テスターに配れません。
+Info.plist で「iOS 以外の暗号を使わない」（`ITSAppUsesNonExemptEncryption = NO`）と申告しています（2026-12-20、持ち主の判断）。そのため TestFlight で輸出コンプライアンスの質問は出ず、画面の作業はありません。
 
-TestFlight →「iOS ビルド」→ 1.0 (1) の「輸出コンプライアンス情報を管理」で、画面の質問に答えます。
-
-- 暗号のアルゴリズムの種類：「標準の暗号化アルゴリズム（Apple のオペレーティングシステムの暗号化に加えて、またはその代わりに使用）」（独自の暗号ではなく、SSH の標準の暗号のため）
-- フランスで配信するか：今は TestFlight で試すだけなので、ストアに出すときに決めます（フランスで配信するなら書類が要ります）
-
-画面の質問の文が上と違うときは、スクリーンショットを送ってください。いっしょに確かめます。
+- このアプリは SSH の暗号（SwiftNIO SSH）を含みます。はじめは `YES` で上げようとしましたが、App Store Connect の暗号化の書類のキーの値（`ITSEncryptionExportComplianceCode`）が無いためにアップロードを断られたので、`NO` にしました（1.0 (1) は上がっていません）。
+- 申告を `YES` に戻すときは、App Store Connect の「App 情報」→「App の暗号化に関する書類」で書類を作り、出てきたキーの値を Info.plist の `ITSEncryptionExportComplianceCode` に入れてから上げます。
 
 ## (D) 内部テストのグループ
 
-TestFlight →「内部テスト」の「＋」→ グループ名 `自分` → 作成 → テスターに自分を追加 → 「ビルド」に 1.0 (1) を追加。
+TestFlight →「内部テスト」の「＋」→ グループ名 `自分` → 作成 → テスターに自分を追加 → 「ビルド」に 1.0 (2) を追加。
 
 ## (E) iPhone で試す
 
