@@ -1970,6 +1970,46 @@
           }
         }
       }
+    },
+    "ロックを解除してから操作してください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock the app before doing this"
+          }
+        }
+      }
+    },
+    "ペアリングを中断しました。PC で新しいコードを出して、もう一度入れてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing was interrupted. Show a new code on the PC and enter it again"
+          }
+        }
+      }
+    },
+    "この iPhone にパスコードが設定されていないため、本人かを確かめられません。設定アプリでパスコードを設定してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone has no passcode, so the app can't confirm it's you. Set a passcode in the Settings app."
+          }
+        }
+      }
+    },
+    "この iPhone では本人の確認（Face ID・パスコード）を使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID and passcode aren't available on this iPhone, so the app can't confirm it's you."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -5,6 +5,13 @@ import KanbanCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @State private var cover = SecureCoverWindow()
+
+    private var coverMode: SecureCoverWindow.Mode? {
+        if model.locked { return .lock }
+        if scenePhase != .active { return .privacy }
+        return nil
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -18,13 +25,9 @@ struct RootView: View {
         // 初めての接続の流れと、コードの入れ直し（BAD_TOKEN のとき）は、どの画面からでも出す
         .sheet(isPresented: $model.showAddProfile) { AddProfileView() }
         .sheet(isPresented: $model.showPairing) { PairingView() }
-        // アプリ切り替え画面・ロック中は、ボードを隠す
-        .overlay {
-            if model.locked {
-                LockView()
-            } else if scenePhase != .active {
-                PrivacyCover()
-            }
+        // アプリ切り替え画面・ロック中は、シート・確認画面も含めて全部を隠す（いちばん上の別のウィンドウで覆う）
+        .onChange(of: coverMode, initial: true) { _, mode in
+            cover.update(mode, model: model)
         }
         .alert("操作できませんでした", isPresented: Binding(get: { model.alertMessage != nil }, set: { if !$0 { model.alertMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -104,6 +107,18 @@ struct LockView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
+                if let why = model.authUnavailableReason {
+                    // パスコードを設定していない端末では開けない（確かめずに通すことはしない）
+                    Label {
+                        Text(verbatim: why)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 32)
+                }
                 Button {
                     Task { await model.unlock() }
                 } label: {

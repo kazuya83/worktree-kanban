@@ -317,13 +317,16 @@ final class BoardStoreTests: XCTestCase {
         let host = ScriptedHost()
         let (store, _) = makeStore(host: host)
         let stream = await store.updates()
+        var it = stream.makeAsyncIterator()
+        // 最初に今の状態が届く（新しいものだけを残す流れなので、start の前に読む）
+        let first = await it.next()
+        XCTAssertEqual(first?.connection, .idle)
         await store.start()
-        var seen: [ConnectionState] = []
-        for await s in stream {
+        var seen: [ConnectionState] = [first?.connection ?? .idle]
+        while let s = await it.next() {
             seen.append(s.connection)
             if s.connection == .connected { break }
         }
-        XCTAssertEqual(seen.first, .idle)
         XCTAssertEqual(seen.last, .connected)
         await store.suspend()
     }
@@ -331,4 +334,74 @@ final class BoardStoreTests: XCTestCase {
 
 func XCTAssertEqualAsync<T: Equatable>(_ a: T, _ b: T, file: StaticString = #filePath, line: UInt = #line) async {
     XCTAssertEqual(a, b, file: file, line: line)
+}
+
+extension BoardStoreTests {
+    // MARK: - ペアリングの途中で止める
+
+    /// ペアリングの接続を待たせ、待っている間に stop を呼び、そのあと接続を進める
+    private func pairInterrupted(by stop: @escaping (BoardStore) async -> Void) async throws -> (BoardStore, MemoryTokenStore, ScriptedHost, Error?) {
+        let host = ScriptedHost()
+        await host.setOutcomes([.hold])
+        let (store, tokens) = makeStore(host: host, token: nil)
+        let pairing = Task { try await store.pair(code: "123456") }
+        let holding = await eventually { await host.isHolding }
+        XCTAssertTrue(holding)
+        await stop(store)
+        await host.release()
+        var thrown: Error?
+        do { try await pairing.value } catch { thrown = error }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        return (store, tokens, host, thrown)
+    }
+
+    func testSuspendDuringPairingDiscardsTheResult() async throws {
+        let (store, tokens, host, thrown) = try await pairInterrupted { await $0.suspend() }
+        XCTAssertTrue(thrown is CancellationError, "途中で止めたペアリングは CancellationError で終わる")
+        let token = await tokens.loadToken()
+        XCTAssertNil(token, "止めたあとに届いたトークンは保存しない")
+        let connection = await store.current.connection
+        XCTAssertEqual(connection, .suspended)
+        let made = await host.transportsMade
+        XCTAssertEqual(made, 1, "止めたあとに、つなぎ直さない")
+        let channels = await host.channels()
+        XCTAssertEqual(channels, [], "止めたあとに board:get を送らない")
+    }
+
+    func testForgetDuringPairingDiscardsTheResult() async throws {
+        let (store, tokens, host, thrown) = try await pairInterrupted { await $0.forget() }
+        XCTAssertTrue(thrown is CancellationError)
+        let token = await tokens.loadToken()
+        XCTAssertNil(token, "忘れた接続先のトークンを残さない")
+        let connection = await store.current.connection
+        XCTAssertEqual(connection, .needsPairing(message: ""))
+        let made = await host.transportsMade
+        XCTAssertEqual(made, 1)
+        let channels = await host.channels()
+        XCTAssertEqual(channels, [])
+    }
+
+    func testNewPairingReplacesTheOldOne() async throws {
+        let host = ScriptedHost()
+        await host.setOutcomes([.hold, .ok])
+        let (store, tokens) = makeStore(host: host, token: nil)
+        let first = Task { try await store.pair(code: "111111") }
+        let holding = await eventually { await host.isHolding }
+        XCTAssertTrue(holding)
+        try await store.pair(code: "222222")
+        let ok = await eventually { await store.current.connection == .connected }
+        XCTAssertTrue(ok)
+        await host.release()
+        var thrown: Error?
+        do { try await first.value } catch { thrown = error }
+        XCTAssertTrue(thrown is CancellationError, "古いペアリングの結果は捨てる")
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let connection = await store.current.connection
+        XCTAssertEqual(connection, .connected, "古いペアリングが、新しい接続を壊さない")
+        let token = await tokens.loadToken()
+        XCTAssertEqual(token, "tok-new")
+        let gets = await host.channels().filter { $0 == "board:get" }.count
+        XCTAssertEqual(gets, 1, "つなぎ直しは新しいペアリングの1回だけ")
+        await store.suspend()
+    }
 }

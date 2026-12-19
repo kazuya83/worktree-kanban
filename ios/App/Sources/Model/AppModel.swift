@@ -21,8 +21,10 @@ final class AppModel {
     private(set) var rules: BoardRules?
     private(set) var prefs: AppPreferences
     private(set) var profile: ConnectionProfile?
-    /// 起動時・前面に戻ったときの Face ID がまだ済んでいない
+    /// 起動時・前面に戻ったときの Face ID がまだ済んでいない（この間は、操作を送らない）
     var locked: Bool
+    /// 本人の確認を使えない理由（パスコードを設定していないなど）。ロック画面に出す
+    private(set) var authUnavailableReason: String?
     var selectedTab: Tab = .inbox
     var boardPath: [String] = []
     var inboxPath: [String] = []
@@ -156,6 +158,7 @@ final class AppModel {
     }
 
     func deleteProfile(_ p: ConnectionProfile) async {
+        if refuseWhileLocked() { return }
         if profile?.id == p.id, let s = store { await s.forget() }
         await backend.forget(p)
         BoardCache.forProfile(p.id).clear()
@@ -171,6 +174,7 @@ final class AppModel {
     /// 6桁のコードでペアリングする。初めてのホストなら、途中で指紋を確かめる問いを出す。
     /// 失敗したら理由の文を返す（シートの中に出す。成功なら nil）
     func pair(code: String) async -> String? {
+        if locked { return String(localized: "ロックを解除してから操作してください") }
         guard let s = store else { return String(localized: "接続先がありません") }
         pairing = true
         hostKeys.beginInteractive()
@@ -182,6 +186,9 @@ final class AppModel {
             try await s.pair(code: code)
             showPairing = false
             return nil
+        } catch is CancellationError {
+            // 途中で背面に回った・接続先を替えたので、結果は捨てた（BoardStore.pair）
+            return String(localized: "ペアリングを中断しました。PC で新しいコードを出して、もう一度入れてください")
         } catch {
             return error.localizedDescription
         }
@@ -213,8 +220,18 @@ final class AppModel {
 
     func unlock() async {
         if await authenticator.authenticate(reason: String(localized: "Worktree Kanban を開きます")) {
+            authUnavailableReason = nil
             locked = false
+        } else {
+            authUnavailableReason = authenticator.unavailableReason()
         }
+    }
+
+    /// ロック中に操作を送ろうとしたとき（ロック画面の下に残ったシートなどから）
+    private func refuseWhileLocked() -> Bool {
+        guard locked else { return false }
+        alertMessage = String(localized: "ロックを解除してから操作してください")
+        return true
     }
 
     private func startPathMonitor() {
@@ -313,6 +330,7 @@ final class AppModel {
     /// 操作を送る。失敗したら文を出して false
     @discardableResult
     func run(_ key: String, _ op: @escaping (BoardStore) async throws -> Void) async -> Bool {
+        if refuseWhileLocked() { return false }
         guard let s = store else { return false }
         guard canOperate else {
             alertMessage = TransportError.notConnected.localizedDescription
@@ -333,6 +351,7 @@ final class AppModel {
 
     /// 値を返す操作（差分・下書きなど）
     func fetch<T: Sendable>(_ op: @escaping (BoardStore) async throws -> T) async -> T? {
+        if refuseWhileLocked() { return nil }
         guard let s = store, canOperate else { return nil }
         do {
             return try await op(s)
@@ -344,15 +363,16 @@ final class AppModel {
 
     /// 失敗しても何も出さない（古いホスト・デモで使えない操作を試すとき）
     func fetchQuietly<T: Sendable>(_ op: @escaping (BoardStore) async throws -> T) async -> T? {
-        guard let s = store, canOperate else { return nil }
+        guard !locked, let s = store, canOperate else { return nil }
         return try? await op(s)
     }
 
     /// 確認画面のあとに呼ぶ。本人かを確かめてから送る（マージ・PR の作成・「常に許可」）
     @discardableResult
     func runAuthenticated(_ key: String, reason: String, _ op: @escaping (BoardStore) async throws -> Void) async -> Bool {
+        if refuseWhileLocked() { return false }
         guard await authenticator.authenticate(reason: reason) else {
-            alertMessage = String(localized: "本人の確認ができなかったので、送りませんでした")
+            alertMessage = authenticator.unavailableReason() ?? String(localized: "本人の確認ができなかったので、送りませんでした")
             return false
         }
         return await run(key, op)

@@ -113,6 +113,10 @@ public actor BoardStore {
     private var subscribers: [UUID: AsyncStream<BoardSnapshot>.Continuation] = [:]
     /// 回線が変わったなどで、待たずにすぐ試す
     private var wakeRequested = false
+    /// 進行中のペアリングの通信。stopLoop() で閉じて、途中で止める
+    private var pairingTransport: (any BoardTransport)?
+    /// ペアリングの世代。stopLoop()・新しいペアリングで進め、古いペアリングの結果（トークン・つなぎ直し）を捨てる
+    private var pairingEpoch = 0
 
     public init(
         transport makeTransport: @escaping TransportFactory,
@@ -176,24 +180,41 @@ public actor BoardStore {
         loopTask = Task { await self.runLoop(initial: nil) }
     }
 
-    /// 6桁のコードでペアリングする。トークンを保存し、そのままつながった状態にする
+    /// 6桁のコードでペアリングする。トークンを保存し、そのままつながった状態にする。
+    /// 途中で背面に回る・接続先を忘れる（stopLoop()）・新しいペアリングを始めると、この呼び出しは
+    /// CancellationError で終わり、届いた結果（トークン・つなぎ直し）は捨てる
     public func pair(code: String) async throws {
         await stopLoop()
+        pairingEpoch += 1
+        let epoch = pairingEpoch
         setConnection(.connecting(attempt: 0))
         let t = makeTransport()
+        pairingTransport = t
+        defer { if pairingEpoch == epoch { pairingTransport = nil } }
         do {
             let session = try await t.connect(.pairingCode(code))
+            if isStalePairing(epoch) { throw CancellationError() }
             guard let token = session.token, !token.isEmpty else {
-                await t.close()
                 throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
             }
             try await tokens.saveToken(token)
+            if isStalePairing(epoch) {
+                // 保存している間に止められた（接続先を忘れたなど）。保存したトークンも残さない
+                await tokens.deleteToken()
+                throw CancellationError()
+            }
         } catch {
             await t.close()
+            if isStalePairing(epoch) { throw CancellationError() }
             setConnection(.needsPairing(message: error.localizedDescription))
             throw error
         }
         loopTask = Task { await self.runLoop(initial: t) }
+    }
+
+    /// このペアリングが、あとから止められた・新しいペアリングに替わったか
+    private func isStalePairing(_ epoch: Int) -> Bool {
+        pairingEpoch != epoch || Task.isCancelled
     }
 
     /// アプリが背面に回った（iOS は背面の通信を止めるので、閉じておく）
@@ -246,6 +267,12 @@ public actor BoardStore {
     }
 
     private func stopLoop() async {
+        // 進行中のペアリングも止める（結果は pair(code:) の中で捨てる）
+        pairingEpoch += 1
+        if let p = pairingTransport {
+            pairingTransport = nil
+            await p.close()
+        }
         let task = loopTask
         loopTask = nil
         task?.cancel()

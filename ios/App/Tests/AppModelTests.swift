@@ -4,7 +4,10 @@ import KanbanCore
 
 /// 本人の確認を断る（Face ID に失敗したとき）
 private struct DenyAuthenticator: Authenticating {
+    /// 確かめようがない理由（パスコードを設定していない端末のつもり）。nil なら Face ID に失敗しただけ
+    var why: String? = nil
     func authenticate(reason: String) async -> Bool { false }
+    func unavailableReason() -> String? { why }
 }
 
 /// 画面の状態（AppModel）を、デモ（DemoTransport）で確かめる
@@ -142,5 +145,60 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(saved.currentProfileId, saved.profiles.first?.id)
         await model.deleteProfile(saved.profiles[0])
         XCTAssertEqual(AppPreferences.load(from: prefsURL).profiles, [])
+    }
+
+    // MARK: - ロック中・本人の確認ができないとき
+
+    func testOperationsAreRefusedWhileLocked() async throws {
+        let (model, _) = makeModel(lock: true)
+        XCTAssertTrue(model.locked)
+        try await waitUntil("つながる") { model.canOperate }
+        // ロック画面の下に残ったシートから押されても送らない
+        let ok = await model.run("t") { try await $0.answerPermission(cardId: "demo-login", reqId: "perm-1", decision: .allow) }
+        XCTAssertFalse(ok)
+        XCTAssertNotNil(model.alertMessage)
+        model.alertMessage = nil
+        let merged = await model.runAuthenticated("m", reason: "test") { try await $0.merge(cardId: "demo-dark", target: "main", push: false) }
+        XCTAssertFalse(merged)
+        let fetched = await model.fetch { try await $0.diff(cardId: "demo-dark") }
+        XCTAssertNil(fetched)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertTrue(model.inboxEntries.contains { $0.id == "p:perm-1" }, "ロック中は承認を送らない")
+        XCTAssertNotEqual(model.card("demo-dark")?.mergedInto, ["main"], "ロック中はマージしない")
+
+        // ロックを解除すれば送れる
+        await model.unlock()
+        XCTAssertFalse(model.locked)
+        let after = await model.run("t") { try await $0.answerPermission(cardId: "demo-login", reqId: "perm-1", decision: .allow) }
+        XCTAssertTrue(after)
+    }
+
+    func testNoPasscodeKeepsTheAppLockedAndShowsWhy() async throws {
+        let (model, _) = makeModel(auth: DenyAuthenticator(why: "no passcode"), lock: true)
+        await model.unlock()
+        XCTAssertTrue(model.locked, "本人かを確かめられない端末では、ロックを解除しない")
+        XCTAssertEqual(model.authUnavailableReason, "no passcode")
+    }
+
+    func testNoPasscodeRefusesMergeAndAlwaysAllow() async throws {
+        let (model, _) = makeModel(auth: DenyAuthenticator(why: "no passcode"))
+        try await waitUntil("つながる") { model.canOperate }
+        let ok = await model.runAuthenticated("t", reason: "test") { try await $0.answerPermission(cardId: "demo-login", reqId: "perm-1", decision: .always) }
+        XCTAssertFalse(ok, "パスコードが無くても、確かめずに通さない")
+        XCTAssertEqual(model.alertMessage, "no passcode", "理由を出す")
+        let merged = await model.runAuthenticated("m", reason: "test") { try await $0.merge(cardId: "demo-dark", target: "main", push: false) }
+        XCTAssertFalse(merged)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertTrue(model.inboxEntries.contains { $0.id == "p:perm-1" })
+        XCTAssertNotEqual(model.card("demo-dark")?.mergedInto, ["main"])
+    }
+
+    func testDeviceAuthenticatorRefusesWhenItCannotAuthenticate() async throws {
+        let auth = DeviceAuthenticator()
+        guard auth.unavailableReason() != nil else {
+            throw XCTSkip("この端末では本人の確認を使えるので、確かめられない（パスコードの無いシミュレーターで確かめる）")
+        }
+        let ok = await auth.authenticate(reason: "test")
+        XCTAssertFalse(ok, "パスコードの無い端末で、確認なしに通さない")
     }
 }

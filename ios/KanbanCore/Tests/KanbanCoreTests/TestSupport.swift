@@ -59,7 +59,9 @@ func eventually(timeout: Double = 3, _ check: @escaping () async -> Bool) async 
 
 /// 作り物のホスト。接続ごとの結果を決めておき、届いた要求を記録する
 actor ScriptedHost {
-    enum ConnectOutcome { case ok, fail, badToken, needsPerson }
+    enum ConnectOutcome { case ok, fail, badToken, needsPerson
+        /// release() が呼ばれるまで待ってから ok で返す（ペアリングの途中で止めるテスト用）
+        case hold }
     var connectOutcomes: [ConnectOutcome] = []
     var connects: [Credential] = []
     var invokes: [(channel: String, arg: JSONValue?)] = []
@@ -70,7 +72,22 @@ actor ScriptedHost {
     var current: ScriptedTransport?
     var transportsMade = 0
 
+    private var held: [CheckedContinuation<Void, Never>] = []
+    /// .hold で待っている接続がある
+    var isHolding: Bool { !held.isEmpty }
+
     func setOutcomes(_ o: [ConnectOutcome]) { connectOutcomes = o }
+
+    func hold() async {
+        await withCheckedContinuation { held.append($0) }
+    }
+
+    /// .hold で待っている接続を進める
+    func release() {
+        let h = held
+        held = []
+        h.forEach { $0.resume() }
+    }
     func setDropOn(_ c: String?) { dropOn = c }
     func setLogs(_ id: String, _ l: [JSONValue]) { logs[id] = l }
 
@@ -123,6 +140,10 @@ final class ScriptedTransport: BoardTransport, @unchecked Sendable {
     func connect(_ credential: Credential) async throws -> Session {
         await host.made(self)
         switch await host.nextOutcome(credential) {
+        case .hold:
+            await host.hold()
+            if case .pairingCode = credential { return Session(token: "tok-new", port: 17831) }
+            return Session()
         case .ok:
             if case .pairingCode = credential { return Session(token: "tok-new", port: 17831) }
             return Session()
