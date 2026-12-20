@@ -36,6 +36,7 @@ final class WireClientNodeTests: XCTestCase {
         let token = try XCTUnwrap(session.token)
         XCTAssertEqual(token.count, 48)
         XCTAssertEqual(session.port, host.port)
+        XCTAssertEqual(session.pcId, "harness-pc", "PC の目印を受け取る（同じ PC の接続先をまとめるのに使う）")
         // ペアリングした接続は、そのまま操作できる
         let board = try await w.invoke("board:get", nil)
         XCTAssertEqual(board["cards"]?[0]?["title"]?.stringValue, "ログイン画面を作る")
@@ -47,6 +48,7 @@ final class WireClientNodeTests: XCTestCase {
         let (w2, _) = try await open()
         let s2 = try await w2.authenticate(.token(token))
         XCTAssertNil(s2.token)
+        XCTAssertEqual(s2.pcId, "harness-pc", "トークンで入ったときも PC の目印を受け取る")
         let b2 = try await w2.invoke("board:get", nil)
         XCTAssertEqual(b2["cards"]?.arrayValue?.count, 2)
         await w2.close()

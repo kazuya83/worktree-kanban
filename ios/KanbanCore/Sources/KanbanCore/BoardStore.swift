@@ -93,6 +93,8 @@ public struct BoardSnapshot: Sendable, Hashable {
     public var lastError: String?
     /// 今の経路で使える操作（nil なら全部）。Cloudflare 経由ではマージ・PR・完了が無い
     public var availableChannels: Set<String>?
+    /// つないでいるホストの PC の目印（前の版の PC なら nil）。アプリが同じ PC の接続先をまとめるのに使う
+    public var pcId: String?
 
     /// 操作ボタンを押せるか（切れている間は押せない）
     public var canOperate: Bool { connection.isConnected }
@@ -226,6 +228,7 @@ public actor BoardStore {
         do {
             let session = try await t.connect(.pairingCode(code))
             snapshot.availableChannels = session.channels
+            snapshot.pcId = session.pcId
             if isStalePairing(epoch) { throw CancellationError() }
             guard let token = session.token, !token.isEmpty else {
                 throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
@@ -350,6 +353,7 @@ public actor BoardStore {
                 do {
                     let session = try await t.connect(.token(token))
                     snapshot.availableChannels = session.channels
+                    snapshot.pcId = session.pcId
                 } catch TransportError.badToken(let message) {
                     await t.close()
                     await tokens.deleteToken()

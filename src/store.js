@@ -336,6 +336,7 @@ const DEFAULT_SETTINGS = {
   remoteHostEnabled: false, // このマシンをホスト（作業側）として 127.0.0.1 で待ち受ける
   remotePort: 17831, // ホストの待ち受けポート（クライアントは SSH -L でここにトンネルする）
   remotePairTokens: [], // ペアリング済みクライアントのトークン（ホスト側）
+  pcId: '', // この PC の目印（最初に使うときに作る。スマホのアプリが、同じ PC の接続先を増やさずに置き換えるのに使う）
   remoteClientHost: '127.0.0.1', // 接続先（トンネル後は通常 127.0.0.1）
   remoteClientPort: 17831,
   remoteClientToken: '', // ペアリング後に保存するトークン（クライアント側）

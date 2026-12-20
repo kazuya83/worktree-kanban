@@ -15,8 +15,11 @@ struct ConnectionProfile: Codable, Hashable, Identifiable, Sendable {
     /// Cloudflare 経由（PC の「スマホから使う」の QR コード）でつなぐときの URL（https://xxx.trycloudflare.com）。
     /// nil なら SSH。前の版で保存した一覧には無い項目なので、無ければ SSH として読む
     var tunnelURL: String?
+    /// つないだ PC の目印（PC が送ってくる pcId）。同じ PC の接続先を増やさずにまとめるのに使う。
+    /// 前の版で保存した一覧や、前の版の PC では nil（次につないだときに覚える）
+    var pcId: String?
 
-    init(id: String = UUID().uuidString, name: String = "", host: String, port: Int = 22, user: String, isDemo: Bool = false, tunnelURL: String? = nil) {
+    init(id: String = UUID().uuidString, name: String = "", host: String, port: Int = 22, user: String, isDemo: Bool = false, tunnelURL: String? = nil, pcId: String? = nil) {
         self.id = id
         self.name = name
         self.host = host
@@ -24,14 +27,26 @@ struct ConnectionProfile: Codable, Hashable, Identifiable, Sendable {
         self.user = user
         self.isDemo = isDemo
         self.tunnelURL = tunnelURL
+        self.pcId = pcId
     }
 
     /// QR コード（Cloudflare 経由）でつなぐ接続先
     var isTunnel: Bool { !isDemo && tunnelURL != nil }
 
     /// QR コードのリンクから作る（host にはトンネルのホスト名を入れて、一覧に出す）
-    static func tunnel(_ baseURL: URL, id: String = UUID().uuidString) -> ConnectionProfile {
-        ConnectionProfile(id: id, name: "", host: baseURL.host ?? baseURL.absoluteString, port: baseURL.port ?? 443, user: "", tunnelURL: baseURL.absoluteString)
+    static func tunnel(_ baseURL: URL, id: String = UUID().uuidString, pcId: String? = nil) -> ConnectionProfile {
+        ConnectionProfile(id: id, name: "", host: baseURL.host ?? baseURL.absoluteString, port: baseURL.port ?? 443, user: "", tunnelURL: baseURL.absoluteString, pcId: pcId)
+    }
+
+    /// SSH の接続先で、user@host:port が同じか（host の大文字・小文字は区別しない）
+    func sameSSHAddress(as other: ConnectionProfile) -> Bool {
+        !isDemo && !isTunnel && !other.isDemo && !other.isTunnel
+            && host.caseInsensitiveCompare(other.host) == .orderedSame && user == other.user && port == other.port
+    }
+
+    /// 同じつなぎ方（QR＝Cloudflare 経由 か SSH か）か。同じ PC でも、つなぎ方が違えば別の接続先として残す
+    func sameKind(as other: ConnectionProfile) -> Bool {
+        !isDemo && !other.isDemo && isTunnel == other.isTunnel
     }
 
     static let demo = ConnectionProfile(id: "demo", name: "", host: "demo", port: 0, user: "demo", isDemo: true)

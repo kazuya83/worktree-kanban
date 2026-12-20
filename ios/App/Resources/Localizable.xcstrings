@@ -2450,6 +2450,46 @@
           }
         }
       }
+    },
+    "前の接続先を置き換えますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace an existing connection?"
+          }
+        }
+      }
+    },
+    "「%@」を置き換える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace “%@”"
+          }
+        }
+      }
+    },
+    "新しく足す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add as new"
+          }
+        }
+      }
+    },
+    "この QR コードからは、どの PC か分かりません（PC のアプリが前の版です）。同じ PC なら、前の接続先を置き換えると一覧が増えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This QR code does not say which PC it is from (the PC app is an older version). If it is the same PC, replace the existing connection so the list does not grow."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

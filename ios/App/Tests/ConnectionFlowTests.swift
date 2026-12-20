@@ -37,6 +37,43 @@ private struct FailingBackend: ConnectionBackend, @unchecked Sendable {
     func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async {}
 }
 
+/// デモのホストにつなぎ、PC の目印（pcId）を返す通信（QR のコードでもペアリングできる）
+private final class PcTransport: BoardTransport, @unchecked Sendable {
+    let inner: DemoTransport
+    let pcId: String
+    var events: AsyncStream<BoardEvent> { inner.events }
+    init(host: DemoHost, pcId: String) {
+        inner = DemoTransport(host: host)
+        self.pcId = pcId
+    }
+    func connect(_ credential: Credential) async throws -> Session {
+        var s: Session
+        switch credential {
+        case .pairingCode: s = try await inner.connect(.pairingCode("123456"))
+        case .token: s = try await inner.connect(credential)
+        }
+        s.pcId = pcId
+        return s
+    }
+    func invoke(_ channel: String, _ arg: JSONValue?) async throws -> JSONValue { try await inner.invoke(channel, arg) }
+    func close() async { await inner.close() }
+}
+
+private struct PcBackend: ConnectionBackend, @unchecked Sendable {
+    let host = DemoHost(language: "ja", replyDelay: 0)
+    let pcId: String
+    let forgotten = Counter()
+    func makeTransport(for profile: ConnectionProfile) -> BoardStore.TransportFactory {
+        let h = host
+        let id = pcId
+        return { PcTransport(host: h, pcId: id) }
+    }
+    func tokenStore(for profile: ConnectionProfile) -> any TokenStore { MemoryTokenStore(token: DemoHost.token) }
+    func publicKey() async -> String? { "ecdsa-sha2-nistp256 AAAA test" }
+    func createKey() async throws -> String { "ecdsa-sha2-nistp256 AAAA test" }
+    func forget(_ profile: ConnectionProfile, remaining: [ConnectionProfile]) async { forgotten.add() }
+}
+
 /// 初めての接続の流れ・再接続・止まったときの表示を、AppModel で確かめる
 @MainActor
 final class ConnectionFlowTests: XCTestCase {
@@ -223,6 +260,102 @@ final class ConnectionFlowTests: XCTestCase {
         XCTAssertEqual(error, "コードが違います")
         XCTAssertTrue(model.prefs.profiles.isEmpty, "つなげなかった QR の接続先は消す")
         XCTAssertGreaterThanOrEqual(counter.value, 1, "QR のコードでペアリングを試した")
+    }
+
+    // MARK: - 同じ PC の接続先を増やさない
+
+    private func savePrefs(_ profiles: [ConnectionProfile], current: String?) {
+        var prefs = AppPreferences()
+        prefs.lockOnLaunch = false
+        prefs.profiles = profiles
+        prefs.currentProfileId = current
+        prefs.save(to: prefsURL)
+    }
+
+    func testOldSavedProfilesHaveNoPcId() throws {
+        let old = #"{"profiles":[{"id":"a","name":"","host":"x.trycloudflare.com","port":443,"user":"","isDemo":false,"tunnelURL":"https://x.trycloudflare.com"}],"currentProfileId":"a","lockOnLaunch":true,"demoMode":false}"#
+        try Data(old.utf8).write(to: prefsURL)
+        let prefs = AppPreferences.load(from: prefsURL)
+        XCTAssertEqual(prefs.profiles.count, 1, "前の版で保存した一覧（pcId の項目が無い）も読める")
+        XCTAssertNil(prefs.profiles[0].pcId)
+    }
+
+    func testQRFromTheSamePcReplacesTheURLInsteadOfAddingAConnection() async throws {
+        let old = ConnectionProfile.tunnel(URL(string: "https://old-url.trycloudflare.com")!, id: "a", pcId: "pc-1")
+        var named = old
+        named.name = "家の Mac"
+        let other = ConnectionProfile(id: "s", host: "my-mac", user: "me")
+        savePrefs([named, other], current: "s")
+        let model = AppModel(backend: PcBackend(pcId: "pc-1"), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        let link = try XCTUnwrap(MobilePairLink(string: "https://new-url.trycloudflare.com/#pair=K7QH4M2X&pc=pc-1"))
+        XCTAssertTrue(model.qrReplaceCandidates(for: link).isEmpty, "目印のある QR では聞かない")
+
+        let error = await model.connectByQR(link)
+        XCTAssertNil(error)
+        XCTAssertEqual(model.prefs.profiles.count, 2, "QR を読み直しても、接続先は増やさない")
+        let replaced = try XCTUnwrap(model.prefs.profiles.first { $0.id == "a" })
+        XCTAssertEqual(replaced.tunnelURL, "https://new-url.trycloudflare.com", "URL を新しいものに替える")
+        XCTAssertEqual(replaced.name, "家の Mac", "付けた名前は残す")
+        XCTAssertEqual(replaced.pcId, "pc-1")
+        XCTAssertEqual(model.profile?.id, "a", "置き換えた接続先につなぐ")
+    }
+
+    func testFailedQRReplacementPutsTheOldURLBack() async throws {
+        let old = ConnectionProfile.tunnel(URL(string: "https://old-url.trycloudflare.com")!, id: "a", pcId: "pc-1")
+        savePrefs([old], current: "a")
+        let backend = FailingBackend(error: TransportError.pairingFailed("コードが違います"), tokens: MemoryTokenStore(), connects: Counter())
+        let model = AppModel(backend: backend, authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        let link = try XCTUnwrap(MobilePairLink(string: "https://new-url.trycloudflare.com/#pair=K7QH4M2X&pc=pc-1"))
+        let error = await model.connectByQR(link)
+        XCTAssertEqual(error, "コードが違います")
+        XCTAssertEqual(model.prefs.profiles.map(\.tunnelURL), ["https://old-url.trycloudflare.com"], "つなげなければ元の URL に戻す")
+    }
+
+    func testOldPcQRAsksWhichConnectionToReplace() throws {
+        let tunnel = ConnectionProfile.tunnel(URL(string: "https://old-url.trycloudflare.com")!, id: "a")
+        let ssh = ConnectionProfile(id: "s", host: "my-mac", user: "me")
+        savePrefs([tunnel, ssh], current: "a")
+        let model = AppModel(backend: DefaultBackend(demoHost: DemoHost(language: "ja", replyDelay: 0)), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        let legacy = try XCTUnwrap(MobilePairLink(string: "https://new-url.trycloudflare.com/#pair=K7QH4M2X"))
+        XCTAssertEqual(model.qrReplaceCandidates(for: legacy).map(\.id), ["a"], "目印の無い QR では、Cloudflare 経由の接続先を置き換えるか聞く（SSH は出さない）")
+        XCTAssertTrue(model.qrReplaceCandidates(for: legacy, replacing: "a").isEmpty, "置き換える先が決まっていれば聞かない")
+        let same = try XCTUnwrap(MobilePairLink(string: "https://old-url.trycloudflare.com/#pair=K7QH4M2X"))
+        XCTAssertTrue(model.qrReplaceCandidates(for: same).isEmpty, "同じ URL ならそれを使うので聞かない")
+    }
+
+    func testAddingAnSSHConnectionWithTheSameAddressReplacesIt() {
+        var first = ConnectionProfile(id: "s", name: "仕事の Mac", host: "My-Mac", user: "me")
+        first.pcId = "pc-1"
+        savePrefs([first], current: "s")
+        let model = AppModel(backend: DefaultBackend(demoHost: DemoHost(language: "ja", replyDelay: 0)), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        let used = model.addSSHProfile(ConnectionProfile(host: "my-mac", user: "me"))
+        XCTAssertEqual(used.id, "s")
+        XCTAssertTrue(used.existed, "前からあった接続先は、つながらないまま閉じても消さない")
+        XCTAssertEqual(model.prefs.profiles.count, 1, "同じ user@host:port なら増やさない")
+        XCTAssertEqual(model.prefs.profiles[0].name, "仕事の Mac", "名前を空にしたときは前の名前を残す")
+        XCTAssertEqual(model.prefs.profiles[0].pcId, "pc-1")
+        let other = model.addSSHProfile(ConnectionProfile(host: "my-mac", port: 2222, user: "me"))
+        XCTAssertFalse(other.existed, "ポートが違えば別の接続先")
+        XCTAssertEqual(model.prefs.profiles.count, 2)
+    }
+
+    func testConnectingRemembersThePcAndRemovesOlderConnectionsOfTheSameKind() async throws {
+        let stale = ConnectionProfile.tunnel(URL(string: "https://old-url.trycloudflare.com")!, id: "old", pcId: "pc-1")
+        var ssh = ConnectionProfile(id: "s", host: "my-mac", user: "me")
+        ssh.pcId = "pc-1"
+        let otherPc = ConnectionProfile.tunnel(URL(string: "https://work.trycloudflare.com")!, id: "w", pcId: "pc-2")
+        let current = ConnectionProfile.tunnel(URL(string: "https://new-url.trycloudflare.com")!, id: "cur")
+        savePrefs([stale, ssh, otherPc, current], current: "cur")
+        let backend = PcBackend(pcId: "pc-1")
+        let model = AppModel(backend: backend, authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        try await waitUntil("つないだ PC の目印を覚え、同じ PC の古い接続先を消す") {
+            model.prefs.profiles.first { $0.id == "cur" }?.pcId == "pc-1" && !model.prefs.profiles.contains { $0.id == "old" }
+        }
+        XCTAssertEqual(Set(model.prefs.profiles.map(\.id)), ["cur", "s", "w"], "SSH（つなぎ方が違う）とほかの PC の接続先は残す")
+        XCTAssertEqual(model.profile?.id, "cur")
+        XCTAssertTrue(model.connection.isConnected, "目印を覚えても、今の接続はつなぎ直さない")
+        XCTAssertEqual(backend.forgotten.value, 1, "消した接続先のトークン・ホストの鍵も片付ける")
+        XCTAssertEqual(AppPreferences.load(from: prefsURL).profiles.count, 3, "ファイルにも残す")
     }
 
     func testTunnelProfilesUseTheCloudflareTransport() {

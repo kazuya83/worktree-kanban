@@ -187,13 +187,14 @@ class MobileServer extends EventEmitter {
   // devices: 保存してある端末 [{id, name, tokenHash, createdAt, expiresAt, lastSeenAt}]
   // onDevices(devices): 端末が増えた・消えた・lastSeenAt を保存するときに呼ぶ（tokenHash 付き。保存用）
   // getLanguage(): スマホの画面に出す言語（session で返す）
-  constructor({ invoke, port = 0, devices = [], onDevices, appVersion = '', getLanguage, getTerminalEnabled, staticRoot, rendererRoot, now = Date.now, tokenTtlMs = TOKEN_TTL_MS, pingIntervalMs = PING_INTERVAL_MS, pollWaitMs = POLL_WAIT_MS } = {}) {
+  constructor({ invoke, port = 0, devices = [], onDevices, appVersion = '', pcId = '', getLanguage, getTerminalEnabled, staticRoot, rendererRoot, now = Date.now, tokenTtlMs = TOKEN_TTL_MS, pingIntervalMs = PING_INTERVAL_MS, pollWaitMs = POLL_WAIT_MS } = {}) {
     super();
     this.invoke = invoke;
     this.port = port;
     this.devices = (Array.isArray(devices) ? devices : []).map(normalizeDevice).filter(Boolean);
     this.onDevices = onDevices;
     this.appVersion = appVersion;
+    this.pcId = pcId; // この PC の目印（ペアリングの返事・hello に入れる。iPhone アプリが同じ PC の接続先を置き換えるのに使う）
     this.getLanguage = getLanguage;
     this.getTerminalEnabled = getTerminalEnabled; // スマホからターミナルを使ってよいか（パソコンのアプリの設定）
     this.staticRoot = staticRoot || path.join(__dirname, '..', 'mobile');
@@ -534,6 +535,7 @@ class MobileServer extends EventEmitter {
           deviceName: device.name,
           expiresAt: device.expiresAt,
           appVersion: this.appVersion,
+          ...(this.pcId ? { pcId: this.pcId } : {}),
           language: typeof this.getLanguage === 'function' ? this.getLanguage() : undefined,
           channels: [...MOBILE_CHANNELS],
           terminal: typeof this.getTerminalEnabled === 'function' ? !!this.getTerminalEnabled() : false,
@@ -595,7 +597,7 @@ class MobileServer extends EventEmitter {
     this.devices.push(device);
     this.saveDevices();
     this.emit('changed');
-    this.sendJson(res, 200, { ok: true, data: { token, deviceId: device.id, expiresAt: device.expiresAt } });
+    this.sendJson(res, 200, { ok: true, data: { token, deviceId: device.id, expiresAt: device.expiresAt, ...(this.pcId ? { pcId: this.pcId } : {}) } });
   }
 
   handleEvents(req, res, device) {
@@ -618,7 +620,7 @@ class MobileServer extends EventEmitter {
     };
     req.on('close', done);
     res.on('close', done);
-    this.writeStream(s, `event: hello\ndata: ${JSON.stringify({ deviceId: device.id, appVersion: this.appVersion })}\n\n`);
+    this.writeStream(s, `event: hello\ndata: ${JSON.stringify({ deviceId: device.id, appVersion: this.appVersion, ...(this.pcId ? { pcId: this.pcId } : {}) })}\n\n`);
   }
 
   // ---- 静的ファイル ----

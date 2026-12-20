@@ -124,7 +124,7 @@ function startChoppyRelay(targetPort) {
 }
 
 async function main() {
-  host = new RemoteHost({ invoke, port: 0 });
+  host = new RemoteHost({ invoke, port: 0, pcId: 'harness-pc' });
   host.on('error', () => {});
   const status = await host.start(0);
   const choppyPort = await startChoppyRelay(status.port);

@@ -166,6 +166,49 @@ final class AppModel {
         activateCurrentProfile()
     }
 
+    /// SSH の接続先を足す（設定の「SSH の接続先を追加」）。user@host:port が同じ接続先がもうあれば、増やさずにそれを置き換える
+    /// （名前を空にしたときは前の名前を、覚えた PC の目印はそのまま残す）。
+    /// 返すのは使った接続先の id と、前からあった接続先か（あったものは、つながらないまま閉じても消さない）
+    @discardableResult
+    func addSSHProfile(_ p: ConnectionProfile) -> (id: String, existed: Bool) {
+        var p = p
+        let existing = prefs.profiles.first(where: { $0.id == p.id })
+            ?? prefs.profiles.first(where: { $0.sameSSHAddress(as: p) })
+        if let old = existing {
+            p.id = old.id
+            if p.name.isEmpty { p.name = old.name }
+            if p.pcId == nil { p.pcId = old.pcId }
+        }
+        addProfile(p)
+        return (p.id, existing != nil)
+    }
+
+    /// QR コードを読んだとき、置き換えるか新しく足すかを人に聞く必要がある接続先（目印の無い前の版の PC の QR で、
+    /// 同じ URL の接続先も、置き換える接続先の指定も無く、Cloudflare 経由の接続先がもうあるとき）。聞かなくてよいなら空
+    func qrReplaceCandidates(for link: MobilePairLink, replacing replaceId: String? = nil) -> [ConnectionProfile] {
+        guard link.pcId == nil, replaceId == nil else { return [] }
+        let url = link.baseURL.absoluteString
+        if prefs.profiles.contains(where: { $0.isTunnel && $0.tunnelURL == url }) { return [] }
+        return prefs.profiles.filter(\.isTunnel)
+    }
+
+    /// つないだ PC の目印を今の接続先に覚え、同じ PC・同じつなぎ方の古い接続先を片付ける（QR を読み直すたびに増えないように）
+    private func rememberPcId(_ pcId: String?) async {
+        guard let pcId, !pcId.isEmpty, !prefs.demoMode, var current = profile, !current.isDemo,
+              prefs.profiles.contains(where: { $0.id == current.id }) else { return }
+        if current.pcId != pcId {
+            current.pcId = pcId
+            if let i = prefs.profiles.firstIndex(where: { $0.id == current.id }) { prefs.profiles[i] = current }
+            // 今の接続はそのまま（profile も替えて、activateCurrentProfile がつなぎ直さないようにする）
+            profile = current
+            savePrefs()
+        }
+        // ロック中は消さない（次にボードが届いたときに片付ける）
+        if locked { return }
+        let stale = prefs.profiles.filter { $0.id != current.id && $0.pcId == pcId && $0.sameKind(as: current) }
+        for old in stale { await deleteProfile(old) }
+    }
+
     func selectProfile(_ id: String) {
         prefs.currentProfileId = id
         prefs.demoMode = false
@@ -175,6 +218,7 @@ final class AppModel {
 
     func deleteProfile(_ p: ConnectionProfile) async {
         if refuseWhileLocked() { return }
+        guard prefs.profiles.contains(where: { $0.id == p.id }) else { return }
         if profile?.id == p.id, let s = store { await s.forget() }
         await backend.forget(p, remaining: prefs.profiles.filter { $0.id != p.id })
         BoardCache.forProfile(p.id).clear()
@@ -214,27 +258,47 @@ final class AppModel {
     /// コードでペアリングする。replacing に今の Cloudflare 経由の接続先を渡すと、その URL を新しいものに替える
     /// （Quick Tunnel は PC のアプリを起動し直すたびに URL が変わるため）。
     /// 失敗したら理由の文を返す。新しく足した接続先は、つなげなければ消す（中途半端に残さない）
+    /// QR に PC の目印（pc=）があれば、同じ目印の Cloudflare 経由の接続先の URL を置き換える（QR を読み直すたびに増やさない）。
+    /// 置き換えた接続先は、つなげなければ元の URL に戻す
     func connectByQR(_ link: MobilePairLink, replacing replaceId: String? = nil) async -> String? {
         if locked { return String(localized: "ロックを解除してから操作してください") }
         let url = link.baseURL.absoluteString
         var isNew = false
+        var previous: ConnectionProfile?
         let p: ConnectionProfile
-        if let id = replaceId, let old = prefs.profiles.first(where: { $0.id == id && $0.isTunnel }) {
-            var changed = ConnectionProfile.tunnel(link.baseURL, id: old.id)
+        if let same = prefs.profiles.first(where: { $0.isTunnel && $0.tunnelURL == url }) {
+            p = same
+        } else if let old = link.pcId.flatMap({ id in prefs.profiles.first(where: { $0.isTunnel && $0.pcId == id }) })
+                    ?? replaceId.flatMap({ id in prefs.profiles.first(where: { $0.id == id && $0.isTunnel }) }) {
+            var changed = ConnectionProfile.tunnel(link.baseURL, id: old.id, pcId: link.pcId ?? old.pcId)
             changed.name = old.name
             p = changed
-        } else if let same = prefs.profiles.first(where: { $0.isTunnel && $0.tunnelURL == url }) {
-            p = same
+            previous = old
         } else {
-            p = ConnectionProfile.tunnel(link.baseURL)
+            p = ConnectionProfile.tunnel(link.baseURL, pcId: link.pcId)
             isNew = true
         }
+        let before = prefs.currentProfileId
         addProfile(p)
         let error = await pair(code: link.code)
-        if error != nil, isNew, let added = prefs.profiles.first(where: { $0.id == p.id }) {
-            await deleteProfile(added)
+        if error != nil {
+            if isNew, let added = prefs.profiles.first(where: { $0.id == p.id }) {
+                await deleteProfile(added)
+            } else if let previous {
+                restoreProfile(previous, current: before)
+            }
         }
         return error
+    }
+
+    /// 置き換えに失敗した接続先を、元のものに戻す（今の接続先も元に戻す）
+    private func restoreProfile(_ old: ConnectionProfile, current: String?) {
+        guard let i = prefs.profiles.firstIndex(where: { $0.id == old.id }) else { return }
+        prefs.profiles[i] = old
+        if profile?.id == old.id { profile = nil }
+        if let current, prefs.profiles.contains(where: { $0.id == current }) { prefs.currentProfileId = current }
+        savePrefs()
+        activateCurrentProfile()
     }
 
     /// 「もう一度つなぐ」（人の手が要る失敗で止めたとき・待っている間）
@@ -312,6 +376,11 @@ final class AppModel {
             if case .needsPairing = snapshot?.connection {} else { showPairing = true }
         }
         snapshot = snap
+        if snap.connection.isConnected, let pcId = snap.pcId, profile?.isDemo == false {
+            let known = profile?.pcId == pcId
+            let hasStale = prefs.profiles.contains { $0.id != profile?.id && $0.pcId == pcId && profile.map($0.sameKind(as:)) == true }
+            if !known || hasStale { Task { await rememberPcId(pcId) } }
+        }
         if boardChanged { relayout() }
         if case .outcomeUnknown = snap.notice {
             alertMessage = StoreError.outcomeUnknown(channel: "").localizedDescription

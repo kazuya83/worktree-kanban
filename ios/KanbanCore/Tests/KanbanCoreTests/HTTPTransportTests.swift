@@ -125,6 +125,12 @@ final class HTTPTransportTests: XCTestCase {
         let named = try XCTUnwrap(MobilePairLink(string: "  https://kanban.example.com:8443/some/path?x=1#a=b&pair=AB%20CD  "))
         XCTAssertEqual(named.baseURL.absoluteString, "https://kanban.example.com:8443")
         XCTAssertEqual(named.code, "AB CD")
+        XCTAssertNil(named.pcId, "前の版の PC の QR には目印が無い")
+        // PC の目印（pc=）
+        let withPc = try XCTUnwrap(MobilePairLink(string: "https://abc.trycloudflare.com/#pair=K7QH4M2X&pc=0b6f%2D11"))
+        XCTAssertEqual(withPc.code, "K7QH4M2X")
+        XCTAssertEqual(withPc.pcId, "0b6f-11")
+        XCTAssertNil(MobilePairLink(string: "https://abc.trycloudflare.com/#pair=K7QH4M2X&pc=")?.pcId, "空の目印は無いものとして読む")
     }
 
     func testPairLinkRejectsOtherQRCodes() {
@@ -144,6 +150,7 @@ final class HTTPTransportTests: XCTestCase {
         defer { Task { await t.close() } }
         let session = try await t.connect(.pairingCode(server.pairCode))
         XCTAssertFalse((session.token ?? "").isEmpty, "ペアリングでトークンをもらう")
+        XCTAssertEqual(session.pcId, "harness-pc", "PC の目印を受け取る（同じ PC の接続先をまとめるのに使う）")
         let channels = try XCTUnwrap(session.channels)
         XCTAssertTrue(channels.contains("board:get"))
         XCTAssertTrue(channels.contains("card:permission"))

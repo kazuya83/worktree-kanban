@@ -18,6 +18,9 @@ struct ScanQRView: View {
     @State private var manualURL = ""
     @State private var manualCode = ""
     @State private var showManual = false
+    /// 目印の無い（前の版の PC の）QR を読んで、置き換えるか新しく足すかを聞いている間の QR
+    @State private var asking: MobilePairLink?
+    @State private var candidates: [ConnectionProfile] = []
 
     enum CameraState { case checking, ready, denied, unsupported }
 
@@ -89,6 +92,26 @@ struct ScanQRView: View {
         }
         .interactiveDismissDisabled(working)
         .task { await checkCamera() }
+        .confirmationDialog(
+            "前の接続先を置き換えますか？",
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            titleVisibility: .visible,
+            presenting: asking
+        ) { link in
+            ForEach(candidates) { p in
+                Button("「\(p.displayName)」を置き換える") {
+                    asking = nil
+                    start(link, replacing: p.id)
+                }
+            }
+            Button("新しく足す") {
+                asking = nil
+                start(link, replacing: nil)
+            }
+            Button("キャンセル", role: .cancel) { asking = nil }
+        } message: { _ in
+            Text("この QR コードからは、どの PC か分かりません（PC のアプリが前の版です）。同じ PC なら、前の接続先を置き換えると一覧が増えません。")
+        }
     }
 
     @ViewBuilder private var cameraArea: some View {
@@ -96,7 +119,7 @@ struct ScanQRView: View {
         case .checking:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready:
-            QRScanner(paused: working) { text in found(text) }
+            QRScanner(paused: working || asking != nil) { text in found(text) }
                 .accessibilityLabel(Text("QR コードを読み取るカメラ"))
         case .denied:
             VStack(spacing: 12) {
@@ -155,11 +178,22 @@ struct ScanQRView: View {
     }
 
     private func connect(_ link: MobilePairLink?) {
-        guard let link, !working else { return }
+        guard let link, !working, asking == nil else { return }
+        // 前の版の PC の QR（どの PC か分からない）で、Cloudflare 経由の接続先がもうあれば、置き換えるか聞く
+        let list = model.qrReplaceCandidates(for: link, replacing: replacing)
+        if !list.isEmpty {
+            candidates = list
+            asking = link
+            return
+        }
+        start(link, replacing: replacing)
+    }
+
+    private func start(_ link: MobilePairLink, replacing replaceId: String?) {
         working = true
         failure = nil
         Task {
-            let error = await model.connectByQR(link, replacing: replacing)
+            let error = await model.connectByQR(link, replacing: replaceId)
             working = false
             if let error {
                 failure = error
