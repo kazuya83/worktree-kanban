@@ -3957,14 +3957,16 @@ function learnChoiceHtml(c, prefix) {
 // 片付けたあとにマージ・PR が失敗してやり直すと、ボードの更新が届く前でも同じ提案をもう一度送らない
 const learnSettled = new Set();
 // 選んだとおりに学んだことを片付ける（「今は決めない」・選んでいない・承認待ちがないときは何もしない）。失敗したら false。
-// ダイアログを開いたときのカードは古いことがあるので、今のカードの承認待ちから、もう片付けたものを除いて送る
+// c はダイアログを開いたときのカード（画面に出した提案）。開いたあとに増えた提案は見ていないので送らず、
+// 出した提案のうち、今のカードでもまだ承認待ちで、ここで片付けていないものだけを送る
 async function settleLearnChoice(c, prefix) {
   const el = document.querySelector(`input[name="${prefix}LearnAct"]:checked`);
   const act = el ? el.value : 'later';
   if (act !== 'add' && act !== 'skip') return true;
-  const ids = pendingLearnings(card(c.id) || c)
+  const now = new Set(pendingLearnings(card(c.id) || c).map((x) => x.id));
+  const ids = pendingLearnings(c)
     .map((x) => x.id)
-    .filter((lid) => !learnSettled.has(`${c.id}:${lid}`));
+    .filter((lid) => now.has(lid) && !learnSettled.has(`${c.id}:${lid}`));
   if (!ids.length) return true;
   const r = await run(() => api.settleLearnings(c.id, { ids, approve: act === 'add' }));
   if (!r) return false;

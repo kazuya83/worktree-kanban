@@ -98,3 +98,14 @@ test('片付けに失敗したら false を返し、やり直すともう一度�
   assert.strictEqual(h.calls.length, 2);
   assert.deepStrictEqual(h.calls[1], ['c1', { ids: ['a', 'b'], approve: true }]);
 });
+
+test('画面を開いたあとに増えた提案は、見ていないので片付けない', async () => {
+  const shown = pendingCard(); // 画面に出した提案は a・b
+  const h = harness({ choice: 'add', cardNow: { id: 'c1', learnings: [...pendingCard().learnings, { id: 'c', text: 'あとから届いたメモ', state: 'pending' }] } });
+  assert.strictEqual(await h.settleLearnChoice(shown, 'm'), true);
+  assert.deepStrictEqual(h.calls, [['c1', { ids: ['a', 'b'], approve: true }]]);
+  // 出した提案がもう片付いていて、増えた提案だけが承認待ちなら、何も送らない
+  const only = harness({ choice: 'skip', cardNow: { id: 'c1', learnings: [{ id: 'a', state: 'added' }, { id: 'b', state: 'added' }, { id: 'c', text: 'x', state: 'pending' }] } });
+  assert.strictEqual(await only.settleLearnChoice(shown, 'p'), true);
+  assert.deepStrictEqual(only.calls, []);
+});
