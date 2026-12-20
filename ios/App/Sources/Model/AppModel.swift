@@ -552,6 +552,37 @@ struct ChatItem: Identifiable, Hashable {
         }
         if text.isEmpty && result.isEmpty && toolName.isEmpty { return nil }
     }
+
+    init(id: Int, kind: Kind, text: String, agent: String = "", toolName: String = "", result: String = "", time: Date? = nil) {
+        self.id = id
+        self.kind = kind
+        self.text = text
+        self.agent = agent
+        self.toolName = toolName
+        self.result = result
+        self.time = time
+    }
+
+    /// エージェントの発言のうち、頭にアイコンと名前を出すものの id。
+    /// あなたの発言のあと・話すエージェントが替わったときだけ出し、同じエージェントが続くとき
+    /// （間にツール・シェル・お知らせの行が挟まっても）は出さない。agent が空の発言は defaultAgent とみなす
+    static func assistantHeads(_ items: [ChatItem], defaultAgent: String) -> Set<Int> {
+        var heads = Set<Int>()
+        var last: String?
+        for item in items {
+            switch item.kind {
+            case .user:
+                last = nil
+            case .assistant:
+                let who = item.agent.isEmpty ? defaultAgent : item.agent
+                if who != last { heads.insert(item.id) }
+                last = who
+            case .tool, .shell, .notice, .other:
+                break
+            }
+        }
+        return heads
+    }
 }
 
 /// 起動のときの指定（スクリーンショット・UI の確かめ用。-WKDemo YES のように渡す）

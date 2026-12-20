@@ -19,6 +19,7 @@ PC 版の「RC設定」でつなぐクライアントの1台として、iPhone �
 | `scripts/release.sh` | 本番のアーカイブ → ストア用の書き出し → 中身の確認（`--upload` で App Store Connect に上げる） |
 | `scripts/upload-when-registered.sh` | App Store Connect の登録を待って上げ、処理が終わる（VALID）まで見る |
 | `scripts/make-app-icon.sh` | アイコン（1024×1024・透明なし）を `design/icon-ios.svg` から作る |
+| `scripts/make-agent-icons.js` | 会話の頭に出すエージェントのアイコンを、PC 版の `renderer/icons.js` から `Assets.xcassets/AgentIcons/` に書き出す（PC 版のアイコンを直したら動かす） |
 | `store/testflight.md` | TestFlight で試すまでの手順（画面の作業と、試してほしいこと） |
 | `scripts/sim-test.sh` | `xcodebuild test` がシミュレーターを使えないマシンで、アプリのテストをシミュレーターのアプリに差し込んで動かす |
 | `scripts/mobile-server-harness.js` | KanbanCore の HTTPTransport のテストが立てる、本物の `MobileServer`（`src/mobile-server.js`）。操作だけを作り物にする |
