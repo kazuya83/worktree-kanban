@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 import KanbanCore
 @testable import Worktree_Kanban
 
@@ -126,6 +127,29 @@ final class AppModelTests: XCTestCase {
         let items = model.chatItems(for: card, logs: model.logs(of: "demo-login"))
         XCTAssertEqual(items.first?.kind, .user)
         XCTAssertTrue(items.contains { $0.kind == .assistant })
+    }
+
+    func testAgentIconIsShownOnlyAtTheStartOfEachAgentsTurn() {
+        let items = [
+            ChatItem(id: 0, kind: .user, text: "直して"),
+            ChatItem(id: 1, kind: .assistant, text: "見ます", agent: "claude"),
+            ChatItem(id: 2, kind: .tool, text: "a.js", agent: "claude", toolName: "Read"),
+            ChatItem(id: 3, kind: .assistant, text: "直しました", agent: "claude"),
+            ChatItem(id: 4, kind: .notice, text: "レビューに出しました"),
+            ChatItem(id: 5, kind: .assistant, text: "続きです", agent: ""),
+            ChatItem(id: 6, kind: .assistant, text: "別の案です", agent: "codex"),
+            ChatItem(id: 7, kind: .user, text: "ありがとう"),
+            ChatItem(id: 8, kind: .assistant, text: "どういたしまして", agent: "claude"),
+        ]
+        XCTAssertEqual(ChatItem.assistantHeads(items, defaultAgent: "claude"), [1, 6, 8])
+    }
+
+    func testAgentIconAssetsExistForEveryKnownAgent() {
+        for agent in AgentInfo.shortNames.keys.sorted() + ["unknown-agent"] {
+            XCTAssertNotNil(UIImage(named: AgentInfo.iconAsset(agent)), "\(agent) のアイコンがアセットにない")
+        }
+        XCTAssertEqual(AgentInfo.iconAsset("unknown-agent"), "AgentIcons/bot")
+        XCTAssertEqual(AgentInfo.shortName("codex"), "Codex")
     }
 
     func testSwitchingRepositoryChangesTheBoard() async throws {

@@ -56,6 +56,7 @@ struct ChatPane: View {
     var body: some View {
         let logs = model.logs(of: card.id)
         let items = model.chatItems(for: card, logs: logs)
+        let heads = ChatItem.assistantHeads(items, defaultAgent: card.agent)
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
@@ -64,7 +65,7 @@ struct ChatPane: View {
                         Text("まだ会話はありません").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
                     }
                     ForEach(items) { item in
-                        ChatBubble(item: item).id(item.id)
+                        ChatBubble(item: item, agent: item.agent.isEmpty ? card.agent : item.agent, showsHead: heads.contains(item.id)).id(item.id)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -107,7 +108,13 @@ struct PendingRequests: View {
 
 struct ChatBubble: View {
     let item: ChatItem
+    /// 話しているエージェント（項目に無ければタスクのエージェント）
+    var agent: String = ""
+    /// エージェントの発言で、アイコンと名前を出すか（同じエージェントが続くときは最初の1回だけ）
+    var showsHead = true
     @State private var expanded = false
+
+    private static let avatarSize: CGFloat = 26
 
     var body: some View {
         switch item.kind {
@@ -120,13 +127,24 @@ struct ChatBubble: View {
                     .background(Color.accentColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
             }
         case .assistant:
-            VStack(alignment: .leading, spacing: 4) {
-                if !item.agent.isEmpty {
-                    Text(verbatim: item.agent).font(.caption2.bold()).foregroundStyle(.secondary)
+            // 左にエージェントのアイコン、右に吹き出し（続きの発言はアイコンの幅だけ空けて揃える）
+            HStack(alignment: .top, spacing: 8) {
+                if showsHead {
+                    AgentAvatar(agent: agent, size: Self.avatarSize)
+                } else {
+                    Color.clear.frame(width: Self.avatarSize, height: 1)
                 }
-                MarkdownText(item.text)
+                VStack(alignment: .leading, spacing: 4) {
+                    if showsHead, !agent.isEmpty {
+                        Text(verbatim: AgentInfo.shortName(agent)).font(.caption2.bold()).foregroundStyle(.secondary)
+                    }
+                    MarkdownText(item.text)
+                        .padding(10)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                }
+                Spacer(minLength: 24)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, showsHead ? 4 : 0)
         case .tool, .shell:
             VStack(alignment: .leading, spacing: 4) {
                 Button {
