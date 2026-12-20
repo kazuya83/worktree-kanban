@@ -124,10 +124,11 @@ final class AppModel {
         guard let next else { return }
         let s = BoardStore(transport: backend.makeTransport(for: next), tokens: backend.tokenStore(for: next), cache: BoardCache.forProfile(next.id))
         store = s
+        let storeProfileId = next.id
         updatesTask = Task { [weak self] in
             for await snap in await s.updates() {
                 guard let self else { return }
-                self.apply(snap)
+                self.apply(snap, profileId: storeProfileId)
                 if self.stayOffline, snap.connection.isConnected {
                     await s.suspend()
                 }
@@ -169,18 +170,31 @@ final class AppModel {
     /// SSH の接続先を足す（設定の「SSH の接続先を追加」）。user@host:port が同じ接続先がもうあれば、増やさずにそれを置き換える
     /// （名前を空にしたときは前の名前を、覚えた PC の目印はそのまま残す）。
     /// 返すのは使った接続先の id と、前からあった接続先か（あったものは、つながらないまま閉じても消さない）
+    /// owned は、この入力の画面が前に新しく足した接続先の id（入れ直して押し直したとき）。それだけは別のアドレスでも置き換え、
+    /// ほかの接続先は、アドレスが違えば上書きしない（前からある接続先につなげず、アドレスを直して押し直したとき）
     @discardableResult
-    func addSSHProfile(_ p: ConnectionProfile) -> (id: String, existed: Bool) {
+    func addSSHProfile(_ p: ConnectionProfile, owned: String? = nil) async -> (id: String, existed: Bool) {
         var p = p
-        let existing = prefs.profiles.first(where: { $0.id == p.id })
-            ?? prefs.profiles.first(where: { $0.sameSSHAddress(as: p) })
-        if let old = existing {
+        let sameAddress = prefs.profiles.first(where: { $0.sameSSHAddress(as: p) })
+        let ownedProfile = owned.flatMap { id in prefs.profiles.first(where: { $0.id == id }) }
+        if let old = sameAddress {
             p.id = old.id
             if p.name.isEmpty { p.name = old.name }
             if p.pcId == nil { p.pcId = old.pcId }
+        } else if let mine = ownedProfile {
+            // 自分で足した接続先のアドレスを直した。前のアドレスで覚えた PC の目印は使わない
+            p.id = mine.id
+            p.pcId = nil
+        } else if prefs.profiles.contains(where: { $0.id == p.id }) {
+            // 前からある別のアドレスの接続先の id。上書きせず、新しく足す
+            p.id = UUID().uuidString
+            p.pcId = nil
         }
+        // 自分で足した接続先から、前からある同じアドレスの接続先に乗り換えたら、自分で足した方は消す（中途半端に残さない）
+        if let mine = ownedProfile, mine.id != p.id { await deleteProfile(mine) }
         addProfile(p)
-        return (p.id, existing != nil)
+        let existed = sameAddress != nil && sameAddress?.id != owned
+        return (p.id, existed)
     }
 
     /// QR コードを読んだとき、置き換えるか新しく足すかを人に聞く必要がある接続先（目印の無い前の版の PC の QR で、
@@ -193,8 +207,9 @@ final class AppModel {
     }
 
     /// つないだ PC の目印を今の接続先に覚え、同じ PC・同じつなぎ方の古い接続先を片付ける（QR を読み直すたびに増えないように）
-    private func rememberPcId(_ pcId: String?) async {
-        guard let pcId, !pcId.isEmpty, !prefs.demoMode, var current = profile, !current.isDemo,
+    /// profileId は、その pcId を受け取った接続先。処理するときに今の接続先と違えば（切り替えた直後）何もしない
+    private func rememberPcId(_ pcId: String?, for profileId: String) async {
+        guard let pcId, !pcId.isEmpty, !prefs.demoMode, var current = profile, current.id == profileId, !current.isDemo,
               prefs.profiles.contains(where: { $0.id == current.id }) else { return }
         if current.pcId != pcId {
             current.pcId = pcId
@@ -205,8 +220,12 @@ final class AppModel {
         }
         // ロック中は消さない（次にボードが届いたときに片付ける）
         if locked { return }
-        let stale = prefs.profiles.filter { $0.id != current.id && $0.pcId == pcId && $0.sameKind(as: current) }
-        for old in stale { await deleteProfile(old) }
+        let stale = prefs.profiles.filter { ConnectionProfile.isSamePcDuplicate($0, of: current, pcId: pcId) }
+        for old in stale {
+            // 消している間に接続先を切り替えたら、そこでやめる
+            guard profile?.id == profileId else { return }
+            await deleteProfile(old)
+        }
     }
 
     func selectProfile(_ id: String) {
@@ -369,17 +388,18 @@ final class AppModel {
 
     // MARK: - ボード
 
-    private func apply(_ snap: BoardSnapshot) {
+    /// profileId は、このスナップショットを出した BoardStore の接続先（切り替えた直後に、前の接続先の様子を今の接続先に混ぜない）
+    private func apply(_ snap: BoardSnapshot, profileId: String) {
         let boardChanged = snap.board != snapshot?.board
         // トークンが無効になった（BAD_TOKEN）ら、6桁のコードの入力に戻す
         if case .needsPairing(let message) = snap.connection, !message.isEmpty, !pairing, !showAddProfile, profile?.isDemo == false {
             if case .needsPairing = snapshot?.connection {} else { showPairing = true }
         }
         snapshot = snap
-        if snap.connection.isConnected, let pcId = snap.pcId, profile?.isDemo == false {
-            let known = profile?.pcId == pcId
-            let hasStale = prefs.profiles.contains { $0.id != profile?.id && $0.pcId == pcId && profile.map($0.sameKind(as:)) == true }
-            if !known || hasStale { Task { await rememberPcId(pcId) } }
+        if snap.connection.isConnected, let pcId = snap.pcId, let current = profile, current.id == profileId, !current.isDemo {
+            let known = current.pcId == pcId
+            let hasStale = prefs.profiles.contains { ConnectionProfile.isSamePcDuplicate($0, of: current, pcId: pcId) }
+            if !known || hasStale { Task { await rememberPcId(pcId, for: profileId) } }
         }
         if boardChanged { relayout() }
         if case .outcomeUnknown = snap.notice {

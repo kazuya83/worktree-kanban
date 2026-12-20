@@ -62,10 +62,12 @@ private final class PcTransport: BoardTransport, @unchecked Sendable {
 private struct PcBackend: ConnectionBackend, @unchecked Sendable {
     let host = DemoHost(language: "ja", replyDelay: 0)
     let pcId: String
+    /// 接続先ごとに違う PC にする（接続先の id → pcId。無ければ pcId）
+    var pcIds: [String: String] = [:]
     let forgotten = Counter()
     func makeTransport(for profile: ConnectionProfile) -> BoardStore.TransportFactory {
         let h = host
-        let id = pcId
+        let id = pcIds[profile.id] ?? pcId
         return { PcTransport(host: h, pcId: id) }
     }
     func tokenStore(for profile: ConnectionProfile) -> any TokenStore { MemoryTokenStore(token: DemoHost.token) }
@@ -323,20 +325,61 @@ final class ConnectionFlowTests: XCTestCase {
         XCTAssertTrue(model.qrReplaceCandidates(for: same).isEmpty, "同じ URL ならそれを使うので聞かない")
     }
 
-    func testAddingAnSSHConnectionWithTheSameAddressReplacesIt() {
+    func testAddingAnSSHConnectionWithTheSameAddressReplacesIt() async {
         var first = ConnectionProfile(id: "s", name: "仕事の Mac", host: "My-Mac", user: "me")
         first.pcId = "pc-1"
         savePrefs([first], current: "s")
         let model = AppModel(backend: DefaultBackend(demoHost: DemoHost(language: "ja", replyDelay: 0)), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
-        let used = model.addSSHProfile(ConnectionProfile(host: "my-mac", user: "me"))
+        let used = await model.addSSHProfile(ConnectionProfile(host: "my-mac", user: "me"))
         XCTAssertEqual(used.id, "s")
         XCTAssertTrue(used.existed, "前からあった接続先は、つながらないまま閉じても消さない")
         XCTAssertEqual(model.prefs.profiles.count, 1, "同じ user@host:port なら増やさない")
         XCTAssertEqual(model.prefs.profiles[0].name, "仕事の Mac", "名前を空にしたときは前の名前を残す")
         XCTAssertEqual(model.prefs.profiles[0].pcId, "pc-1")
-        let other = model.addSSHProfile(ConnectionProfile(host: "my-mac", port: 2222, user: "me"))
+        let other = await model.addSSHProfile(ConnectionProfile(host: "my-mac", port: 2222, user: "me"))
         XCTAssertFalse(other.existed, "ポートが違えば別の接続先")
         XCTAssertEqual(model.prefs.profiles.count, 2)
+    }
+
+    func testRetryingWithAnotherAddressDoesNotOverwriteAnExistingConnection() async throws {
+        let saved = ConnectionProfile(id: "s", name: "仕事の Mac", host: "my-mac", user: "me")
+        savePrefs([saved], current: "s")
+        let model = AppModel(backend: DefaultBackend(demoHost: DemoHost(language: "ja", replyDelay: 0)), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        // 入力の画面と同じ流れ: 1回目は前からある接続先と同じアドレス → つなげず、アドレスを直して押し直す
+        let first = await model.addSSHProfile(ConnectionProfile(id: "form", host: "my-mac", user: "me"))
+        XCTAssertEqual(first.id, "s")
+        XCTAssertTrue(first.existed)
+        let retry = await model.addSSHProfile(ConnectionProfile(id: first.id, host: "100.64.0.9", user: "me"), owned: first.existed ? nil : first.id)
+        XCTAssertNotEqual(retry.id, "s", "前からある接続先の id でも、アドレスが違えば上書きしない")
+        XCTAssertFalse(retry.existed, "新しく足した方は、つながらないまま閉じたら消す")
+        let kept = try XCTUnwrap(model.prefs.profiles.first { $0.id == "s" })
+        XCTAssertEqual(kept.host, "my-mac", "元の接続先はそのまま残る")
+        XCTAssertEqual(kept.name, "仕事の Mac")
+        XCTAssertEqual(model.prefs.profiles.count, 2)
+
+        // キャンセル（入力の画面の cancel と同じ: 自分で足したものだけ消す）
+        if !retry.existed, let p = model.prefs.profiles.first(where: { $0.id == retry.id }) { await model.deleteProfile(p) }
+        XCTAssertEqual(model.prefs.profiles.map(\.id), ["s"], "キャンセルしても、前からある接続先は残る")
+    }
+
+    func testRetryingANewConnectionWithAnotherAddressReplacesOnlyItself() async throws {
+        let saved = ConnectionProfile(id: "s", host: "my-mac", user: "me")
+        savePrefs([saved], current: "s")
+        let model = AppModel(backend: DefaultBackend(demoHost: DemoHost(language: "ja", replyDelay: 0)), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        // 新しいアドレスで足して、つなげず、アドレスを直して押し直す → 自分で足した接続先だけを置き換える
+        let first = await model.addSSHProfile(ConnectionProfile(id: "form", host: "typo-mac", user: "me"))
+        XCTAssertEqual(first.id, "form")
+        XCTAssertFalse(first.existed)
+        let retry = await model.addSSHProfile(ConnectionProfile(id: "form", host: "other-mac", user: "me"), owned: "form")
+        XCTAssertEqual(retry.id, "form")
+        XCTAssertFalse(retry.existed)
+        XCTAssertEqual(Set(model.prefs.profiles.map(\.host)), ["my-mac", "other-mac"], "押し直しても増やさない")
+
+        // 自分で足した接続先を、前からある接続先と同じアドレスに直した → 前からある方を使い、自分で足した方は消す
+        let onto = await model.addSSHProfile(ConnectionProfile(id: "form", host: "MY-MAC", user: "me"), owned: "form")
+        XCTAssertEqual(onto.id, "s")
+        XCTAssertTrue(onto.existed, "前からある接続先は、キャンセルしても消さない")
+        XCTAssertEqual(model.prefs.profiles.map(\.id), ["s"])
     }
 
     func testConnectingRemembersThePcAndRemovesOlderConnectionsOfTheSameKind() async throws {
@@ -356,6 +399,39 @@ final class ConnectionFlowTests: XCTestCase {
         XCTAssertTrue(model.connection.isConnected, "目印を覚えても、今の接続はつなぎ直さない")
         XCTAssertEqual(backend.forgotten.value, 1, "消した接続先のトークン・ホストの鍵も片付ける")
         XCTAssertEqual(AppPreferences.load(from: prefsURL).profiles.count, 3, "ファイルにも残す")
+    }
+
+    func testSSHConnectionsOfTheSamePcAreRemovedOnlyWhenTheAddressIsTheSame() async throws {
+        // 同じ PC の目印を持つ SSH の接続先: 同じ user@host:port の古いもの（"dup"）だけ片付け、ユーザー名・ポートが違うものは残す
+        var dup = ConnectionProfile(id: "dup", host: "MY-MAC", user: "me")
+        dup.pcId = "pc-1"
+        var otherUser = ConnectionProfile(id: "u", host: "my-mac", user: "admin")
+        otherUser.pcId = "pc-1"
+        var otherPort = ConnectionProfile(id: "p", host: "my-mac", port: 2222, user: "me")
+        otherPort.pcId = "pc-1"
+        let current = ConnectionProfile(id: "cur", host: "my-mac", user: "me")
+        savePrefs([dup, otherUser, otherPort, current], current: "cur")
+        let model = AppModel(backend: PcBackend(pcId: "pc-1"), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        try await waitUntil("同じアドレスの古い SSH の接続先だけ消す") {
+            model.prefs.profiles.first { $0.id == "cur" }?.pcId == "pc-1" && !model.prefs.profiles.contains { $0.id == "dup" }
+        }
+        XCTAssertEqual(Set(model.prefs.profiles.map(\.id)), ["cur", "u", "p"], "ユーザー名・ポートが違う SSH の接続先は消さない")
+    }
+
+    func testSwitchingConnectionsDoesNotApplyThePreviousPcIdToTheNewOne() async throws {
+        // a（PC 1）につなぎ始めてすぐ b（PC 2）へ切り替える。a の pcId を b に覚えさせたり、
+        // それをもとに PC 1 の接続先（c）を消したりしない
+        let a = ConnectionProfile.tunnel(URL(string: "https://a.trycloudflare.com")!, id: "a")
+        let b = ConnectionProfile.tunnel(URL(string: "https://b.trycloudflare.com")!, id: "b")
+        let c = ConnectionProfile.tunnel(URL(string: "https://c.trycloudflare.com")!, id: "c", pcId: "pc-1")
+        savePrefs([a, b, c], current: "a")
+        let model = AppModel(backend: PcBackend(pcId: "pc-1", pcIds: ["b": "pc-2"]), authenticator: AlwaysAuthenticator(), prefsURL: prefsURL)
+        model.selectProfile("b")
+        try await waitUntil("b には b の PC の目印を覚える") { model.prefs.profiles.first { $0.id == "b" }?.pcId == "pc-2" }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(model.prefs.profiles.first { $0.id == "b" }?.pcId, "pc-2", "前の接続先の目印で上書きしない")
+        XCTAssertTrue(model.prefs.profiles.contains { $0.id == "c" }, "別の PC の接続先は消さない")
+        XCTAssertEqual(model.profile?.id, "b")
     }
 
     func testTunnelProfilesUseTheCloudflareTransport() {

@@ -270,15 +270,16 @@ struct AddProfileView: View {
 
     private func connect() {
         let p = ConnectionProfile(id: profileId, name: trimmed(name), host: trimmed(host), port: Int(port) ?? 22, user: trimmed(user))
-        // 入れ直してもう一度押したとき・同じ user@host:port の接続先がもうあるときは、それを置き換える（増やさない）
-        let used = model.addSSHProfile(p)
-        profileId = used.id
-        // 前からあった接続先は、つながらないまま閉じても消さない
-        if !used.existed { added = true }
         working = true
         failure = nil
         let c = code
         Task {
+            // 入れ直してもう一度押したとき・同じ user@host:port の接続先がもうあるときは、それを置き換える（増やさない）。
+            // 前からある接続先は、アドレスを直して押し直しても上書きしない
+            let used = await model.addSSHProfile(p, owned: added ? profileId : nil)
+            profileId = used.id
+            // 前からあった接続先は、つながらないまま閉じても消さない
+            added = !used.existed
             let error = await model.pair(code: c)
             working = false
             if let error {

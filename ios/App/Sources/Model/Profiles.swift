@@ -44,6 +44,13 @@ struct ConnectionProfile: Codable, Hashable, Identifiable, Sendable {
             && host.caseInsensitiveCompare(other.host) == .orderedSame && user == other.user && port == other.port
     }
 
+    /// other が current と同じ PC（pcId）の、片付けてよい古い接続先か。つなぎ方（QR か SSH か）が同じものだけ。
+    /// SSH は user@host:port も同じものだけ（同じ PC でも、ユーザー名・ポートが違えば別の接続先として残す）
+    static func isSamePcDuplicate(_ other: ConnectionProfile, of current: ConnectionProfile, pcId: String) -> Bool {
+        guard other.id != current.id, other.pcId == pcId, other.sameKind(as: current) else { return false }
+        return current.isTunnel || other.sameSSHAddress(as: current)
+    }
+
     /// 同じつなぎ方（QR＝Cloudflare 経由 か SSH か）か。同じ PC でも、つなぎ方が違えば別の接続先として残す
     func sameKind(as other: ConnectionProfile) -> Bool {
         !isDemo && !other.isDemo && isTunnel == other.isTunnel
