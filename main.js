@@ -86,6 +86,7 @@ const { tr } = I18n;
 const { AgentManager } = require('./src/agent');
 const { PermissionServer } = require('./src/permission-server');
 const git = require('./src/git');
+const { mergePushFor } = require('./src/merge-push');
 const { PromptRefs } = require('./src/prompt-refs');
 const promptRefs = new PromptRefs({ git: git.git, listIssues: (repoPath) => require('./src/github').listIssues(repoPath) });
 const wsl = require('./src/wsl');
@@ -2307,18 +2308,12 @@ app.whenReady().then(async () => {
   handle('visualCompare:setFigmaToken', ({ token } = {}) => visualCompare.setFigmaToken(String(token || '').slice(0, 500)));
   handle('card:runScript', ({ id, kind }) => agents.startScriptNow(id, kind));
   handle('card:stopScript', (id) => agents.stopScriptNow(id));
-  handle('card:merge', async ({ id, target, createNew, keep, push, adr }) => {
+  handle('card:merge', async ({ id, target, createNew, keep, push, rememberPush, adr }) => {
     const card = store.card(id);
     const repo = (card && card.repoPath) || store.settings.repoPath;
-    if (push === undefined) {
-      // push を選ばなかったとき（スマホのブラウザ版）は、覚えている値を使う。origin が無ければ push しない
-      push = store.repoSettings(repo).pushAfterMerge !== false && !!repo && (await git.hasRemote(repo, 'origin').catch(() => false));
-      return agents.merge(id, { target, createNew, keep, push, adr: cleanAdrChoice(adr) });
-    }
-    // push するかどうかはプロジェクトごとに覚えておき、次のマージでも同じにする
-    store.setRepoSettingsByUser(repo, { pushAfterMerge: !!push });
-    store.save();
-    return agents.merge(id, { target, createNew, keep, push, adr: cleanAdrChoice(adr) });
+    // push するかどうかはプロジェクトごとに覚えておき、次のマージでも同じにする（スマホのブラウザ版は確認した値で行い、覚えている値は変えない）
+    const doPush = await mergePushFor(store, repo, { push, rememberPush }, (dir) => git.hasRemote(dir, 'origin'));
+    return agents.merge(id, { target, createNew, keep, push: doPush, adr: cleanAdrChoice(adr) });
   });
   // マージの順番待ち: base に追いつく → テスト（セットアップ・実行のスクリプト）→ マージ を1つずつ進める
   handle('card:queueMerge', async ({ id, target, keep, push }) => {

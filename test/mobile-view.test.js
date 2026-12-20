@@ -224,10 +224,10 @@ test('CSP（script-src / style-src が self だけ）に合う: インライン�
   assert.match(read('mobile/assets/app.css'), /prefers-color-scheme: dark/);
 });
 
-test('canMerge / canCreatePr: レビュー待ち・エラーで worktree とブランチがあり、まだマージしていないタスクだけ', () => {
+test('canMerge / canPushPr: レビュー待ち・エラーで worktree とブランチがあり、まだマージしていないタスクだけ', () => {
   const base = { status: 'review', worktreePath: '/w', branch: 'agent/x' };
   assert.strictEqual(BM.canMerge(base), true);
-  assert.strictEqual(BM.canCreatePr(base), true);
+  assert.strictEqual(BM.canPushPr(base), true);
   assert.strictEqual(BM.canMerge({ ...base, status: 'failed' }), true);
   for (const c of [
     { ...base, status: 'running' },
@@ -238,13 +238,20 @@ test('canMerge / canCreatePr: レビュー待ち・エラーで worktree とブ�
     { ...base, noGit: true },
     { ...base, mergedInto: ['main'] },
     { ...base, conflict: { files: ['a'] } },
+    { ...base, mergeQueue: { state: 'waiting' } },
     { ...base, subtasks: { phase: 'run', items: [{}] } },
     null,
   ]) {
     assert.strictEqual(BM.canMerge(c), false, JSON.stringify(c));
-    assert.strictEqual(BM.canCreatePr(c), false, JSON.stringify(c));
+    assert.strictEqual(BM.canPushPr(c), false, JSON.stringify(c));
   }
-  // PR があれば「PR を作る」は出さない（マージはできる）
-  assert.strictEqual(BM.canCreatePr({ ...base, prUrl: 'https://github.com/o/r/pull/1' }), false);
-  assert.strictEqual(BM.canMerge({ ...base, prUrl: 'https://github.com/o/r/pull/1' }), true);
+  // PR があっても出す（追加の修正を push して PR を更新する。PC の「PR を更新…」と同じ）
+  const withPr = { ...base, prUrl: 'https://github.com/o/r/pull/1' };
+  assert.strictEqual(BM.canPushPr(withPr), true);
+  assert.strictEqual(BM.canMerge(withPr), true);
+});
+
+test('スマホのブラウザ版のマージは、確認に出した push の値を rememberPush: false で送る', () => {
+  const src = read('mobile/assets/app.js');
+  assert.match(src, /invoke\('card:merge', \{ id: c\.id, target, push, rememberPush: false \}\)/);
 });

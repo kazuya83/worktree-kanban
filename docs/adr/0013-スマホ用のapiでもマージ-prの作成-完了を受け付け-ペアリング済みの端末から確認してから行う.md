@@ -17,9 +17,11 @@
 - スマホのブラウザ版のタスクの詳細（`mobile/assets/app.js`）に、次のボタンを足す。出すかどうかは `BoardModel.canMerge`・`canCreatePr` で決め、最後の確かめはホストに任せる。
   - 「マージする」: 確認が出る。マージ先はタスクのマージ先（ベースブランチ）。
   - 「PR を作る」: 確認が出る。PR のマージ先は `prBase` か、なければベースブランチ。題名と本文は、PC と同じく PR のテンプレートとルールに従って自動で書く（`card:pr` に本文を渡さないときの動き）。
+  - PR があるときは「PR を更新」にする（追加の修正を push して PR に反映する。PC の「PR を更新…」と同じ `card:pr`）。
   - 「PR を開く」: PR があるときに出す。
   - 完了は、今までどおり「完了にする」（`card:move` で done へ）を使う。
-- push するかは、スマホのブラウザ版では選ばせない。`card:merge` に `push` を渡さなかったときは、ホスト（`main.js`）が PC のマージで最後に選んだ値（`pushAfterMerge`）を使い、origin が無ければ push しない。このとき、覚えている値は書き換えない。
+- push するかは、スマホのブラウザ版では選ばせず、PC のマージで最後に選んだ値（`pushAfterMerge`）を確認に出す。押したら、確認に出した値を `push` に入れ、`rememberPush: false` を付けて送る。確認しているあいだに PC の設定が変わっても、確認した値で行う。
+  - ホストは `src/merge-push.js` の `mergePushFor` で決める。`rememberPush: false` のときと `push` を渡さないときは、覚えている値を書き換えず、origin が無ければ push しない。PC・iPhone アプリが選んだ値は、今までどおり次のマージの初期値として覚える。
 
 ## 選ばなかった案とその理由
 - PC に「スマホからのマージ・PR を許可」の設定を足し、既定はオフにする: 持ち主が頼んだのは、スマホでマージや PR を作れるようにすること。既定がオフだと、使う前に PC で設定を探す手間が増える。ペアリング済みの端末に限ることと確認の画面で足りると判断した。
@@ -27,6 +29,7 @@
 - `card:discard` も足す: 戻せない操作なので、PC だけに残す。
 
 ## 影響
+- push の決め方は `test/merge-push.test.js` で確かめる（設定のオン・オフ、origin の有無、覚えている値が変わらないこと）。
 - `MOBILE_CHANNELS` の数のテスト（`test/mobile-server.test.js`）を 43 にした。iOS のテスト（`HTTPTransportTests`）とテスト用の `ios/scripts/mobile-server-harness.js` は、マージ・PR が通り、`card:discard` が断られることを確かめる。
 - Cloudflare の Quick Tunnel は、返事までにおよそ 100 秒より長くかかると切ることがある。PR の文面をエージェントに書いてもらうと時間がかかり、スマホにはエラーが出ても PC では PR ができていることがある。そのときは、ボードの更新で PR のリンクが出る。
 - 新しくスマホに操作を足すときも、戻せない操作（破棄など）は PC だけに残す。

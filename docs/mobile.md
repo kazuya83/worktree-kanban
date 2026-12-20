@@ -11,7 +11,7 @@ What you can do from the phone:
 - Create a new task and start it
 - Send follow-up instructions to a running task, allow or deny permission checks, and answer questions
 - See notifications and open the task
-- Merge a task in review, create a PR, or complete it (each asks for confirmation; it merges into the task's merge target, pushes or not as last chosen in the PC's merge dialog, and writes the PR title and description automatically like the PC)
+- Merge a task in review, create a PR (or update it with new commits when one exists), or complete it (each asks for confirmation; it merges into the task's merge target and pushes or not as last chosen in the PC's merge dialog, shown in the confirmation; merging from the phone does not change that PC setting; the PR title and description are written automatically like the PC)
 
 What you cannot do from the phone:
 

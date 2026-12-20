@@ -153,4 +153,6 @@
   "PR を更新しました": {"en":"PR updated","es":"PR actualizado","fr":"PR mise à jour","zh":"已更新 PR"},
   "PR を作りました": {"en":"PR created","es":"PR creado","fr":"PR créée","zh":"已创建 PR"},
   "PR を作る": {"en":"Create PR","es":"Crear PR","fr":"Créer une PR","zh":"创建 PR"},
+  "「{title}」のブランチ {branch} を push して、PR を更新しますか？": {"en":"Push branch {branch} of “{title}” and update the PR?","es":"¿Hacer push de la rama {branch} de «{title}» y actualizar el PR?","fr":"Pousser la branche {branch} de « {title} » et mettre à jour la PR ?","zh":"要推送「{title}」的分支 {branch} 并更新 PR 吗？"},
+  "PR を更新": {"en":"Update PR","es":"Actualizar PR","fr":"Mettre à jour la PR","zh":"更新 PR"},
 });

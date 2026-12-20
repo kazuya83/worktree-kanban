@@ -162,8 +162,9 @@
   // 会話・git で管理していないフォルダ・コンフリクトの解消中は出さない。最後の確かめはホストが行う）
   const canMerge = (c) =>
     !!c && !isChat(c) && !isNoGit(c) && (c.status === 'review' || c.status === 'failed') && !!c.worktreePath && !!c.branch &&
-    !(Array.isArray(c.mergedInto) ? c.mergedInto.length : c.mergedInto) && !c.conflict && !subtasksRunning(c);
-  const canCreatePr = (c) => canMerge(c) && !c.prUrl;
+    !(Array.isArray(c.mergedInto) ? c.mergedInto.length : c.mergedInto) && !c.conflict && !c.mergeQueue && !subtasksRunning(c);
+  // PR を作る（PR が無いとき）・更新する（PR があるとき。追加の修正を push して PR に反映する）
+  const canPushPr = (c) => canMerge(c);
   const canSendFollow = (c) => !!c && (c.status === 'review' || c.status === 'failed' || c.status === 'done' || waitingBackground(c));
 
   // 下の入力欄で何をするか: 'btw'（実行中の作業に差し込む）/ 'send'（追加指示）/ 'off'（送れない）
@@ -279,7 +280,7 @@
     hasPlanPending,
     canSendFollow,
     canMerge,
-    canCreatePr,
+    canPushPr,
     waitingBackground,
     composerMode,
     specAnswerMessage,
