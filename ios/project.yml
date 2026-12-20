@@ -12,7 +12,7 @@ settings:
     SWIFT_VERSION: "5.0"
     # App Store Connect の版と文字まで同じにする（違うと版のページでビルドを選べない）
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "5"
+    CURRENT_PROJECT_VERSION: "6"
 packages:
   KanbanCore:
     path: KanbanCore
