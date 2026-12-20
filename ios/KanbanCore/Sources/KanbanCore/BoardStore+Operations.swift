@@ -160,6 +160,12 @@ public extension BoardStore {
         try await perform("card:pr", ["id": .string(cardId), "base": .string(base), "title": .string(title), "body": .string(body)])
     }
 
+    /// 開いている PR を更新する（ブランチを push する）。マージ先・題名・本文は送らず、ホストが PR のものを使う
+    @discardableResult
+    func updatePullRequest(cardId: String) async throws -> JSONValue {
+        try await perform("card:pr", ["id": .string(cardId)])
+    }
+
     // MARK: 通知
 
     /// 既読にする（ids を省くと今のリポジトリの全部）

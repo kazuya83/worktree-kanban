@@ -348,6 +348,10 @@ public actor DemoHost {
             let title = c["title"]?.stringValue ?? ""
             return ["title": .string(title), "body": .string(L("## 変更点\n- \(title)\n\n## 確かめたこと\n- テストが通る", "## Changes\n- \(title)\n\n## Testing\n- Tests pass")), "base": .string(arg?["base"]?.stringValue ?? "main"), "ai": false]
         case "card:pr":
+            // 開いている PR があれば push して更新するだけ（ホストと同じ）
+            if let c = try? must(id), let open = c["prUrl"]?.stringValue, !open.isEmpty, c["prState"]?.stringValue == "OPEN" {
+                return ["url": .string(open), "created": false]
+            }
             let url = "https://github.com/demo/shop-app/pull/\(42 + seq)"
             seq += 1
             try update(id) { c in

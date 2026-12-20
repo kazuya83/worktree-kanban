@@ -163,8 +163,60 @@
   const canMerge = (c) =>
     !!c && !isChat(c) && !isNoGit(c) && (c.status === 'review' || c.status === 'failed') && !!c.worktreePath && !!c.branch &&
     !(Array.isArray(c.mergedInto) ? c.mergedInto.length : c.mergedInto) && !c.conflict && !c.mergeQueue && !subtasksRunning(c);
-  // PR を作る（PR が無いとき）・更新する（PR があるとき。追加の修正を push して PR に反映する）
-  const canPushPr = (c) => canMerge(c);
+  // 開いている PR があるか（push すれば更新できる）。閉じた・マージ済みの PR なら、次は新しい PR を作る。
+  // 状態をまだ確かめていない（prState が無い）ときは、デスクトップの「PR を更新…」と同じく開いているとみなす
+  const hasOpenPr = (c) => !!c && !!c.prUrl && c.prState !== 'CLOSED' && c.prState !== 'MERGED';
+  // PR のボタンで何をするか: 'create'（PR が無い・前の PR が閉じている）/ 'update'（開いている PR に push する）/ null（出さない）
+  const prAction = (c) => (canMerge(c) ? (hasOpenPr(c) ? 'update' : 'create') : null);
+
+  // マージで送るもの。push は PC のマージで最後に選んだものを確認に出し、その値で行う（rememberPush: false で PC の設定は変えない）
+  function mergeRequest(c, settings) {
+    const target = c.baseBranch || '';
+    const push = !settings || settings.pushAfterMerge !== false;
+    const confirm = [
+      tr('「{title}」のブランチ {branch} を {target} にマージしますか？', { title: c.title || '', branch: c.branch || '', target: target || '?' }),
+      push ? tr('マージしたあと、origin にも push します（origin があるとき）。') : tr('push はしません（PC のマージの設定と同じ）。'),
+    ].join('\n');
+    return { channel: 'card:merge', arg: { id: c.id, target, push, rememberPush: false }, confirm, target };
+  }
+
+  // PR のボタンで送るもの。題名と本文はホストが PC と同じく自動で書く。更新はマージ先を送らず、ホストが PR のマージ先を使う
+  function prRequest(c) {
+    const mode = prAction(c);
+    if (!mode) return null;
+    if (mode === 'update') {
+      return {
+        mode,
+        channel: 'card:pr',
+        arg: { id: c.id },
+        confirm: tr('「{title}」のブランチ {branch} を push して、PR を更新しますか？', { title: c.title || '', branch: c.branch || '' }),
+        busy: tr('PR を更新しています…'),
+      };
+    }
+    const base = c.prBase || c.baseBranch || '';
+    const ask = tr('「{title}」のブランチ {branch} を push して、{base} への PR を作りますか？題名と本文は自動で書きます。', { title: c.title || '', branch: c.branch || '', base: base || '?' });
+    return {
+      mode,
+      channel: 'card:pr',
+      arg: { id: c.id, base },
+      // 前の PR が閉じている・マージ済みなら、新しい PR になることを書き添える
+      confirm: c.prUrl ? [tr('前の PR は閉じているので、新しい PR を作ります。'), ask].join('\n') : ask,
+      busy: tr('PR を作っています…（1〜2 分かかることがあります）'),
+    };
+  }
+
+  // 確認してから送る。やめたら送らずに null を返す
+  async function confirmAndSend(req, ask, send) {
+    if (!req || !ask(req.confirm)) return null;
+    return send(req.channel, req.arg);
+  }
+
+  // 結果の知らせ（[種類, 文]）。コンフリクトはスマホでは解消できないので、PC で解消してもらう
+  function mergeResultMessage(r, target) {
+    if (r && r.conflict) return ['error', tr('コンフリクトしたので、マージを止めました。スマホでは解消できないので、PC のアプリで解消してください')];
+    return ['ok', tr('{target} にマージしました', { target })];
+  }
+  const prResultMessage = (r) => ['ok', r && r.created === false ? tr('PR を更新しました') : tr('PR を作りました')];
   const canSendFollow = (c) => !!c && (c.status === 'review' || c.status === 'failed' || c.status === 'done' || waitingBackground(c));
 
   // 下の入力欄で何をするか: 'btw'（実行中の作業に差し込む）/ 'send'（追加指示）/ 'off'（送れない）
@@ -280,7 +332,13 @@
     hasPlanPending,
     canSendFollow,
     canMerge,
-    canPushPr,
+    hasOpenPr,
+    prAction,
+    mergeRequest,
+    prRequest,
+    confirmAndSend,
+    mergeResultMessage,
+    prResultMessage,
     waitingBackground,
     composerMode,
     specAnswerMessage,

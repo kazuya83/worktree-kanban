@@ -290,6 +290,7 @@ struct OverviewPane: View {
     @State private var merging = false
     @State private var makingPR = false
     @State private var confirmComplete = false
+    @State private var confirmUpdatePR = false
     @State private var confirmStop = false
 
     var body: some View {
@@ -334,6 +335,15 @@ struct OverviewPane: View {
         } message: {
             Text("マージせずに「完了」の列へ移します。")
         }
+        .confirmationDialog("PR を更新しますか？", isPresented: $confirmUpdatePR, titleVisibility: .visible) {
+            Button("PR を更新する（Face ID）") {
+                let id = card.id
+                Task { await model.runAuthenticated("pr:\(id)", reason: String(localized: "PR を更新します")) { try await $0.updatePullRequest(cardId: id) } }
+            }
+            Button("キャンセル", role: .cancel) {}
+        } message: {
+            Text("「\(card.branch)」を push して、開いている PR に追加の修正を反映します。")
+        }
         .confirmationDialog("エージェントを止めますか？", isPresented: $confirmStop, titleVisibility: .visible) {
             Button("止める", role: .destructive) { Task { await model.run("stop:\(card.id)") { try await $0.stopCard(card.id) } } }
             Button("キャンセル", role: .cancel) {}
@@ -362,9 +372,14 @@ struct OverviewPane: View {
                 Button { merging = true } label: { Label("マージ…", systemImage: "arrow.triangle.merge") }
                     .accessibilityIdentifier("merge")
             }
-            if card.prUrl.isEmpty && !card.branch.isEmpty && model.allows("card:pr") {
+            // 開いている PR があれば「PR を更新」（追加の修正を push する）。閉じた・マージ済みの PR なら新しい PR を作る
+            if !card.hasOpenPR && !card.branch.isEmpty && model.allows("card:pr") {
                 Button { makingPR = true } label: { Label("PR を作る…", systemImage: "arrow.up.right.square") }
                     .accessibilityIdentifier("createPR")
+            }
+            if card.hasOpenPR && card.mergedInto.isEmpty && !card.branch.isEmpty && model.allows("card:pr") {
+                Button { confirmUpdatePR = true } label: { Label("PR を更新…", systemImage: "arrow.up.circle") }
+                    .accessibilityIdentifier("updatePR")
             }
             if model.allows("card:complete") {
                 Button { confirmComplete = true } label: { Label("完了にする", systemImage: "checkmark.circle") }

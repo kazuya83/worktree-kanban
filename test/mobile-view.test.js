@@ -224,13 +224,14 @@ test('CSP（script-src / style-src が self だけ）に合う: インライン�
   assert.match(read('mobile/assets/app.css'), /prefers-color-scheme: dark/);
 });
 
-test('canMerge / canPushPr: レビュー待ち・エラーで worktree とブランチがあり、まだマージしていないタスクだけ', () => {
-  const base = { status: 'review', worktreePath: '/w', branch: 'agent/x' };
+test('canMerge / prAction: レビュー待ち・エラーで worktree とブランチがあり、まだマージしていないタスクだけにボタンを出す', () => {
+  const base = { id: 'c1', status: 'review', worktreePath: '/w', branch: 'agent/x' };
   assert.strictEqual(BM.canMerge(base), true);
-  assert.strictEqual(BM.canPushPr(base), true);
+  assert.strictEqual(BM.prAction(base), 'create');
   assert.strictEqual(BM.canMerge({ ...base, status: 'failed' }), true);
   for (const c of [
     { ...base, status: 'running' },
+    { ...base, status: 'todo' },
     { ...base, status: 'done' },
     { ...base, worktreePath: '' },
     { ...base, branch: '' },
@@ -243,15 +244,83 @@ test('canMerge / canPushPr: レビュー待ち・エラーで worktree とブラ
     null,
   ]) {
     assert.strictEqual(BM.canMerge(c), false, JSON.stringify(c));
-    assert.strictEqual(BM.canPushPr(c), false, JSON.stringify(c));
+    assert.strictEqual(BM.prAction(c), null, JSON.stringify(c));
+    assert.strictEqual(BM.prRequest(c), null, JSON.stringify(c));
   }
-  // PR があっても出す（追加の修正を push して PR を更新する。PC の「PR を更新…」と同じ）
-  const withPr = { ...base, prUrl: 'https://github.com/o/r/pull/1' };
-  assert.strictEqual(BM.canPushPr(withPr), true);
-  assert.strictEqual(BM.canMerge(withPr), true);
 });
 
-test('スマホのブラウザ版のマージは、確認に出した push の値を rememberPush: false で送る', () => {
+test('prAction / prRequest: 既存の PR の状態で、更新と新しい PR の作成を分ける', () => {
+  const base = { id: 'c1', title: 'T', status: 'review', worktreePath: '/w', branch: 'agent/x', baseBranch: 'main' };
+  const url = 'https://github.com/o/r/pull/1';
+  // 開いている PR・状態をまだ確かめていない PR は、push して更新する（マージ先は送らず、ホストが PR のものを使う）
+  for (const prState of ['OPEN', undefined, null, '']) {
+    const c = { ...base, prUrl: url, prState, prBase: 'develop' };
+    assert.strictEqual(BM.prAction(c), 'update', String(prState));
+    const req = BM.prRequest(c);
+    assert.deepStrictEqual(req.arg, { id: 'c1' });
+    assert.strictEqual(req.channel, 'card:pr');
+    assert.match(req.confirm, /PR を更新しますか/);
+    assert.strictEqual(req.busy, 'PR を更新しています…');
+  }
+  // 閉じた・マージ済みの PR は、新しい PR を作ると確かめる（前の PR のマージ先へ）
+  for (const prState of ['CLOSED', 'MERGED']) {
+    const c = { ...base, prUrl: url, prState, prBase: 'develop' };
+    assert.strictEqual(BM.prAction(c), 'create', prState);
+    const req = BM.prRequest(c);
+    assert.deepStrictEqual(req.arg, { id: 'c1', base: 'develop' });
+    assert.match(req.confirm, /^前の PR は閉じているので、新しい PR を作ります。\n/);
+    assert.match(req.confirm, /develop への PR を作りますか/);
+  }
+  // PR が無いときは、タスクのマージ先へ作る
+  const req = BM.prRequest(base);
+  assert.strictEqual(req.mode, 'create');
+  assert.deepStrictEqual(req.arg, { id: 'c1', base: 'main' });
+  assert.doesNotMatch(req.confirm, /前の PR/);
+  // 結果の知らせ
+  assert.deepStrictEqual(BM.prResultMessage({ url, created: false }), ['ok', 'PR を更新しました']);
+  assert.deepStrictEqual(BM.prResultMessage({ url, created: true }), ['ok', 'PR を作りました']);
+});
+
+test('mergeRequest: 確認に出した push の値を rememberPush: false で送る', () => {
+  const c = { id: 'c1', title: 'T', status: 'review', worktreePath: '/w', branch: 'agent/x', baseBranch: 'main' };
+  const on = BM.mergeRequest(c, { pushAfterMerge: true });
+  assert.deepStrictEqual(on.arg, { id: 'c1', target: 'main', push: true, rememberPush: false });
+  assert.strictEqual(on.channel, 'card:merge');
+  assert.match(on.confirm, /main にマージしますか/);
+  assert.match(on.confirm, /origin にも push します/);
+  const off = BM.mergeRequest(c, { pushAfterMerge: false });
+  assert.deepStrictEqual(off.arg, { id: 'c1', target: 'main', push: false, rememberPush: false });
+  assert.match(off.confirm, /push はしません/);
+  assert.strictEqual(BM.mergeRequest(c, {}).arg.push, true, '設定が無ければ PC の既定と同じく push する');
+  // コンフリクトはスマホで解消できないので、PC で解消してもらう
+  const [kind, text] = BM.mergeResultMessage({ conflict: { files: ['a'] } }, 'main');
+  assert.strictEqual(kind, 'error');
+  assert.match(text, /PC のアプリで解消してください/);
+  assert.deepStrictEqual(BM.mergeResultMessage({ merged: true }, 'main'), ['ok', 'main にマージしました']);
+});
+
+test('confirmAndSend: 確認をやめたら送らない。OK なら確認の文を見せてから、決まった中身を送る', async () => {
+  const c = { id: 'c1', title: 'T', status: 'review', worktreePath: '/w', branch: 'agent/x', baseBranch: 'main' };
+  for (const req of [BM.mergeRequest(c, { pushAfterMerge: false }), BM.prRequest(c), BM.prRequest({ ...c, prUrl: 'https://x/pull/1', prState: 'OPEN' })]) {
+    const sent = [];
+    const asked = [];
+    const send = async (ch, arg) => {
+      sent.push([ch, arg]);
+      return { ok: 1 };
+    };
+    assert.strictEqual(await BM.confirmAndSend(req, (m) => (asked.push(m), false), send), null);
+    assert.deepStrictEqual(sent, [], 'キャンセルでは送らない');
+    assert.deepStrictEqual(await BM.confirmAndSend(req, (m) => (asked.push(m), true), send), { ok: 1 });
+    assert.deepStrictEqual(sent, [[req.channel, req.arg]]);
+    assert.deepStrictEqual(asked, [req.confirm, req.confirm]);
+  }
+  assert.strictEqual(await BM.confirmAndSend(null, () => true, async () => 1), null, '出さないボタンは送らない');
+});
+
+test('スマホのブラウザ版のマージ・PR のボタンは BoardModel の中身をそのまま送る', () => {
   const src = read('mobile/assets/app.js');
-  assert.match(src, /invoke\('card:merge', \{ id: c\.id, target, push, rememberPush: false \}\)/);
+  assert.match(src, /BM\.mergeRequest\(c, S\.board\.settings\)/);
+  assert.match(src, /BM\.prRequest\(c\)/);
+  assert.match(src, /if \(BM\.prAction\(c\)\) btns\.push\(prButton\(c\)\)/);
+  assert.doesNotMatch(src, /invoke\('card:(merge|pr)'/, '送る中身を画面で作り直さない');
 });

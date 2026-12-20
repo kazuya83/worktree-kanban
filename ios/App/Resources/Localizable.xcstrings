@@ -2500,6 +2500,56 @@
           }
         }
       }
+    },
+    "PR を更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update pull request…"
+          }
+        }
+      }
+    },
+    "PR を更新しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the pull request?"
+          }
+        }
+      }
+    },
+    "PR を更新する（Face ID）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update pull request (Face ID)"
+          }
+        }
+      }
+    },
+    "PR を更新します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the pull request"
+          }
+        }
+      }
+    },
+    "「%@」を push して、開いている PR に追加の修正を反映します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pushes “%@” and adds the new changes to the open pull request."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

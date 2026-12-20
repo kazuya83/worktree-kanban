@@ -28,6 +28,15 @@ final class JSONValueTests: XCTestCase {
 }
 
 final class CardDecodingTests: XCTestCase {
+    func testHasOpenPRSeparatesUpdateFromNewPR() throws {
+        let url = "https://github.com/o/r/pull/1"
+        XCTAssertFalse(try XCTUnwrap(Card(["id": "a", "status": "review"])).hasOpenPR, "PR が無ければ作る")
+        XCTAssertTrue(try XCTUnwrap(Card(["id": "a", "status": "review", "prUrl": .string(url), "prState": "OPEN"])).hasOpenPR)
+        XCTAssertTrue(try XCTUnwrap(Card(["id": "a", "status": "review", "prUrl": .string(url)])).hasOpenPR, "状態をまだ確かめていなければ、PC と同じく更新")
+        XCTAssertFalse(try XCTUnwrap(Card(["id": "a", "status": "review", "prUrl": .string(url), "prState": "CLOSED"])).hasOpenPR, "閉じた PR なら新しい PR を作る")
+        XCTAssertFalse(try XCTUnwrap(Card(["id": "a", "status": "review", "prUrl": .string(url), "prState": "MERGED"])).hasOpenPR)
+    }
+
     func testOnlyIdAndStatusAreRequired() throws {
         let card = try XCTUnwrap(Card(["id": "a", "status": "review"]))
         XCTAssertEqual(card.status, .review)

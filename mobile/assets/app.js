@@ -716,7 +716,7 @@
 
   function renderDetailHead(c) {
     const m = S.model;
-    const sig = JSON.stringify([I18n.getLanguage(), c.status, c.title, c.interrupted, c.afterDone, m.badge(c), m.canMove(c, 'done'), m.canMove(c, 'review'), c.worktreePath, terminalAllowed(), BM.canMerge(c), BM.canPushPr(c), c.prUrl || '', c.baseBranch || '', c.prBase || '', S.board.settings.pushAfterMerge !== false]);
+    const sig = JSON.stringify([I18n.getLanguage(), c.status, c.title, c.interrupted, c.afterDone, m.badge(c), m.canMove(c, 'done'), m.canMove(c, 'review'), c.worktreePath, terminalAllowed(), BM.canMerge(c), BM.prAction(c), c.prUrl || '', c.prState || '', c.baseBranch || '', c.prBase || '', S.board.settings.pushAfterMerge !== false]);
     if (sig === S.headSig) return;
     S.headSig = sig;
     const [bcls, blabel] = m.badge(c);
@@ -739,7 +739,7 @@
         }, icon('stop'), tr('停止')),
       );
     if (BM.canMerge(c)) btns.push(mergeButton(c));
-    if (BM.canPushPr(c)) btns.push(prButton(c));
+    if (BM.prAction(c)) btns.push(prButton(c));
     if (c.prUrl && /^https:\/\//.test(c.prUrl)) btns.push(h('a.btn', { href: c.prUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('branch'), tr('PR を開く')));
     if (m.canMove(c, 'done'))
       btns.push(
@@ -760,45 +760,37 @@
     box.classList.toggle('hidden', !btns.length);
   }
 
-  // マージ: 行き先はタスクのマージ先（ベースブランチ）。push は PC のマージで最後に選んだものを確認に出し、その値で行う
-  // （rememberPush: false で、PC の設定は書き換えない。origin が無ければホストが push しない）
+  // マージ: 行き先はタスクのマージ先（ベースブランチ）。送るもの・確認の文は BoardModel.mergeRequest（テストあり）
   function mergeButton(c) {
     return h('button.btn.primary', {
       type: 'button',
       onclick: async (e) => {
-        const target = c.baseBranch || '';
-        const push = S.board.settings.pushAfterMerge !== false;
-        const msg = [
-          tr('「{title}」のブランチ {branch} を {target} にマージしますか？', { title: c.title || '', branch: c.branch || '', target: target || '?' }),
-          push ? tr('マージしたあと、origin にも push します（origin があるとき）。') : tr('push はしません（PC のマージの設定と同じ）。'),
-        ].join('\n');
-        if (!confirm(msg)) return;
-        const r = await run(() => invoke('card:merge', { id: c.id, target, push, rememberPush: false }), '', e.currentTarget);
+        const btn = e.currentTarget;
+        const req = BM.mergeRequest(c, S.board.settings);
+        const r = await BM.confirmAndSend(req, (msg) => confirm(msg), (ch, arg) => run(() => invoke(ch, arg), '', btn));
         if (!r) return;
-        if (r.conflict) toast(tr('コンフリクトしたので、マージを止めました。タスクの画面で解消してください'));
-        else toast(tr('{target} にマージしました', { target }), 'ok');
+        const [kind, text] = BM.mergeResultMessage(r, req.target);
+        toast(text, kind);
       },
     }, icon('branch'), tr('マージする'));
   }
 
-  // PR を作る・更新する: ブランチを push して、マージ先への PR を作る（PR があれば push して更新する。PC の「PR を更新…」と同じ）。
-  // 題名と本文は PC と同じく自動で書く（PR のテンプレートとルールに従う）
+  // PR を作る・更新する（BoardModel.prRequest。開いている PR があれば push して更新し、閉じていれば新しい PR を作る）
   function prButton(c) {
-    const update = !!c.prUrl;
+    const req = BM.prRequest(c);
     return h('button.btn', {
       type: 'button',
       onclick: async (e) => {
-        const base = c.prBase || c.baseBranch || '';
-        const ask = update
-          ? tr('「{title}」のブランチ {branch} を push して、PR を更新しますか？', { title: c.title || '', branch: c.branch || '' })
-          : tr('「{title}」のブランチ {branch} を push して、{base} への PR を作りますか？題名と本文は自動で書きます。', { title: c.title || '', branch: c.branch || '', base: base || '?' });
-        if (!confirm(ask)) return;
-        toast(update ? tr('PR を更新しています…') : tr('PR を作っています…（1〜2 分かかることがあります）'), 'ok');
-        const r = await run(() => invoke('card:pr', { id: c.id, base }), '', e.currentTarget);
+        const btn = e.currentTarget;
+        const r = await BM.confirmAndSend(req, (msg) => confirm(msg), (ch, arg) => {
+          toast(req.busy, 'ok');
+          return run(() => invoke(ch, arg), '', btn);
+        });
         if (!r) return;
-        toast(r.created === false ? tr('PR を更新しました') : tr('PR を作りました'), 'ok');
+        const [kind, text] = BM.prResultMessage(r);
+        toast(text, kind);
       },
-    }, icon('send'), update ? tr('PR を更新') : tr('PR を作る'));
+    }, icon('send'), req.mode === 'update' ? tr('PR を更新') : tr('PR を作る'));
   }
 
   function renderTabs(c) {

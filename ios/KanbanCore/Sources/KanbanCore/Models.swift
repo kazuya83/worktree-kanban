@@ -162,6 +162,9 @@ public struct Card: Hashable, Sendable, Identifiable, Decodable {
     public var mergedInto: [String]
     public var prUrl: String
     public var prState: String
+    /// 開いている PR があるか（push すれば更新できる）。閉じた・マージ済みの PR なら、次は新しい PR を作る。
+    /// 状態をまだ確かめていない（prState が空）ときは、PC の「PR を更新…」と同じく開いているとみなす
+    public var hasOpenPR: Bool { !prUrl.isEmpty && prState != "CLOSED" && prState != "MERGED" }
     public var later: Bool
     public var afterDone: Bool
     public var unread: Bool
