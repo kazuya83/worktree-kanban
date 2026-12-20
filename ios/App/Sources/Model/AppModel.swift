@@ -180,7 +180,7 @@ final class AppModel {
         let sameAddress = prefs.profiles.first(where: { $0.sameSSHAddress(as: p) })
         let ownedProfile = owned.flatMap { id in prefs.profiles.first(where: { $0.id == id }) }
         if let old = sameAddress, old.id != owned {
-            if let mine = ownedProfile { await deleteProfile(mine) }
+            if let mine = ownedProfile { await forgetProfile(mine) }
             addProfile(old)
             return (old.id, true)
         } else if let old = sameAddress {
@@ -197,7 +197,7 @@ final class AppModel {
             p.pcId = nil
         }
         // 自分で足した接続先から、前からある同じアドレスの接続先に乗り換えたら、自分で足した方は消す（中途半端に残さない）
-        if let mine = ownedProfile, mine.id != p.id { await deleteProfile(mine) }
+        if let mine = ownedProfile, mine.id != p.id { await forgetProfile(mine) }
         addProfile(p)
         return (p.id, false)
     }
@@ -210,7 +210,7 @@ final class AppModel {
 
     /// SSH の入力の画面を、つながらないまま閉じたとき。自分で足した接続先は消し、選んでいた接続先に戻す
     func cancelSSHProfile(id: String, added: Bool, previousCurrent: String?) async {
-        if added, let p = prefs.profiles.first(where: { $0.id == id }) { await deleteProfile(p) }
+        if added, let p = prefs.profiles.first(where: { $0.id == id }) { await forgetProfile(p) }
         if let previousCurrent, prefs.profiles.contains(where: { $0.id == previousCurrent }), prefs.currentProfileId != previousCurrent {
             selectProfile(previousCurrent)
         }
@@ -259,6 +259,13 @@ final class AppModel {
 
     func deleteProfile(_ p: ConnectionProfile) async {
         if refuseWhileLocked() { return }
+        await forgetProfile(p)
+    }
+
+    /// 接続先を消す（ロック中でも消す）。人が一覧から消すときは deleteProfile（ロック中は断る）。
+    /// これは、つなげなかった QR・SSH の接続先や、同じ PC と確かめた古い接続先の後始末に使う
+    /// （ペアリングの途中で背面に回ってロックされても、中途半端な接続先を残さない）
+    private func forgetProfile(_ p: ConnectionProfile) async {
         guard prefs.profiles.contains(where: { $0.id == p.id }) else { return }
         if profile?.id == p.id, let s = store { await s.forget() }
         await backend.forget(p, remaining: prefs.profiles.filter { $0.id != p.id })
@@ -318,25 +325,31 @@ final class AppModel {
         addProfile(p)
         let result = await pairReadingPcId(code: link.code)
         if let error = result.error {
-            if let added = prefs.profiles.first(where: { $0.id == p.id }) { await deleteProfile(added) }
+            if let added = prefs.profiles.first(where: { $0.id == p.id }) { await forgetProfile(added) }
             if let before, prefs.profiles.contains(where: { $0.id == before }), prefs.currentProfileId != before { selectProfile(before) }
             return error
         }
         if let old = candidate, prefs.profiles.contains(where: { $0.id == old.id }),
-           Self.isSamePc(old: old.pcId, connected: result.pcId) {
+           Self.isSamePc(old: old.pcId, connected: result.pcId, chosen: replaceId == old.id) {
             updateProfileInPlace(p.id) {
                 $0.name = old.name
                 if $0.pcId == nil { $0.pcId = result.pcId }
             }
-            await deleteProfile(old)
+            await forgetProfile(old)
         }
         return nil
     }
 
     /// 置き換える候補の接続先（目印 old）が、今つないだ PC（目印 connected）と同じ PC とみなせるか。
-    /// 候補に目印が無い（前の版で足した接続先）ときは、人が選んだものなのでそのまま置き換える
-    nonisolated static func isSamePc(old: String?, connected: String?) -> Bool {
-        guard let old else { return true }
+    /// - 人が選んだ候補（chosen。qrReplaceCandidates から選んだもの・トークンの入れ直し）: 両方に目印があって食い違うときだけ断る
+    ///   （どちらかに目印が無ければ、確かめようがないので、人の選んだとおりに置き換える）
+    /// - QR の目印で自動で見つけた候補: つないだ PC が同じ目印を返したときだけ置き換える
+    nonisolated static func isSamePc(old: String?, connected: String?, chosen: Bool) -> Bool {
+        if chosen {
+            guard let old, let connected else { return true }
+            return old == connected
+        }
+        guard let old else { return false }
         return connected == old
     }
 

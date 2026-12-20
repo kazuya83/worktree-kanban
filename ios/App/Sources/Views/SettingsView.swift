@@ -191,6 +191,8 @@ struct AddProfileView: View {
     /// 画面を開いたときに選んでいた接続先（つながらないまま閉じたら、これに戻す）
     @State private var previousCurrent: String?
     @State private var rememberedPrevious = false
+    /// つながって閉じた（閉じたときに後始末をしない）
+    @State private var connected = false
     @State private var name = ""
     @State private var host = ""
     @State private var port = "22"
@@ -263,6 +265,8 @@ struct AddProfileView: View {
             .hostKeyConfirmation()
         }
         .interactiveDismissDisabled(working)
+        // 下へスワイプして閉じたときは cancel() を通らないので、閉じたときに後始末をする
+        .onDisappear { cleanUpIfNotConnected() }
     }
 
     private var canConnect: Bool {
@@ -295,18 +299,22 @@ struct AddProfileView: View {
             } else {
                 // 前からある接続先の名前は、つながってから替える（失敗してキャンセルしたら前のまま）
                 if used.existed { model.applySSHName(newName, to: used.id) }
+                connected = true
                 dismiss()
             }
         }
     }
 
-    /// つながらないまま閉じたら、足した接続先を消す（中途半端な接続先を残さない）
+    /// 「キャンセル」。後始末は、閉じたとき（onDisappear）に下へスワイプして閉じたときと同じく行う
     private func cancel() {
-        if rememberedPrevious {
-            let (id, mine, prev) = (profileId, added, previousCurrent)
-            Task { await model.cancelSSHProfile(id: id, added: mine, previousCurrent: prev) }
-        }
         dismiss()
+    }
+
+    /// つながらないまま閉じたら（キャンセル・下へスワイプ）、足した接続先を消し、選んでいた接続先に戻す（中途半端な接続先を残さない）
+    private func cleanUpIfNotConnected() {
+        guard !connected, rememberedPrevious else { return }
+        let (id, mine, prev) = (profileId, added, previousCurrent)
+        Task { await model.cancelSSHProfile(id: id, added: mine, previousCurrent: prev) }
     }
 }
 
