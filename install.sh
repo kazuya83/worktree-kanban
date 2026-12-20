@@ -108,15 +108,18 @@ case "${os}" in
     app_name="$(basename "${src}" .app)"
     # Replacing the app while it is running breaks the window of the old process, so quit it first (including previous names)
     relaunch=""
+    # Match the main process by its full command line, not by process name: the iOS Simulator app and the
+    # permission MCP helper (the app binary run as Node with arguments) share the name and never quit here
+    app_running() { pgrep -fx ".*/${1}\.app/Contents/MacOS/${1}" >/dev/null 2>&1; }
     for n in "${APP_NAME}" "${OLD_APP_NAMES[@]}"; do
-      pgrep -x "${n}" >/dev/null 2>&1 || continue
+      app_running "${n}" || continue
       info "${n} is running, so it will quit before the update (if a task is running, the app will ask you to confirm)"
       osascript -e "tell application \"${n}\" to quit" >/dev/null 2>&1 || true
       for _ in $(seq 1 30); do
-        pgrep -x "${n}" >/dev/null 2>&1 || break
+        app_running "${n}" || break
         sleep 1
       done
-      if pgrep -x "${n}" >/dev/null 2>&1; then
+      if app_running "${n}"; then
         hdiutil detach "${mnt}" -quiet || true
         die "${n} did not quit. Quit the app (⌘Q) and run this again"
       fi
