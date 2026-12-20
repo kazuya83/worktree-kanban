@@ -84,6 +84,7 @@ A large update: a new look, and many features that cut the time people keep agen
 
 ### Changed
 
+- iPhone app: board tasks are now separate cards like on the PC — a status badge on top, the title, then the branch, agent and cost, with a colored left edge for the state and an orange outline on tasks waiting for you.
 - New look: design tokens (colors, radii, shadows, spacing, type scale, motion), a navy-to-purple palette with a gradient accent in both dark and light themes (text meets WCAG AA), and cards that show their state with a colored edge and a soft glow.
 - Smoother feel: dragged cards lift and tilt, the target column lights up, dropped cards bounce, cards glide between columns when their state changes, running badges pulse, and modals and toasts fade in and out. Empty columns show a waiting robot and a hint for the next step. The amount of motion follows the "Effects" setting.
 
