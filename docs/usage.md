@@ -235,7 +235,8 @@ When you open a repository for the first time, the agent reads it and writes a "
 ## The repository's "what was learned" notes
 When a task is completed or sent back (you send a follow-up asking for fixes to a task in review), the agent writes down short "pitfalls in this repository" (for example, "Run tests with npm run test:unit; e2e is slow, so do not use it"). This keeps the same send-backs from happening again.
 
-- The suggestions appear at the end of the task's "Chat" tab (and in 🔔). Edit each one if needed, then choose "Approve and add" or "Skip"
+- The suggestions appear in the task's "Learnings & ADR" tab (and in 🔔). The tab gets a dot while something awaits approval, and the end of the "Chat" tab shows only a one-line notice. Edit each one if needed, then choose "Approve and add" or "Skip"
+- If suggestions are still awaiting approval when you open "Merge…" or "Create PR", you can also choose "Approve and add", "Skip", or "Decide later" there
 - Only the approved ones are added as bullet points to `.worktree-kanban/notes.md` in the repository. Items already in the notes are not added again
 - The notes are passed along with the first instruction of the next tasks. You can also edit the file by hand. Commit it to share the same notes with your team
 - To write the suggestions, the task's agent is called once more on its own (it does not change files; if there is nothing worth noting, nothing appears)
@@ -244,7 +245,7 @@ When a task is completed or sent back (you send a follow-up asking for fixes to 
 ## Architecture decision records (ADR)
 When a task is ready for review, the agent drafts a short document (an ADR: Architecture Decision Record) on what was chosen and why the alternatives were not. Six months later, when you wonder "why is it like this?", the answer is in the repository.
 
-- The draft appears at the end of the task's "Chat" tab as awaiting approval (and in 🔔). Edit the title and body (Markdown) if needed, then choose "Approve and commit" or "Don't keep"
+- The draft appears in the task's "Learnings & ADR" tab as awaiting approval (and in 🔔; the end of the "Chat" tab shows only a one-line notice). Edit the title and body (Markdown) if needed, then choose "Approve and commit" or "Don't keep"
 - It contains a title, the date, the task name, context, the decision, the alternatives not chosen and why, and the consequences. If there is no design decision worth recording (a small fix, for example), nothing appears
 - Approving writes it to `docs/adr/NNNN-short-title.md` in the worktree (numbered from 0001; non-English titles are kept in the file name) and commits it to the task branch as `docs: ADR NNNN title`. It is part of the merge or PR and shows in the diff
 - When the task is sent back and is ready for review again, the draft is rewritten. If an ADR was already approved, the revision updates that file ("Don't keep" leaves it as it was)

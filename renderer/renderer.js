@@ -2044,6 +2044,10 @@ function updateTabsFor(c) {
   $('compareTab').classList.toggle('hidden', !vc);
   if (!vc && state.tab === 'compare') setTab('chat');
   if (!subs && state.tab === 'subtasks') setTab('progress');
+  // 「学び・ADR」タブは、学んだことの提案か ADR の下書きがあったタスクにだけ出す
+  const learn = hasLearnTab(c);
+  $('learnTab').classList.toggle('hidden', !learn);
+  if (!learn && state.tab === 'learn') setTab('chat');
   if (subs && state.subTabFor === c.id) {
     state.subTabFor = null;
     setTab('subtasks');
@@ -3520,6 +3524,7 @@ $('detailBody').addEventListener('keydown', (e) => {
   if (c) sendReplyAnswer(form, c);
 });
 function logActionClick(e) {
+  if (e.target.closest('[data-learnopen]')) return openLearnTab();
   const ad = e.target.closest('[data-adract]');
   if (ad) {
     const c = card(state.selected);
@@ -3836,8 +3841,7 @@ function chatActionsHtml(c) {
     backgroundBoxHtml(c),
     completeBoxHtml(c),
     fixTaskBoxHtml(c),
-    learningsBoxHtml(c),
-    adrBoxHtml(c),
+    learnNoticeHtml(c),
   ];
   return parts.join('');
 }
@@ -3938,6 +3942,25 @@ function adrChoiceHtml(c, prefix) {
     <label class="check"><input type="radio" name="${prefix}AdrAct" value="later" /> ${esc(tr('今は決めない（ADR は含めない）'))}</label>
     <details class="adr-edit"><summary>${esc(a.title)}</summary>${adrFieldsHtml(a, prefix)}</details></div>`;
 }
+// マージ・PR の画面に出す、承認待ちの学んだこと（その場で「承認して足す／見送る／今は決めない」を選ぶ）
+function learnChoiceHtml(c, prefix) {
+  const items = pendingLearnings(c);
+  if (!items.length) return '';
+  return `<div class="adr-choice learn-choice"><b>${esc(tr('承認待ちの学んだことが {n} 件あります', { n: items.length }))}</b>
+    <label class="check"><input type="radio" name="${prefix}LearnAct" value="add" checked /> ${esc(tr('承認して足す'))}</label>
+    <label class="check"><input type="radio" name="${prefix}LearnAct" value="skip" /> ${esc(tr('見送る'))}</label>
+    <label class="check"><input type="radio" name="${prefix}LearnAct" value="later" /> ${esc(tr('今は決めない'))}</label>
+    <details class="adr-edit"><summary>${esc(tr('提案を見る'))}</summary><ul class="learn-choice-list">${items.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul></details></div>`;
+}
+// 選んだとおりに学んだことを片付ける（「今は決めない」や、承認待ちがないときは何もしない）。失敗したら false
+async function settleLearnChoice(c, prefix) {
+  if (!pendingLearnings(c).length) return true;
+  const el = document.querySelector(`input[name="${prefix}LearnAct"]:checked`);
+  const act = el ? el.value : 'add';
+  if (act === 'later') return true;
+  const r = await run(() => api.settleLearnings(c.id, { ids: pendingLearnings(c).map((x) => x.id), approve: act === 'add' }));
+  return !!r;
+}
 function readAdrChoice(c, prefix) {
   if (!pendingAdr(c)) return undefined;
   const el = document.querySelector(`input[name="${prefix}AdrAct"]:checked`);
@@ -3945,6 +3968,26 @@ function readAdrChoice(c, prefix) {
   if (act === 'later') return undefined;
   if (act === 'dismiss') return { approve: false };
   return { approve: true, title: $(`${prefix}AdrTitle`).value, body: $(`${prefix}AdrBody`).value };
+}
+// 「学び・ADR」タブ: 学んだことの提案と ADR の下書きは、チャットではなくこのタブで直して承認・見送りする
+const hasLearnPending = (c) => !!(c && (pendingLearnings(c).length || pendingAdr(c)));
+// タブを出すか（前に提案や下書きがあったタスク。片付けたあとも「承認待ちはありません」を見せる）
+const hasLearnTab = (c) => !!(c && ((c.learnings || []).length || c.adr));
+function learnTabHtml(c) {
+  const html = learningsBoxHtml(c) + adrBoxHtml(c);
+  return html || `<div class="muted pad">${esc(tr('承認待ちの学び・ADR はありません'))}</div>`;
+}
+// チャットの最後に出す1行の知らせ（押すと「学び・ADR」タブを開く）
+function learnNoticeHtml(c) {
+  if (!hasLearnPending(c)) return '';
+  const n = pendingLearnings(c).length;
+  const what = [n ? tr('学び {n} 件', { n }) : '', pendingAdr(c) ? tr('ADR 1 件') : ''].filter(Boolean).join(tr('・'));
+  return `<div class="d-learn-notice">${icon('bulb')}<span>${esc(tr('{what}が承認待ちです', { what }))}</span><button class="btn small" data-learnopen="1">${esc(tr('開く'))}</button></div>`;
+}
+function openLearnTab() {
+  setTab('learn');
+  renderDetailHead();
+  renderDetailBody();
 }
 async function learningsAction(c, btn) {
   if (btn.disabled) return;
@@ -3999,8 +4042,9 @@ function chatPending(c) {
   return !!(c && ((c.questions || []).length || isSpecPending(c) || hasPlanPending(c) || hasSubtaskProposal(c) || (c.awaitingReply && (c.status === 'review' || c.status === 'failed'))));
 }
 function hasChatActions(c) {
-  return !!(c && (chatPending(c) || isInterrupted(c) || budgetBoxHtml(c) || conflictBoxHtml(c) || subtaskConflictHtml(c) || subtaskNeedsCheck(c) || pendingLearnings(c).length || pendingAdr(c) || activeOverlaps(c).length));
+  return !!(c && (chatPending(c) || isInterrupted(c) || budgetBoxHtml(c) || conflictBoxHtml(c) || subtaskConflictHtml(c) || subtaskNeedsCheck(c) || activeOverlaps(c).length));
 }
+const LEARN_TAB_TITLE = tr('エージェントが書いた「学んだこと」の提案と、設計の判断の記録（ADR）の下書きを、直して承認・見送りします');
 // 中身が変わったときだけ描き直す（選びかけのラジオや入力中の文字を消さない）
 function drawLogActions(c, force) {
   const tab = $('logTab');
@@ -4011,11 +4055,15 @@ function drawLogActions(c, force) {
   const cattn = hasChatActions(c);
   ctab.classList.toggle('attn', cattn);
   ctab.title = cattn ? (chatPending(c) ? tr('チャットの最後に、答えてほしい質問があります') : tr('チャットの最後に、あなたの操作を待っているものがあります')) : CHAT_TAB_TITLE;
+  const ltab = $('learnTab');
+  const lattn = hasLearnPending(c);
+  ltab.classList.toggle('attn', lattn);
+  ltab.title = lattn ? tr('承認待ちの学び・ADR があります') : LEARN_TAB_TITLE;
   if (state.tab === 'chat') updateChatTab(c);
-  if (state.tab !== 'log' && state.tab !== 'chat') return;
+  if (state.tab !== 'log' && state.tab !== 'chat' && state.tab !== 'learn') return;
   const box = $('logActions');
   if (!box) return;
-  const html = state.tab === 'chat' ? chatActionsHtml(c) : logActionsHtml(c);
+  const html = state.tab === 'chat' ? chatActionsHtml(c) : state.tab === 'learn' ? learnTabHtml(c) : logActionsHtml(c);
   if (!force && box.dataset.card === c.id && box.dataset.tab === state.tab && box.dataset.html === html) return;
   const body = $('detailBody');
   const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
@@ -5044,6 +5092,9 @@ async function renderDetailBody() {
     $('btwSend').onclick = send;
     onSendKey($('btwInput'), send);
     if (live) $('btwInput').focus();
+  } else if (state.tab === 'learn') {
+    body.innerHTML = '<div id="logActions" class="log-actions learn-tab"></div>';
+    drawLogActions(c, true);
   } else if (state.tab === 'progress') {
     renderProgress(c, { force: true });
   } else if (state.tab === 'subtasks') {
@@ -6758,6 +6809,7 @@ async function openMerge(c) {
      ${info.hasOrigin ? '' : `<p class="muted small">${tr('このリポジトリには origin がないので、ローカルのブランチにだけマージします。')}</p>`}
      <label class="check"><input type="checkbox" id="mKeep" />${tr(' マージ後もタスクを続ける（worktree とブランチを残す）')}</label>
      ${adrChoiceHtml(c, 'm')}
+     ${learnChoiceHtml(c, 'm')}
      <p class="muted small" id="mHint"></p>
      <div class="modal-actions"><button class="btn ghost" id="mCancel">${tr('キャンセル')}</button><button class="btn" id="mQueue" title="${esc(tr('順番が来たら、マージ先に追いつく → テスト（セットアップ・実行のスクリプト）→ マージ を自動で進めます'))}">${tr('マージキューに入れる')}</button><button class="btn primary" id="mOk">${tr('マージ')}</button></div>`,
     () => {
@@ -6790,6 +6842,10 @@ async function openMerge(c) {
           $('mQueue').disabled = false;
           return;
         }
+        if (!(await settleLearnChoice(c, 'm'))) {
+          $('mQueue').disabled = false;
+          return;
+        }
         const res = await run(() => api.queueMerge(c.id, { target, keep: $('mKeep').checked, push: $('mPush').checked }));
         if (!res) {
           $('mQueue').disabled = false;
@@ -6803,6 +6859,10 @@ async function openMerge(c) {
         const target = isNew ? $('mNew').value.trim() : $('mTarget').value;
         if (!target) return toast(tr('ブランチ名を入力してください'));
         $('mOk').disabled = true;
+        if (!(await settleLearnChoice(c, 'm'))) {
+          $('mOk').disabled = false;
+          return;
+        }
         const push = $('mPush').checked;
         $('mOk').textContent = push ? tr('マージして push しています…') : tr('マージしています…');
         const res = await runBusy(push ? tr('{target} にマージして push しています…', { target }) : tr('{target} にマージしています…', { target }), () => api.merge(c.id, { target, createNew: isNew, keep: $('mKeep').checked, push, adr: readAdrChoice(c, 'm') }));
@@ -6844,6 +6904,7 @@ async function openPr(c) {
      <label class="field"><span>${tr('本文')}</span><textarea id="pBody" rows="10">${esc(body)}</textarea></label>
      <p class="muted small pr-draft"><span id="pDraftNote"></span> <button class="btn small ghost" type="button" id="pRedraft" hidden>${tr('書き直してもらう')}</button></p>`}
      ${adrChoiceHtml(c, 'p')}
+     ${learnChoiceHtml(c, 'p')}
      <label class="check"><input type="checkbox" id="pKeep" checked />${prTr(c, tr(' PR を作ったあともタスクを続ける（worktree とブランチを残す）'))}</label>
      <p class="muted small" id="pHint"></p>
      <div class="modal-actions"><button class="btn ghost" id="pCancel">${tr('キャンセル')}</button><button class="btn primary" id="pOk">${updating ? tr('push して更新') : prTr(c, tr('PR を作成'))}</button></div>`,
@@ -6898,6 +6959,10 @@ async function openPr(c) {
       $('pCancel').onclick = closeModal;
       $('pOk').onclick = async () => {
         $('pOk').disabled = true;
+        if (!(await settleLearnChoice(c, 'p'))) {
+          $('pOk').disabled = false;
+          return;
+        }
         const r = await runBusy(updating ? prTr(c, tr('push して PR を更新しています…')) : prTr(c, tr('push して PR を作成しています…')), () =>
           api.createPr(c.id, {
             base: $('pBase').value,
