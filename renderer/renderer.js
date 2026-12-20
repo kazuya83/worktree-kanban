@@ -3973,6 +3973,21 @@ async function settleLearnChoice(c, prefix) {
   for (const lid of ids) learnSettled.add(`${c.id}:${lid}`);
   return true;
 }
+// マージキューに入れる前に片付けた ADR の下書き（「カードの ID:下書きの ID」）。
+// 片付けたあとに学びの片付けやキューへの追加が失敗してやり直しても、同じ下書きをもう一度送らない
+const adrSettled = new Set();
+// 画面で選んだとおりに ADR の下書きを片付ける（「今は決めない」・出した下書きがもう片付いている・書き直されたときは何もしない）。失敗したら false
+async function settleAdrChoice(c, prefix) {
+  const shown = pendingAdr(c);
+  if (!shown) return true;
+  const now = pendingAdr(card(c.id) || c);
+  if (!now || now.id !== shown.id || adrSettled.has(`${c.id}:${shown.id}`)) return true;
+  const adr = readAdrChoice(c, prefix);
+  if (!adr) return true;
+  if (!(await run(() => api.settleAdr(c.id, adr)))) return false;
+  adrSettled.add(`${c.id}:${shown.id}`);
+  return true;
+}
 function readAdrChoice(c, prefix) {
   if (!pendingAdr(c)) return undefined;
   const el = document.querySelector(`input[name="${prefix}AdrAct"]:checked`);
@@ -4085,8 +4100,8 @@ function drawLogActions(c, force) {
   box.dataset.html = html;
   box.innerHTML = html;
   box.classList.toggle('hidden', !html);
-  // 新しく承認や質問が出たら、見えるところまで送る
-  if (atBottom || grew) body.scrollTop = body.scrollHeight;
+  // 新しく承認や質問が出たら、見えるところまで送る（「学び・ADR」タブは提案を上から読むので送らない）
+  if (state.tab !== 'learn' && (atBottom || grew)) body.scrollTop = body.scrollHeight;
 }
 // 実行中に届いたログを1件ずつ足す（ツールの結果は、呼び出しの折りたたみの中に入れ直す）
 function appendChatLog(body, c, entry) {
@@ -5107,6 +5122,7 @@ async function renderDetailBody() {
   } else if (state.tab === 'learn') {
     body.innerHTML = '<div id="logActions" class="log-actions learn-tab"></div>';
     drawLogActions(c, true);
+    body.scrollTop = 0; // 提案が多くても、先頭から見せる
   } else if (state.tab === 'progress') {
     renderProgress(c, { force: true });
   } else if (state.tab === 'subtasks') {
@@ -6849,8 +6865,7 @@ async function openMerge(c) {
         const target = $('mTarget').value;
         $('mQueue').disabled = true;
         // ADR の下書きは、キューに入れる前に承認（コミット）か「残さない」を済ませる
-        const adr = readAdrChoice(c, 'm');
-        if (adr && !(await run(() => api.settleAdr(c.id, adr)))) {
+        if (!(await settleAdrChoice(c, 'm'))) {
           $('mQueue').disabled = false;
           return;
         }

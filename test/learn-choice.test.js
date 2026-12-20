@@ -109,3 +109,78 @@ test('画面を開いたあとに増えた提案は、見ていないので片�
   assert.strictEqual(await only.settleLearnChoice(shown, 'p'), true);
   assert.deepStrictEqual(only.calls, []);
 });
+
+// ---- ADR の下書き（settleAdrChoice）: マージキューに入れる前に片付ける ----
+const pendingAdr = (c) => (c && c.adr && c.adr.state === 'pending' ? c.adr : null);
+const createAdr = new Function('pendingAdr', 'card', 'readAdrChoice', 'run', 'api', 'adrSettled', `${fnSource('settleAdrChoice')}\nreturn settleAdrChoice;`);
+const adrCard = (state = 'pending', id = 'd1') => ({ id: 'c1', adr: { id, title: 'T', body: 'B', state } });
+
+function adrHarness({ cardNow = adrCard(), choice = { approve: true, title: 'T', body: 'B' }, fail = false } = {}) {
+  const calls = [];
+  const h = { cardNow, choice, fail, calls };
+  const run = async (fn) => {
+    try {
+      return await fn();
+    } catch {
+      return undefined;
+    }
+  };
+  const api = {
+    settleAdr: async (id, p) => {
+      calls.push([id, p]);
+      if (h.fail) throw new Error('失敗');
+      return { committed: true };
+    },
+  };
+  h.settle = createAdr(pendingAdr, () => h.cardNow, () => h.choice, run, api, new Set());
+  return h;
+}
+
+test('ADR を片付けたあとに学びの片付けが失敗してキューに入れ直しても、ADR を送り直さない', async () => {
+  const shown = adrCard(); // 画面を開いたときのカード（下書きは承認待ちのまま）
+  const h = adrHarness();
+  assert.strictEqual(await h.settle(shown, 'm'), true);
+  assert.strictEqual(h.calls.length, 1);
+  // 学びの片付けが失敗した → ボードの更新が届く前に、もう一度「マージキューに入れる」
+  assert.strictEqual(await h.settle(shown, 'm'), true);
+  // ボードの更新が届いて、下書きが片付いたあとも送らない
+  h.cardNow = adrCard('approved');
+  assert.strictEqual(await h.settle(shown, 'm'), true);
+  assert.strictEqual(h.calls.length, 1);
+});
+
+test('ADR の片付けに失敗したら false を返し、やり直すともう一度送る', async () => {
+  const h = adrHarness({ fail: true });
+  assert.strictEqual(await h.settle(adrCard(), 'm'), false);
+  h.fail = false;
+  assert.strictEqual(await h.settle(adrCard(), 'm'), true);
+  assert.strictEqual(h.calls.length, 2);
+});
+
+test('ADR: 「今は決めない」、下書きがない、開いたあとに書き直された下書きは送らない', async () => {
+  const later = adrHarness({ choice: null }); // readAdrChoice は「今は決めない」で何も返さない
+  assert.strictEqual(await later.settle(adrCard(), 'm'), true);
+  assert.deepStrictEqual(later.calls, []);
+  const none = adrHarness();
+  assert.strictEqual(await none.settle({ id: 'c1' }, 'm'), true);
+  assert.deepStrictEqual(none.calls, []);
+  const rewritten = adrHarness({ cardNow: adrCard('pending', 'd2') });
+  assert.strictEqual(await rewritten.settle(adrCard(), 'm'), true);
+  assert.deepStrictEqual(rewritten.calls, []);
+});
+
+test('マージキューに入れるときは、ADR も学びも片付けを送り直さない関数を通す', () => {
+  const i = src.indexOf("$('mQueue').onclick");
+  const block = src.slice(i, src.indexOf('api.queueMerge', i));
+  assert.match(block, /settleAdrChoice\(c, 'm'\)/);
+  assert.match(block, /settleLearnChoice\(c, 'm'\)/);
+  assert.doesNotMatch(block, /api\.settleAdr\(/);
+});
+
+// ---- 「学び・ADR」タブは先頭から見せる ----
+test('「学び・ADR」タブは開いたとき先頭から出し、提案が出ても下まで送らない', () => {
+  const body = fnSource('renderDetailBody');
+  const learn = body.slice(body.indexOf("state.tab === 'learn'"), body.indexOf("state.tab === 'progress'"));
+  assert.match(learn, /drawLogActions\(c, true\);\s*\n\s*body\.scrollTop = 0;/);
+  assert.match(fnSource('drawLogActions'), /state\.tab !== 'learn' && \(atBottom \|\| grew\)\) body\.scrollTop = body\.scrollHeight/);
+});
