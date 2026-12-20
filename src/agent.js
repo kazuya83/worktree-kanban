@@ -7103,7 +7103,7 @@ class AgentManager extends EventEmitter {
       // 本文を渡されなかったとき（CLI・API から）も、PR テンプレートとドキュメントのルールに従って書く
       const noBody = !(opts.body != null && String(opts.body).trim());
       // 前の PR が閉じている・マージ済みなら新しい PR になるので、そのときも書く
-      const def = noBody && !hasOpenPr(c) ? await this.prDraft(id, { base }) : this.prDefaults(c);
+      const def = noBody && !opts.updateOnly && !hasOpenPr(c) ? await this.prDraft(id, { base }) : this.prDefaults(c);
       const fields = {
         head: c.branch,
         base,
@@ -7112,7 +7112,10 @@ class AgentManager extends EventEmitter {
       };
       const host = await this.codeHostOf(top);
       let pr;
-      if (host) {
+      if (opts.updateOnly) {
+        // 更新するだけ: push で開いている PR に反映される。PR を作る操作は呼ばない（PR の状態を取れなかった・確かめたあとに閉じられたときも、新しい PR は作らない）
+        pr = { url: c.prUrl, created: false };
+      } else if (host) {
         pr = await this.trackers.call(host, 'createMergeRequest', { repoPath: top }, fields);
       } else {
         const slug = await github.repoSlug(top).catch(() => null);
@@ -7121,7 +7124,8 @@ class AgentManager extends EventEmitter {
       this.log(c, 'system', pr.created ? this.prText(c, tr('PR を作成しました: {url}'), { url: pr.url }) : this.prText(c, tr('開いている PR を更新しました: {url}'), { url: pr.url }));
       c.prUrl = pr.url;
       c.prBase = base;
-      c.prState = 'OPEN';
+      // 更新するだけのときは、PR の状態は GitHub から取り直すまで変えない（閉じられていても OPEN にしない）
+      if (!opts.updateOnly) c.prState = 'OPEN';
       c.prMergedAt = null;
       c.prCheckError = null;
       // push したので、コンフリクトしているかと CI の結果は GitHub でもう一度確かめる

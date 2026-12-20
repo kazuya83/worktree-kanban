@@ -329,6 +329,7 @@ struct OverviewPane: View {
         .listStyle(.insetGrouped)
         .sheet(isPresented: $merging) { MergeSheet(card: card).sheetOperationAlert() }
         .sheet(isPresented: $makingPR) { PRSheet(card: card).sheetOperationAlert() }
+        // 完了は確認だけで送る（Face ID はマージ・PR・「常に許可」だけ。完了は「レビュー」の列へ戻せば続けられる。ADR 0013）
         .confirmationDialog("タスクを完了にしますか？", isPresented: $confirmComplete, titleVisibility: .visible) {
             Button("完了にする") { Task { await model.run("complete:\(card.id)") { try await $0.completeCard(card.id) } } }
             Button("キャンセル", role: .cancel) {}

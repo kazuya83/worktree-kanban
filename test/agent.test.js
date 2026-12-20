@@ -1969,6 +1969,13 @@ test('閉じた・マージ済みの PR のあとに作る新しい PR も、PR 
 
 test('PR を更新するだけ（updateOnly）: PR が閉じていたら、push も新しい PR の作成もせずに止める', async () => {
   const { agents, c, setPr, tmp } = await setupPr('pr update only');
+  // gh の呼び出しを記録する（更新するだけのときは PR を作る操作を呼ばない）
+  const ghLog = path.join(tmp, 'gh-update.log');
+  const ghBin = path.join(tmp, 'gh-update');
+  fs.writeFileSync(ghBin, `#!/bin/sh\necho "$@" >> "${ghLog}"\nif [ "$1 $2" = "pr create" ]; then echo 'https://github.com/o/r/pull/99'; exit 0; fi\nexit 1\n`, { mode: 0o755 });
+  agents.opts.ghPath = ghBin;
+  const ghCalls = () => (fs.existsSync(ghLog) ? fs.readFileSync(ghLog, 'utf8') : '');
+  const url0 = c.prUrl;
   const remote = path.join(tmp, 'remote.git');
   const remoteSha = () => execFileSync('git', ['rev-parse', `refs/heads/${c.branch}`], { cwd: remote }).toString().trim();
   const before = remoteSha();
@@ -1988,8 +1995,25 @@ test('PR を更新するだけ（updateOnly）: PR が閉じていたら、push 
   await assert.rejects(agents.createPullRequest(c.id, { updateOnly: true }), /閉じているかマージ済み/);
   assert.strictEqual(remoteSha(), before);
   c.prState = 'OPEN';
-  await agents.createPullRequest(c.id, { updateOnly: true });
+  const drafted = [];
+  const realDraft = agents.prDraft.bind(agents);
+  agents.prDraft = async (...a) => (drafted.push(a), realDraft(...a));
+  const r = await agents.createPullRequest(c.id, { updateOnly: true });
   assert.notStrictEqual(remoteSha(), before, '開いていれば push して更新する');
+  assert.deepStrictEqual(r, { url: url0, created: false }, '前の PR のまま');
+  assert.strictEqual(c.prUrl, url0);
+  assert.doesNotMatch(ghCalls(), /pr create/, 'PR を作る操作は呼ばない');
+  assert.deepStrictEqual(drafted, [], '本文も書かない');
+
+  // GitHub に聞けず、覚えている状態も分からない（実は閉じられている）: push だけして、新しい PR は作らない
+  c.prState = null;
+  fs.writeFileSync(path.join(c.worktreePath, 'more2.txt'), 'more\n');
+  const mid = remoteSha();
+  const r2 = await agents.createPullRequest(c.id, { updateOnly: true });
+  assert.deepStrictEqual(r2, { url: url0, created: false });
+  assert.notStrictEqual(remoteSha(), mid);
+  assert.doesNotMatch(ghCalls(), /pr create/);
+  assert.strictEqual(c.prState, null, '確かめていない状態を OPEN にしない');
 
   // PR が無ければ止める
   const url = c.prUrl;
