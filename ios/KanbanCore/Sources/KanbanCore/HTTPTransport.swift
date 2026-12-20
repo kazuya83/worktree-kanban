@@ -13,10 +13,13 @@ public struct MobilePairLink: Sendable, Hashable {
     public var baseURL: URL
     /// 1回だけ使えるペアリングコード（8文字）
     public var code: String
+    /// PC の目印（#pc=<ID>）。同じ PC の接続先を増やさずに URL を置き換えるのに使う。前の版の PC の QR には無い（nil）
+    public var pcId: String?
 
-    public init(baseURL: URL, code: String) {
+    public init(baseURL: URL, code: String, pcId: String? = nil) {
         self.baseURL = baseURL
         self.code = code
+        self.pcId = pcId
     }
 
     /// QR コードの文字から読む。https で、#pair=<コード> があるものだけ（ほかの QR は nil）
@@ -25,14 +28,17 @@ public struct MobilePairLink: Sendable, Hashable {
         guard let comps = URLComponents(string: s), comps.scheme?.lowercased() == "https",
               let host = comps.host, !host.isEmpty, let fragment = comps.fragment else { return nil }
         var code = ""
+        var pcId = ""
         for part in fragment.split(separator: "&") {
             let kv = part.split(separator: "=", maxSplits: 1).map(String.init)
-            if kv.count == 2, kv[0] == "pair" { code = kv[1].removingPercentEncoding ?? kv[1] }
+            guard kv.count == 2 else { continue }
+            if kv[0] == "pair" { code = kv[1].removingPercentEncoding ?? kv[1] }
+            if kv[0] == "pc" { pcId = kv[1].removingPercentEncoding ?? kv[1] }
         }
         code = code.trimmingCharacters(in: .whitespaces)
         guard !code.isEmpty else { return nil }
         guard let base = MobilePairLink.baseURL(from: s) else { return nil }
-        self.init(baseURL: base, code: code)
+        self.init(baseURL: base, code: code, pcId: nonEmpty(pcId.trimmingCharacters(in: .whitespaces)))
     }
 
     /// https://host[:port] だけにする（パス・クエリ・# は外す）
@@ -100,14 +106,14 @@ public final class HTTPTransport: BoardTransport, @unchecked Sendable {
                 throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
             }
             lock.withLock { token = t }
-            let channels = try await readSession()
+            let info = try await readSession()
             startPolling()
-            return Session(token: t, channels: channels)
+            return Session(token: t, channels: info.channels, pcId: info.pcId ?? nonEmpty(data["pcId"]?.stringValue))
         case .token(let t):
             lock.withLock { token = t }
-            let channels = try await readSession()
+            let info = try await readSession()
             startPolling()
-            return Session(channels: channels)
+            return Session(channels: info.channels, pcId: info.pcId)
         }
     }
 
@@ -150,12 +156,13 @@ public final class HTTPTransport: BoardTransport, @unchecked Sendable {
         if lock.withLock({ closed }) { throw TransportError.notConnected }
     }
 
-    /// GET /api/v1/session でトークンを確かめ、使える操作を受け取る
-    private func readSession() async throws -> Set<String>? {
+    /// GET /api/v1/session でトークンを確かめ、使える操作と PC の目印（pcId。前の版の PC は送らない）を受け取る
+    private func readSession() async throws -> (channels: Set<String>?, pcId: String?) {
         do {
             let s = try await request("GET", "/api/v1/session")
-            guard let list = s["channels"]?.arrayValue else { return nil }
-            return Set(list.compactMap(\.stringValue))
+            let pcId = nonEmpty(s["pcId"]?.stringValue)
+            guard let list = s["channels"]?.arrayValue else { return (nil, pcId) }
+            return (Set(list.compactMap(\.stringValue)), pcId)
         } catch HTTPFailure.unauthorized(let m) {
             throw TransportError.badToken(m)
         } catch HTTPFailure.status(_, let m) {
@@ -238,4 +245,10 @@ public final class HTTPTransport: BoardTransport, @unchecked Sendable {
             epoch = data["epoch"]?.stringValue ?? epoch
         }
     }
+}
+
+/// 空の文字は nil にする（pcId の読み取り）
+func nonEmpty(_ s: String?) -> String? {
+    guard let s, !s.isEmpty else { return nil }
+    return s
 }

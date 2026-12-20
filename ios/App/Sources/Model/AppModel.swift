@@ -124,10 +124,11 @@ final class AppModel {
         guard let next else { return }
         let s = BoardStore(transport: backend.makeTransport(for: next), tokens: backend.tokenStore(for: next), cache: BoardCache.forProfile(next.id))
         store = s
+        let storeProfileId = next.id
         updatesTask = Task { [weak self] in
             for await snap in await s.updates() {
                 guard let self else { return }
-                self.apply(snap)
+                self.apply(snap, profileId: storeProfileId)
                 if self.stayOffline, snap.connection.isConnected {
                     await s.suspend()
                 }
@@ -166,6 +167,89 @@ final class AppModel {
         activateCurrentProfile()
     }
 
+    /// SSH の接続先を足す（設定の「SSH の接続先を追加」）。user@host:port が同じ接続先がもうあれば、増やさずにそれを置き換える
+    /// （名前を空にしたときは前の名前を、覚えた PC の目印はそのまま残す）。
+    /// 返すのは使った接続先の id と、前からあった接続先か（あったものは、つながらないまま閉じても消さない）
+    /// owned は、この入力の画面が前に新しく足した接続先の id（入れ直して押し直したとき）。それだけは別のアドレスでも置き換え、
+    /// ほかの接続先は、アドレスが違えば上書きしない（前からある接続先につなげず、アドレスを直して押し直したとき）
+    /// 前からある接続先は、ここでは書き換えない（選んでつなぐだけ）。入れた名前は、つながってから applySSHName で付ける
+    /// （認証に失敗してキャンセルしても、前の設定のまま残す）
+    @discardableResult
+    func addSSHProfile(_ p: ConnectionProfile, owned: String? = nil) async -> (id: String, existed: Bool) {
+        var p = p
+        let sameAddress = prefs.profiles.first(where: { $0.sameSSHAddress(as: p) })
+        let ownedProfile = owned.flatMap { id in prefs.profiles.first(where: { $0.id == id }) }
+        if let old = sameAddress, old.id != owned {
+            if let mine = ownedProfile { await forgetProfile(mine) }
+            addProfile(old)
+            return (old.id, true)
+        } else if let old = sameAddress {
+            p.id = old.id
+            if p.name.isEmpty { p.name = old.name }
+            if p.pcId == nil { p.pcId = old.pcId }
+        } else if let mine = ownedProfile {
+            // 自分で足した接続先のアドレスを直した。前のアドレスで覚えた PC の目印は使わない
+            p.id = mine.id
+            p.pcId = nil
+        } else if prefs.profiles.contains(where: { $0.id == p.id }) {
+            // 前からある別のアドレスの接続先の id。上書きせず、新しく足す
+            p.id = UUID().uuidString
+            p.pcId = nil
+        }
+        // 自分で足した接続先から、前からある同じアドレスの接続先に乗り換えたら、自分で足した方は消す（中途半端に残さない）
+        if let mine = ownedProfile, mine.id != p.id { await forgetProfile(mine) }
+        addProfile(p)
+        return (p.id, false)
+    }
+
+    /// 前からある SSH の接続先につながったあと、入れた名前を付ける（空なら前の名前のまま）
+    func applySSHName(_ name: String, to id: String) {
+        guard !name.isEmpty, prefs.profiles.first(where: { $0.id == id })?.name != name else { return }
+        updateProfileInPlace(id) { $0.name = name }
+    }
+
+    /// SSH の入力の画面を、つながらないまま閉じたとき。自分で足した接続先は消し、選んでいた接続先に戻す
+    func cancelSSHProfile(id: String, added: Bool, previousCurrent: String?) async {
+        if added, let p = prefs.profiles.first(where: { $0.id == id }) { await forgetProfile(p) }
+        if let previousCurrent, prefs.profiles.contains(where: { $0.id == previousCurrent }), prefs.currentProfileId != previousCurrent {
+            selectProfile(previousCurrent)
+        }
+    }
+
+    /// QR コードを読んだとき、置き換えるか新しく足すかを人に聞く必要がある接続先。聞かなくてよいなら空。
+    /// - 同じ URL の接続先がある・置き換える接続先が決まっている → 聞かない
+    /// - QR に PC の目印があり、同じ目印の接続先がある → 自動で置き換えるので聞かない
+    /// - QR に目印がある（新しい版の PC）→ どの PC か分からない接続先（前の版で足した、目印の無いもの）だけを出す
+    /// - QR に目印が無い（前の版の PC）→ Cloudflare 経由の接続先を全部出す
+    func qrReplaceCandidates(for link: MobilePairLink, replacing replaceId: String? = nil) -> [ConnectionProfile] {
+        guard replaceId == nil else { return [] }
+        let url = link.baseURL.absoluteString
+        let tunnels = prefs.profiles.filter(\.isTunnel)
+        if tunnels.contains(where: { $0.tunnelURL == url }) { return [] }
+        guard let pcId = link.pcId else { return tunnels }
+        if tunnels.contains(where: { $0.pcId == pcId }) { return [] }
+        return tunnels.filter { $0.pcId == nil }
+    }
+
+    /// つないだ PC の目印を今の接続先に覚え、同じ PC・同じつなぎ方の古い接続先を片付ける（QR を読み直すたびに増えないように）
+    /// profileId は、その pcId を受け取った接続先。処理するときに今の接続先と違えば（切り替えた直後）何もしない
+    private func rememberPcId(_ pcId: String?, for profileId: String) async {
+        guard let pcId, !pcId.isEmpty, !prefs.demoMode, var current = profile, current.id == profileId, !current.isDemo,
+              prefs.profiles.contains(where: { $0.id == current.id }) else { return }
+        if current.pcId != pcId {
+            current.pcId = pcId
+            updateProfileInPlace(current.id) { $0.pcId = pcId }
+        }
+        // ロック中は消さない（次にボードが届いたときに片付ける）
+        if locked { return }
+        let stale = prefs.profiles.filter { ConnectionProfile.isSamePcDuplicate($0, of: current, pcId: pcId) }
+        for old in stale {
+            // 消している間に接続先を切り替えたら、そこでやめる
+            guard profile?.id == profileId else { return }
+            await deleteProfile(old)
+        }
+    }
+
     func selectProfile(_ id: String) {
         prefs.currentProfileId = id
         prefs.demoMode = false
@@ -175,6 +259,14 @@ final class AppModel {
 
     func deleteProfile(_ p: ConnectionProfile) async {
         if refuseWhileLocked() { return }
+        await forgetProfile(p)
+    }
+
+    /// 接続先を消す（ロック中でも消す）。人が一覧から消すときは deleteProfile（ロック中は断る）。
+    /// これは、つなげなかった QR・SSH の接続先や、同じ PC と確かめた古い接続先の後始末に使う
+    /// （ペアリングの途中で背面に回ってロックされても、中途半端な接続先を残さない）
+    private func forgetProfile(_ p: ConnectionProfile) async {
+        guard prefs.profiles.contains(where: { $0.id == p.id }) else { return }
         if profile?.id == p.id, let s = store { await s.forget() }
         await backend.forget(p, remaining: prefs.profiles.filter { $0.id != p.id })
         BoardCache.forProfile(p.id).clear()
@@ -190,8 +282,13 @@ final class AppModel {
     /// 6桁のコードでペアリングする。初めてのホストなら、途中で指紋を確かめる問いを出す。
     /// 失敗したら理由の文を返す（シートの中に出す。成功なら nil）
     func pair(code: String) async -> String? {
-        if locked { return String(localized: "ロックを解除してから操作してください") }
-        guard let s = store else { return String(localized: "接続先がありません") }
+        await pairReadingPcId(code: code).error
+    }
+
+    /// pair と同じ。成功したら、つないだ PC の目印（前の版の PC なら nil）も返す
+    private func pairReadingPcId(code: String) async -> (error: String?, pcId: String?) {
+        if locked { return (String(localized: "ロックを解除してから操作してください"), nil) }
+        guard let s = store else { return (String(localized: "接続先がありません"), nil) }
         pairing = true
         hostKeys.beginInteractive()
         defer {
@@ -199,42 +296,70 @@ final class AppModel {
             pairing = false
         }
         do {
-            try await s.pair(code: code)
+            let pcId = try await s.pair(code: code)
             showPairing = false
-            return nil
+            return (nil, pcId)
         } catch is CancellationError {
             // 途中で背面に回った・接続先を替えたので、結果は捨てた（BoardStore.pair）
-            return String(localized: "ペアリングを中断しました。PC で新しいコードを出して、もう一度入れてください")
+            return (String(localized: "ペアリングを中断しました。PC で新しいコードを出して、もう一度入れてください"), nil)
         } catch {
-            return error.localizedDescription
+            return (error.localizedDescription, nil)
         }
     }
 
-    /// QR コード（PC の「スマホから使う」）のリンクでつなぐ。Cloudflare 経由の接続先を足して（同じ URL ならそれを使い）、
-    /// コードでペアリングする。replacing に今の Cloudflare 経由の接続先を渡すと、その URL を新しいものに替える
-    /// （Quick Tunnel は PC のアプリを起動し直すたびに URL が変わるため）。
-    /// 失敗したら理由の文を返す。新しく足した接続先は、つなげなければ消す（中途半端に残さない）
+    /// QR コード（PC の「スマホから使う」）のリンクでつなぐ。同じ URL の接続先があればそれを使う。
+    /// 置き換える候補（QR の PC の目印 pc= と同じ目印の接続先か、replacing で選んだ接続先）があるときも、
+    /// まず新しい接続先としてペアリングし、つないだ PC が返す目印で同じ PC だと確かめてから、古い接続先を消して名前を引き継ぐ。
+    /// 目印が食い違えば（別の PC）、古い接続先は残す。つなげなければ、新しい接続先を消して元のままにする（中途半端に残さない）
     func connectByQR(_ link: MobilePairLink, replacing replaceId: String? = nil) async -> String? {
         if locked { return String(localized: "ロックを解除してから操作してください") }
         let url = link.baseURL.absoluteString
-        var isNew = false
-        let p: ConnectionProfile
-        if let id = replaceId, let old = prefs.profiles.first(where: { $0.id == id && $0.isTunnel }) {
-            var changed = ConnectionProfile.tunnel(link.baseURL, id: old.id)
-            changed.name = old.name
-            p = changed
-        } else if let same = prefs.profiles.first(where: { $0.isTunnel && $0.tunnelURL == url }) {
-            p = same
-        } else {
-            p = ConnectionProfile.tunnel(link.baseURL)
-            isNew = true
+        if let same = prefs.profiles.first(where: { $0.isTunnel && $0.tunnelURL == url }) {
+            addProfile(same)
+            return await pair(code: link.code)
         }
+        let candidate = replaceId.flatMap { id in prefs.profiles.first(where: { $0.id == id && $0.isTunnel }) }
+            ?? link.pcId.flatMap { id in prefs.profiles.first(where: { $0.isTunnel && $0.pcId == id }) }
+        let before = prefs.currentProfileId
+        let p = ConnectionProfile.tunnel(link.baseURL)
         addProfile(p)
-        let error = await pair(code: link.code)
-        if error != nil, isNew, let added = prefs.profiles.first(where: { $0.id == p.id }) {
-            await deleteProfile(added)
+        let result = await pairReadingPcId(code: link.code)
+        if let error = result.error {
+            if let added = prefs.profiles.first(where: { $0.id == p.id }) { await forgetProfile(added) }
+            if let before, prefs.profiles.contains(where: { $0.id == before }), prefs.currentProfileId != before { selectProfile(before) }
+            return error
         }
-        return error
+        if let old = candidate, prefs.profiles.contains(where: { $0.id == old.id }),
+           Self.isSamePc(old: old.pcId, connected: result.pcId, chosen: replaceId == old.id) {
+            updateProfileInPlace(p.id) {
+                $0.name = old.name
+                if $0.pcId == nil { $0.pcId = result.pcId }
+            }
+            await forgetProfile(old)
+        }
+        return nil
+    }
+
+    /// 置き換える候補の接続先（目印 old）が、今つないだ PC（目印 connected）と同じ PC とみなせるか。
+    /// - 人が選んだ候補（chosen。qrReplaceCandidates から選んだもの・トークンの入れ直し）: 両方に目印があって食い違うときだけ断る
+    ///   （どちらかに目印が無ければ、確かめようがないので、人の選んだとおりに置き換える）
+    /// - QR の目印で自動で見つけた候補: つないだ PC が同じ目印を返したときだけ置き換える
+    nonisolated static func isSamePc(old: String?, connected: String?, chosen: Bool) -> Bool {
+        if chosen {
+            guard let old, let connected else { return true }
+            return old == connected
+        }
+        guard let old else { return false }
+        return connected == old
+    }
+
+    /// 接続先の項目を、つなぎ直さずに書き換える（名前・PC の目印）
+    private func updateProfileInPlace(_ id: String, _ change: (inout ConnectionProfile) -> Void) {
+        guard let i = prefs.profiles.firstIndex(where: { $0.id == id }) else { return }
+        change(&prefs.profiles[i])
+        // 今の接続先なら profile も替えて、activateCurrentProfile がつなぎ直さないようにする
+        if profile?.id == id { profile = prefs.profiles[i] }
+        savePrefs()
     }
 
     /// 「もう一度つなぐ」（人の手が要る失敗で止めたとき・待っている間）
@@ -305,13 +430,19 @@ final class AppModel {
 
     // MARK: - ボード
 
-    private func apply(_ snap: BoardSnapshot) {
+    /// profileId は、このスナップショットを出した BoardStore の接続先（切り替えた直後に、前の接続先の様子を今の接続先に混ぜない）
+    private func apply(_ snap: BoardSnapshot, profileId: String) {
         let boardChanged = snap.board != snapshot?.board
         // トークンが無効になった（BAD_TOKEN）ら、6桁のコードの入力に戻す
         if case .needsPairing(let message) = snap.connection, !message.isEmpty, !pairing, !showAddProfile, profile?.isDemo == false {
             if case .needsPairing = snapshot?.connection {} else { showPairing = true }
         }
         snapshot = snap
+        if snap.connection.isConnected, let pcId = snap.pcId, let current = profile, current.id == profileId, !current.isDemo {
+            let known = current.pcId == pcId
+            let hasStale = prefs.profiles.contains { ConnectionProfile.isSamePcDuplicate($0, of: current, pcId: pcId) }
+            if !known || hasStale { Task { await rememberPcId(pcId, for: profileId) } }
+        }
         if boardChanged { relayout() }
         if case .outcomeUnknown = snap.notice {
             alertMessage = StoreError.outcomeUnknown(channel: "").localizedDescription

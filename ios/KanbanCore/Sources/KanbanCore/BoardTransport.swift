@@ -39,11 +39,14 @@ public struct Session: Sendable, Hashable {
     /// この経路で使える操作（channel）。nil なら全部（SSH の入口）。
     /// Cloudflare 経由（スマホ用の API）では、マージ・PR・完了などが使えない
     public var channels: Set<String>?
+    /// ホストの PC の目印（pcId）。同じ PC の接続先を増やさずにまとめるのに使う。前の版の PC は送らないので nil
+    public var pcId: String?
 
-    public init(token: String? = nil, port: Int? = nil, channels: Set<String>? = nil) {
+    public init(token: String? = nil, port: Int? = nil, channels: Set<String>? = nil, pcId: String? = nil) {
         self.token = token
         self.port = port
         self.channels = channels
+        self.pcId = pcId
     }
 }
 

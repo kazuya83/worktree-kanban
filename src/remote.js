@@ -19,8 +19,8 @@ const AUTH_TIMEOUT_MS = 30 * 1000;
 const CONNECT_TIMEOUT_MS = 10 * 1000;
 // 遠隔へ渡さない設定（トークンなどの秘密）
 const SECRET_SETTINGS = ['remotePairTokens', 'remoteClientToken', 'remoteClientHistory', 'mobileDevices', 'apiDevices'];
-// マシンごとの設定。ホストへ転送しない（ホストのエラー文はホストの言語のまま）
-const LOCAL_SETTINGS = ['language'];
+// マシンごとの設定。ホストへ転送しない（ホストのエラー文はホストの言語のまま。pcId はこの PC の目印なので、ほかのマシンから変えさせない）
+const LOCAL_SETTINGS = ['language', 'pcId'];
 
 // 設定オブジェクトから、秘密とマシンごとの項目を抜いたコピー（元は変えない）
 function withoutMachineSettings(settings) {
@@ -363,9 +363,10 @@ class RemoteHost extends EventEmitter {
   // invoke(channel, arg) => Promise<any>
   // tokens: 永続化したペアリング済みトークン（配列）
   // onTokens(tokens): トークンが増えた・消えたときに呼ぶ
-  constructor({ invoke, port = DEFAULT_PORT, tokens = [], onTokens } = {}) {
+  constructor({ invoke, port = DEFAULT_PORT, tokens = [], onTokens, pcId = '' } = {}) {
     super();
     this.invoke = invoke;
+    this.pcId = pcId; // この PC の目印（ペアリング・認証の返事に入れる。スマホのアプリが同じ PC の接続先をまとめるのに使う）
     this.port = port;
     this.tokens = new Set((tokens || []).filter(Boolean));
     this.onTokens = onTokens;
@@ -475,7 +476,7 @@ class RemoteHost extends EventEmitter {
         authed = true;
         clearTimeout(authTimer);
         authedSockets.add(socket);
-        send(socket, { id, type: 'result', ok: true, data: { token, port: this.port } });
+        send(socket, { id, type: 'result', ok: true, data: { token, port: this.port, ...(this.pcId ? { pcId: this.pcId } : {}) } });
         this.emit('changed');
         return;
       }
@@ -489,7 +490,7 @@ class RemoteHost extends EventEmitter {
         authed = true;
         clearTimeout(authTimer);
         authedSockets.add(socket);
-        send(socket, { id, type: 'result', ok: true, data: { port: this.port } });
+        send(socket, { id, type: 'result', ok: true, data: { port: this.port, ...(this.pcId ? { pcId: this.pcId } : {}) } });
         this.emit('changed');
         return;
       }

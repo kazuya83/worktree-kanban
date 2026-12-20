@@ -93,6 +93,8 @@ public struct BoardSnapshot: Sendable, Hashable {
     public var lastError: String?
     /// 今の経路で使える操作（nil なら全部）。Cloudflare 経由ではマージ・PR・完了が無い
     public var availableChannels: Set<String>?
+    /// つないでいるホストの PC の目印（前の版の PC なら nil）。アプリが同じ PC の接続先をまとめるのに使う
+    public var pcId: String?
 
     /// 操作ボタンを押せるか（切れている間は押せない）
     public var canOperate: Bool { connection.isConnected }
@@ -203,8 +205,10 @@ public actor BoardStore {
 
     /// 6桁のコードでペアリングする。トークンを保存し、そのままつながった状態にする。
     /// 途中で背面に回る・接続先を忘れる（stopLoop()）・新しいペアリングを始めると、この呼び出しは
-    /// CancellationError で終わり、届いた結果（トークン・つなぎ直し）は捨てる
-    public func pair(code: String) async throws {
+    /// CancellationError で終わり、届いた結果（トークン・つなぎ直し）は捨てる。
+    /// 返すのは、つないだホストの PC の目印（前の版の PC なら nil）
+    @discardableResult
+    public func pair(code: String) async throws -> String? {
         // 最初の await より前に「ペアリング中」にする（前の接続を止めている間に start() が別の接続を始めないように）
         pairingEpoch += 1
         let epoch = pairingEpoch
@@ -223,9 +227,12 @@ public actor BoardStore {
         setConnection(.connecting(attempt: 0))
         let t = makeTransport()
         pairingTransport = t
+        let pcId: String?
         do {
             let session = try await t.connect(.pairingCode(code))
+            pcId = session.pcId
             snapshot.availableChannels = session.channels
+            snapshot.pcId = session.pcId
             if isStalePairing(epoch) { throw CancellationError() }
             guard let token = session.token, !token.isEmpty else {
                 throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
@@ -243,6 +250,7 @@ public actor BoardStore {
             throw error
         }
         loopTask = Task { await self.runLoop(initial: t) }
+        return pcId
     }
 
     /// このペアリングが、あとから止められた・新しいペアリングに替わったか
@@ -350,6 +358,7 @@ public actor BoardStore {
                 do {
                     let session = try await t.connect(.token(token))
                     snapshot.availableChannels = session.channels
+                    snapshot.pcId = session.pcId
                 } catch TransportError.badToken(let message) {
                     await t.close()
                     await tokens.deleteToken()

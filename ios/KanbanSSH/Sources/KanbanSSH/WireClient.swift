@@ -65,7 +65,7 @@ public final class WireClient: @unchecked Sendable {
                 guard let token = data["token"]?.stringValue, !token.isEmpty else {
                     throw TransportError.pairingFailed(CoreText.pick(ja: "ホストからトークンが届きませんでした", en: "The host did not return a token"))
                 }
-                return Session(token: token, port: data["port"]?.intValue)
+                return Session(token: token, port: data["port"]?.intValue, pcId: pcIdOf(data))
             } catch TransportError.remote(let message) {
                 // ペアリングの失敗（コードが違う・期限切れ・5回間違えて無効）
                 throw TransportError.pairingFailed(message)
@@ -73,7 +73,7 @@ public final class WireClient: @unchecked Sendable {
         case .token(let token):
             // BAD_TOKEN はそのまま TransportError.badToken で返す（BoardStore が自動の再接続をやめ、コードの入力に戻す）
             let data = try await request(timeout: timeout) { RemoteWire.authLine(id: $0, token: token) }
-            return Session(token: nil, port: data["port"]?.intValue)
+            return Session(token: nil, port: data["port"]?.intValue, pcId: pcIdOf(data))
         }
     }
 
@@ -114,4 +114,10 @@ public final class WireClient: @unchecked Sendable {
     }
 
     private var isClosed: Bool { lock.withLock { closed } }
+}
+
+/// ホストの返事にある PC の目印（前の版のホストは送らない。空なら nil）
+private func pcIdOf(_ data: JSONValue) -> String? {
+    guard let s = data["pcId"]?.stringValue, !s.isEmpty else { return nil }
+    return s
 }

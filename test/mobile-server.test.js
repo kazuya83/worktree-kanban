@@ -559,3 +559,19 @@ test('poll: トークンが要り、revoke したら待っている poll も 401
   ctx.server.revokeDevice(dev.deviceId);
   assert.strictEqual((await waiting).status, 401);
 });
+
+test('この PC の目印（pcId）を、ペアリングとセッションの返事に入れる（iPhone アプリが同じ PC の接続先を置き換えるのに使う）', async (t) => {
+  const ctx = await startServer({ pcId: 'pc-123' });
+  t.after(() => ctx.server.stop());
+  const dev = await pair(ctx);
+  assert.strictEqual(dev.pcId, 'pc-123');
+  const s = await api(ctx.base, '/api/v1/session', { token: dev.token });
+  assert.strictEqual(s.json.data.pcId, 'pc-123');
+});
+
+test('pcId を渡さないサーバーは、返事に pcId を入れない（前の版と同じ形）', async (t) => {
+  const ctx = await startServer();
+  t.after(() => ctx.server.stop());
+  const dev = await pair(ctx);
+  assert.ok(!('pcId' in dev));
+});

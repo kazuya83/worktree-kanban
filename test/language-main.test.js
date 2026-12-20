@@ -131,6 +131,8 @@ test('言語の読み書きは遠隔中でもこのマシンで行い、ホス�
   assert.strictEqual(isProxyChannel('app:setLanguage'), false);
   const stripped = stripLocalSettings({ language: 'fr', model: 'sonnet', baseBranch: 'main' });
   assert.deepStrictEqual(stripped, { model: 'sonnet', baseBranch: 'main' });
+  // pcId（この PC の目印）も、ほかのマシンから変えさせない
+  assert.deepStrictEqual(stripLocalSettings({ pcId: 'x', model: 'sonnet' }), { model: 'sonnet' });
   assert.strictEqual(stripLocalSettings({ model: 'sonnet' }).model, 'sonnet');
   assert.strictEqual(stripLocalSettings(null), null);
   assert.strictEqual(stripLocalSettings('en'), 'en');

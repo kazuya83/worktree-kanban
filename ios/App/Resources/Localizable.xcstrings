@@ -2460,6 +2460,46 @@
           }
         }
       }
+    },
+    "前の接続先を置き換えますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace an existing connection?"
+          }
+        }
+      }
+    },
+    "「%@」を置き換える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace “%@”"
+          }
+        }
+      }
+    },
+    "新しく足す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add as new"
+          }
+        }
+      }
+    },
+    "どの PC の接続先か分からないものがあります（前の版の PC のアプリ・前の版で足した接続先）。同じ PC なら、前の接続先を置き換えると一覧が増えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some connections cannot be matched to a PC (an older PC app, or a connection added by an older version). If it is the same PC, replace the existing connection so the list does not grow."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

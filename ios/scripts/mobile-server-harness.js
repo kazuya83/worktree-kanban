@@ -76,7 +76,7 @@ async function invoke(channel, arg) {
 }
 
 async function main() {
-  server = new MobileServer({ invoke, appVersion: '0.3.0', pollWaitMs: 2000 });
+  server = new MobileServer({ invoke, appVersion: '0.3.0', pollWaitMs: 2000, pcId: 'harness-pc' });
   const st = await server.start(0);
   const { code } = server.refreshPairCode();
   process.stdout.write(JSON.stringify({ port: st.port || server.port, pairCode: code }) + '\n');

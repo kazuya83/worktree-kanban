@@ -394,3 +394,20 @@ test('これまでの接続: 画面や遠隔へはトークンを渡さない', 
   const red = redactForRemote({ settings: { remoteClientHistory: list, x: 1 } });
   assert.ok(!('remoteClientHistory' in red.settings));
 });
+
+test('ホストは、ペアリングと認証の返事にこの PC の目印（pcId）を入れる', async () => {
+  const host = new RemoteHost({ port: 0, pcId: 'pc-abc', invoke: async () => ({}) });
+  await host.start(0);
+  try {
+    const client = new RemoteClient();
+    const paired = await client.connect({ host: '127.0.0.1', port: host.port, code: host.status().pairCode });
+    assert.strictEqual(paired.pcId, 'pc-abc');
+    client.disconnect();
+    const again = new RemoteClient();
+    const authed = await again.connect({ host: '127.0.0.1', port: host.port, token: paired.token });
+    assert.strictEqual(authed.pcId, 'pc-abc');
+    again.disconnect();
+  } finally {
+    await host.stop();
+  }
+});

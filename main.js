@@ -1,6 +1,7 @@
 // Electron メインプロセス
 const { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, powerMonitor, systemPreferences } = require('electron');
 const path = require('path');
+const crypto = require('crypto');
 
 // 承認用の MCP サーバーとして呼ばれたのに ELECTRON_RUN_AS_NODE が効かなかったとき
 // （Windows、特に WSL の中の claude から呼ばれたときに起きる）は、ウィンドウを開かない。
@@ -586,6 +587,7 @@ async function startRemoteHost() {
   if (!remoteHost) {
     remoteHost = new RemoteHost({
       port,
+      pcId: pcId(),
       tokens: store.settings.remotePairTokens || [],
       onTokens: (tokens) => {
         store.settings.remotePairTokens = tokens;
@@ -616,6 +618,15 @@ async function startRemoteHost() {
 const MOBILE_TOKEN_SECRET = 'mobile:namedTunnelToken';
 // 見るだけの操作。これ以外の操作は、どのスマホから行ったかを記録に残す
 const MOBILE_READ_CHANNELS = new Set(['board:get', 'away:summary', 'card:logs', 'card:diff', 'card:markSeen', 'notifications:read', 'skills:list', 'sessions:list']);
+
+// この PC の目印（最初に使うときに作って保存する。スマホのアプリが、同じ PC の接続先を増やさずに置き換えるのに使う）
+function pcId() {
+  if (!store.settings.pcId) {
+    store.settings.pcId = crypto.randomUUID();
+    store.save();
+  }
+  return store.settings.pcId;
+}
 
 function mobileCloudflared() {
   const found = findCloudflared(store.settings.cloudflaredPath || '');
@@ -648,7 +659,8 @@ function mobileStatus() {
     server,
     tunnel: mobileTunnel?.status() || { state: 'stopped', url: '', mode: store.settings.mobileTunnelMode, error: '' },
     cloudflared: mobileCloudflared(),
-    pair: mobilePair ? { ...mobilePair, url: url ? `${url}/#pair=${encodeURIComponent(mobilePair.code)}` : '' } : null,
+    // pc= はこの PC の目印。iPhone アプリが、QR を読むたびに接続先を増やさず、同じ PC の接続先の URL を置き換えるのに使う
+    pair: mobilePair ? { ...mobilePair, url: url ? `${url}/#pair=${encodeURIComponent(mobilePair.code)}&pc=${encodeURIComponent(pcId())}` : '' } : null,
   };
 }
 
@@ -694,6 +706,7 @@ async function startMobile() {
         store.save();
       },
       appVersion: app.getVersion(),
+      pcId: pcId(),
       getLanguage: () => store.settings.language,
       getTerminalEnabled: () => !!store.settings.mobileTerminalEnabled,
       invoke: (channel, arg, who) => {
