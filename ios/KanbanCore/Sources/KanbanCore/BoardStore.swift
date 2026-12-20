@@ -205,8 +205,10 @@ public actor BoardStore {
 
     /// 6桁のコードでペアリングする。トークンを保存し、そのままつながった状態にする。
     /// 途中で背面に回る・接続先を忘れる（stopLoop()）・新しいペアリングを始めると、この呼び出しは
-    /// CancellationError で終わり、届いた結果（トークン・つなぎ直し）は捨てる
-    public func pair(code: String) async throws {
+    /// CancellationError で終わり、届いた結果（トークン・つなぎ直し）は捨てる。
+    /// 返すのは、つないだホストの PC の目印（前の版の PC なら nil）
+    @discardableResult
+    public func pair(code: String) async throws -> String? {
         // 最初の await より前に「ペアリング中」にする（前の接続を止めている間に start() が別の接続を始めないように）
         pairingEpoch += 1
         let epoch = pairingEpoch
@@ -225,8 +227,10 @@ public actor BoardStore {
         setConnection(.connecting(attempt: 0))
         let t = makeTransport()
         pairingTransport = t
+        let pcId: String?
         do {
             let session = try await t.connect(.pairingCode(code))
+            pcId = session.pcId
             snapshot.availableChannels = session.channels
             snapshot.pcId = session.pcId
             if isStalePairing(epoch) { throw CancellationError() }
@@ -246,6 +250,7 @@ public actor BoardStore {
             throw error
         }
         loopTask = Task { await self.runLoop(initial: t) }
+        return pcId
     }
 
     /// このペアリングが、あとから止められた・新しいペアリングに替わったか

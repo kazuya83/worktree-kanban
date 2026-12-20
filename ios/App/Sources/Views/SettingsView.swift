@@ -188,6 +188,9 @@ struct AddProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var profileId = UUID().uuidString
     @State private var added = false
+    /// 画面を開いたときに選んでいた接続先（つながらないまま閉じたら、これに戻す）
+    @State private var previousCurrent: String?
+    @State private var rememberedPrevious = false
     @State private var name = ""
     @State private var host = ""
     @State private var port = "22"
@@ -270,6 +273,11 @@ struct AddProfileView: View {
 
     private func connect() {
         let p = ConnectionProfile(id: profileId, name: trimmed(name), host: trimmed(host), port: Int(port) ?? 22, user: trimmed(user))
+        if !rememberedPrevious {
+            previousCurrent = model.prefs.currentProfileId
+            rememberedPrevious = true
+        }
+        let newName = p.name
         working = true
         failure = nil
         let c = code
@@ -285,6 +293,8 @@ struct AddProfileView: View {
             if let error {
                 failure = error
             } else {
+                // 前からある接続先の名前は、つながってから替える（失敗してキャンセルしたら前のまま）
+                if used.existed { model.applySSHName(newName, to: used.id) }
                 dismiss()
             }
         }
@@ -292,8 +302,9 @@ struct AddProfileView: View {
 
     /// つながらないまま閉じたら、足した接続先を消す（中途半端な接続先を残さない）
     private func cancel() {
-        if added, let p = model.prefs.profiles.first(where: { $0.id == profileId }) {
-            Task { await model.deleteProfile(p) }
+        if rememberedPrevious {
+            let (id, mine, prev) = (profileId, added, previousCurrent)
+            Task { await model.cancelSSHProfile(id: id, added: mine, previousCurrent: prev) }
         }
         dismiss()
     }

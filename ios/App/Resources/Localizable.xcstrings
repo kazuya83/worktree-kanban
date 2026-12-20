@@ -2481,12 +2481,12 @@
         }
       }
     },
-    "この QR コードからは、どの PC か分かりません（PC のアプリが前の版です）。同じ PC なら、前の接続先を置き換えると一覧が増えません。": {
+    "どの PC の接続先か分からないものがあります（前の版の PC のアプリ・前の版で足した接続先）。同じ PC なら、前の接続先を置き換えると一覧が増えません。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This QR code does not say which PC it is from (the PC app is an older version). If it is the same PC, replace the existing connection so the list does not grow."
+            "value": "Some connections cannot be matched to a PC (an older PC app, or a connection added by an older version). If it is the same PC, replace the existing connection so the list does not grow."
           }
         }
       }

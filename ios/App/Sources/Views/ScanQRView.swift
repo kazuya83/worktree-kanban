@@ -18,7 +18,7 @@ struct ScanQRView: View {
     @State private var manualURL = ""
     @State private var manualCode = ""
     @State private var showManual = false
-    /// 目印の無い（前の版の PC の）QR を読んで、置き換えるか新しく足すかを聞いている間の QR
+    /// どの PC か分からない（目印の無い前の版の PC の QR か、目印の無い前の版で足した接続先がある）ときに、置き換えるか新しく足すかを聞いている間の QR
     @State private var asking: MobilePairLink?
     @State private var candidates: [ConnectionProfile] = []
 
@@ -110,7 +110,7 @@ struct ScanQRView: View {
             }
             Button("キャンセル", role: .cancel) { asking = nil }
         } message: { _ in
-            Text("この QR コードからは、どの PC か分かりません（PC のアプリが前の版です）。同じ PC なら、前の接続先を置き換えると一覧が増えません。")
+            Text("どの PC の接続先か分からないものがあります（前の版の PC のアプリ・前の版で足した接続先）。同じ PC なら、前の接続先を置き換えると一覧が増えません。")
         }
     }
 
@@ -179,7 +179,7 @@ struct ScanQRView: View {
 
     private func connect(_ link: MobilePairLink?) {
         guard let link, !working, asking == nil else { return }
-        // 前の版の PC の QR（どの PC か分からない）で、Cloudflare 経由の接続先がもうあれば、置き換えるか聞く
+        // どの PC か分からない接続先・QR があれば、置き換えるか聞く（AppModel.qrReplaceCandidates）
         let list = model.qrReplaceCandidates(for: link, replacing: replacing)
         if !list.isEmpty {
             candidates = list
