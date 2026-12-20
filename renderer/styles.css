@@ -1812,6 +1812,13 @@ body.term-resizing { cursor: ns-resize; user-select: none; }
 /* 「学んだこと」の提案 */
 .d-learn .ln-item { margin: 6px 0 8px; }
 .d-learn .ln-text { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: inherit; }
+/* 「学び・ADR」タブ（提案と下書きはチャットではなくここに出す） */
+.log-actions.learn-tab { padding-top: 12px; }
+/* チャットの最後の、承認待ちの学び・ADR の1行の知らせ */
+.d-learn-notice { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); }
+.d-learn-notice > span { flex: 1; }
+.learn-choice-list { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+.learn-choice-list li { margin: 2px 0; }
 
 /* 成果物のギャラリー（renderer/gallery-view.js） */
 .gl-inline { position: relative; min-height: 60vh; }
