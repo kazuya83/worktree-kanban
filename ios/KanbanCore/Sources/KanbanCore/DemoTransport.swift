@@ -352,6 +352,9 @@ public actor DemoHost {
             if let c = try? must(id), let open = c["prUrl"]?.stringValue, !open.isEmpty, c["prState"]?.stringValue == "OPEN" {
                 return ["url": .string(open), "created": false]
             }
+            if arg?["updateOnly"]?.boolValue == true {
+                throw TransportError.remote(L("PR は閉じているかマージ済みなので、更新しませんでした。新しい PR を作るときは「PR を作る」を押してください", "The pull request is closed or merged, so it was not updated. Use “Create pull request” to make a new one."))
+            }
             let url = "https://github.com/demo/shop-app/pull/\(42 + seq)"
             seq += 1
             try update(id) { c in

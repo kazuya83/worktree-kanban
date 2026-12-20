@@ -257,7 +257,7 @@ test('prAction / prRequest: 既存の PR の状態で、更新と新しい PR �
     const c = { ...base, prUrl: url, prState, prBase: 'develop' };
     assert.strictEqual(BM.prAction(c), 'update', String(prState));
     const req = BM.prRequest(c);
-    assert.deepStrictEqual(req.arg, { id: 'c1' });
+    assert.deepStrictEqual(req.arg, { id: 'c1', updateOnly: true });
     assert.strictEqual(req.channel, 'card:pr');
     assert.match(req.confirm, /PR を更新しますか/);
     assert.strictEqual(req.busy, 'PR を更新しています…');

@@ -2550,6 +2550,26 @@
           }
         }
       }
+    },
+    "コンフリクトしたので、マージを止めました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merge stopped because of a conflict"
+          }
+        }
+      }
+    },
+    "スマホでは解消できないので、PC の Worktree Kanban で解消してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can't be resolved on the phone. Resolve it in Worktree Kanban on the PC."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

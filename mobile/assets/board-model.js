@@ -188,7 +188,8 @@
       return {
         mode,
         channel: 'card:pr',
-        arg: { id: c.id },
+        // updateOnly: 確認しているあいだに PR が閉じられても、新しい PR を作らずにホストが止める
+        arg: { id: c.id, updateOnly: true },
         confirm: tr('「{title}」のブランチ {branch} を push して、PR を更新しますか？', { title: c.title || '', branch: c.branch || '' }),
         busy: tr('PR を更新しています…'),
       };

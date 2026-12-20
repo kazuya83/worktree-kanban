@@ -2324,7 +2324,8 @@ app.whenReady().then(async () => {
   });
   handle('card:unqueueMerge', (id) => agents.unqueueMerge(id));
   handle('card:autopilotResume', (id) => agents.autopilotResume(id));
-  handle('card:pr', ({ id, base, title, body, keep, adr }) => agents.createPullRequest(id, { base, title, body, keep, adr: cleanAdrChoice(adr) }));
+  // updateOnly: 開いている PR を更新するだけ（スマホの「PR を更新」。閉じていたら新しい PR を作らずに止める）
+  handle('card:pr', ({ id, base, title, body, keep, adr, updateOnly }) => agents.createPullRequest(id, { base, title, body, keep, adr: cleanAdrChoice(adr), updateOnly: updateOnly === true }));
   // PR のタイトルと本文の下書き（PR テンプレートとドキュメントのルールに従う）
   handle('card:prDraft', ({ id, base } = {}) => agents.prDraft(id, { base }));
   handle('card:discard', (id) => agents.discard(id));

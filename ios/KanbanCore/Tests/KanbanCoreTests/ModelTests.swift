@@ -28,6 +28,12 @@ final class JSONValueTests: XCTestCase {
 }
 
 final class CardDecodingTests: XCTestCase {
+    func testMergeOutcomeSeesConflict() {
+        XCTAssertTrue(MergeOutcome.conflicted(["conflict": ["target": "main", "files": ["a.txt"]]]), "コンフリクトで止めたら PC で解消してもらう")
+        XCTAssertFalse(MergeOutcome.conflicted(["merged": true]))
+        XCTAssertFalse(MergeOutcome.conflicted(["ok": true, "conflict": .null]))
+    }
+
     func testHasOpenPRSeparatesUpdateFromNewPR() throws {
         let url = "https://github.com/o/r/pull/1"
         XCTAssertFalse(try XCTUnwrap(Card(["id": "a", "status": "review"])).hasOpenPR, "PR が無ければ作る")

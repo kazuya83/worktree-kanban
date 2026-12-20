@@ -160,10 +160,11 @@ public extension BoardStore {
         try await perform("card:pr", ["id": .string(cardId), "base": .string(base), "title": .string(title), "body": .string(body)])
     }
 
-    /// 開いている PR を更新する（ブランチを push する）。マージ先・題名・本文は送らず、ホストが PR のものを使う
+    /// 開いている PR を更新する（ブランチを push する）。マージ先・題名・本文は送らず、ホストが PR のものを使う。
+    /// updateOnly: 確認しているあいだに PR が閉じられたら、新しい PR を作らずにホストが止める
     @discardableResult
     func updatePullRequest(cardId: String) async throws -> JSONValue {
-        try await perform("card:pr", ["id": .string(cardId)])
+        try await perform("card:pr", ["id": .string(cardId), "updateOnly": true])
     }
 
     // MARK: 通知

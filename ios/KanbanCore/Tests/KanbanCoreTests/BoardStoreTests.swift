@@ -283,7 +283,7 @@ final class BoardStoreTests: XCTestCase {
         await XCTAssertEqualAsync(await a("card:prDraft"), ["id": "c1", "base": "main"])
         await XCTAssertEqualAsync(await a("card:pr"), ["id": "c1", "base": "main", "title": "t", "body": "b"])
         let prs = await host.args("card:pr")
-        XCTAssertEqual(prs.last ?? nil, ["id": "c2"], "PR の更新はマージ先・題名・本文を送らず、ホストが PR のものを使う")
+        XCTAssertEqual(prs.last ?? nil, ["id": "c2", "updateOnly": true], "PR の更新はマージ先・題名・本文を送らず、ホストが PR のものを使う")
         await XCTAssertEqualAsync(await a("notifications:read"), ["ids": ["n1"]])
         await XCTAssertEqualAsync(await a("notifications:clear"), [:])
         await XCTAssertEqualAsync(await a("card:diff"), "c1")

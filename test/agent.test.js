@@ -1942,3 +1942,58 @@ test('ベースブランチが進んだら「◯ コミット遅れ・コンフ�
   c.prState = 'OPEN';
   await assert.rejects(agents.catchUpBase(c.id, 'rebase'), /強制 push/);
 });
+
+test('閉じた・マージ済みの PR のあとに作る新しい PR も、PR のテンプレートとルールに従って本文を書く（prDraft）', async () => {
+  const { agents, c, setPr } = await setupPr('pr after closed');
+  const drafts = [];
+  const realDraft = agents.prDraft.bind(agents);
+  agents.prDraft = async (id, opts) => {
+    drafts.push(opts);
+    return realDraft(id, opts);
+  };
+  // 開いている PR に push するときは書き直さない
+  await agents.createPullRequest(c.id);
+  assert.strictEqual(drafts.length, 0);
+  for (const state of ['CLOSED', 'MERGED']) {
+    c.prState = state;
+    setPr({ state });
+    await agents.createPullRequest(c.id);
+    assert.deepStrictEqual(drafts.at(-1), { base: 'main' }, state);
+  }
+  assert.strictEqual(drafts.length, 2);
+  // 本文を渡されたときは、そのまま使う
+  c.prState = 'CLOSED';
+  await agents.createPullRequest(c.id, { title: 't', body: 'b' });
+  assert.strictEqual(drafts.length, 2);
+});
+
+test('PR を更新するだけ（updateOnly）: PR が閉じていたら、push も新しい PR の作成もせずに止める', async () => {
+  const { agents, c, setPr, tmp } = await setupPr('pr update only');
+  const remote = path.join(tmp, 'remote.git');
+  const remoteSha = () => execFileSync('git', ['rev-parse', `refs/heads/${c.branch}`], { cwd: remote }).toString().trim();
+  const before = remoteSha();
+  fs.writeFileSync(path.join(c.worktreePath, 'more.txt'), 'more\n');
+
+  // 確認しているあいだに GitHub で閉じられた（覚えている状態は OPEN のまま）
+  setPr({ state: 'CLOSED' });
+  await assert.rejects(agents.createPullRequest(c.id, { updateOnly: true }), /閉じているかマージ済み/);
+  assert.strictEqual(c.prState, 'CLOSED', 'GitHub の状態を覚え直す');
+  assert.strictEqual(remoteSha(), before, 'push しない');
+
+  // GitHub に聞けないときは、覚えている状態で決める
+  agents.pullRequestState = async () => {
+    throw new Error('gh が無い');
+  };
+  c.prState = 'MERGED';
+  await assert.rejects(agents.createPullRequest(c.id, { updateOnly: true }), /閉じているかマージ済み/);
+  assert.strictEqual(remoteSha(), before);
+  c.prState = 'OPEN';
+  await agents.createPullRequest(c.id, { updateOnly: true });
+  assert.notStrictEqual(remoteSha(), before, '開いていれば push して更新する');
+
+  // PR が無ければ止める
+  const url = c.prUrl;
+  c.prUrl = null;
+  await assert.rejects(agents.createPullRequest(c.id, { updateOnly: true }), /更新する PR がありません/);
+  c.prUrl = url;
+});

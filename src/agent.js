@@ -462,6 +462,11 @@ function isNoGit(c) {
   return !!c && !!c.noGit;
 }
 
+// 開いている PR があるか（push すれば更新できる）。閉じた・マージ済みなら、次は新しい PR を作る。状態をまだ確かめていなければ開いているとみなす
+function hasOpenPr(c) {
+  return !!c && !!c.prUrl && c.prState !== 'CLOSED' && c.prState !== 'MERGED';
+}
+
 // 作業の場所がもうあるか（git なら worktree、git でないフォルダなら一度動かしたことがある）
 function hasWorkplace(c) {
   return !!(c && (c.worktreePath || isChat(c) || (isNoGit(c) && c.startedAt)));
@@ -7053,6 +7058,7 @@ class AgentManager extends EventEmitter {
    * @param {{ base?: string, title?: string, body?: string, keep?: boolean }} opts
    *   base: PR のマージ先（省略時はベースブランチ）
    *   keep: PR を作ったあとも worktree とブランチを残してタスクを続ける（既定は続ける）
+   *   updateOnly: 開いている PR を更新するだけ（スマホの「PR を更新」）。PR が無い・閉じている・マージ済みなら、push せずに止める
    * @returns {Promise<{ url: string, created: boolean }>}
    */
   async createPullRequest(id, opts = {}) {
@@ -7072,6 +7078,7 @@ class AgentManager extends EventEmitter {
     git.assertSafeRef(base, this.prText(c, tr('PR のマージ先のブランチ名')));
     if (!(await git.hasRemote(top, 'origin'))) throw new Error(this.prText(c, tr('このリポジトリに origin がありません。GitHub のリポジトリを origin に設定してください')));
     if (await git.mergeInProgress(c.worktreePath)) throw new Error(tr('コンフリクトの解消が終わっていません。「解消した」を押すか、取り込みを中止してください'));
+    if (opts.updateOnly) await this.assertPullRequestOpen(c);
 
     // PR を作る画面で選んだ ADR の下書きの扱い（承認ならコミットしてから push する）
     await this.settleAdrBefore(c, opts.adr);
@@ -7095,7 +7102,8 @@ class AgentManager extends EventEmitter {
       }
       // 本文を渡されなかったとき（CLI・API から）も、PR テンプレートとドキュメントのルールに従って書く
       const noBody = !(opts.body != null && String(opts.body).trim());
-      const def = noBody && !c.prUrl ? await this.prDraft(id, { base }) : this.prDefaults(c);
+      // 前の PR が閉じている・マージ済みなら新しい PR になるので、そのときも書く
+      const def = noBody && !hasOpenPr(c) ? await this.prDraft(id, { base }) : this.prDefaults(c);
       const fields = {
         head: c.branch,
         base,
@@ -7137,6 +7145,21 @@ class AgentManager extends EventEmitter {
       return { url: pr.url, created: pr.created };
     } finally {
       this.merging.delete(id);
+    }
+  }
+
+  // 「PR を更新」の前に、更新する PR がまだ開いているかを確かめる（確認しているあいだに閉じられたら、新しい PR を作らずに止める）。
+  // GitHub に聞けないときは、覚えている状態で決める
+  async assertPullRequestOpen(c) {
+    if (!c.prUrl) throw new Error(this.prText(c, tr('更新する PR がありません。「PR を作る」で作ってください')));
+    const live = await this.pullRequestState(c).catch(() => null);
+    const state = live && live.state ? live.state : c.prState;
+    if (live && live.state && c.prState !== live.state) {
+      c.prState = live.state;
+      this.changed(c);
+    }
+    if (state === 'CLOSED' || state === 'MERGED') {
+      throw new Error(this.prText(c, tr('PR は閉じているかマージ済みなので、更新しませんでした。新しい PR を作るときは「PR を作る」を押してください')));
     }
   }
 

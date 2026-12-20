@@ -391,3 +391,9 @@ public struct PRDraft: Hashable, Sendable, Decodable {
         self.title = title; self.body = body; self.base = base; self.ai = ai
     }
 }
+
+/// card:merge の返事の見方（ホストの agents.merge）
+public enum MergeOutcome {
+    /// コンフリクトしてマージを止めたか（返事に conflict が入る。解消は PC で行う）
+    public static func conflicted(_ v: JSONValue) -> Bool { v["conflict"]?.truthy ?? false }
+}

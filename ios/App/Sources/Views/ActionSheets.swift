@@ -14,6 +14,7 @@ struct MergeSheet: View {
     @State private var push = false
     @State private var keep = false
     @State private var confirming = false
+    @State private var conflicted = false
 
     private var key: String { "merge:\(card.id)" }
 
@@ -52,6 +53,12 @@ struct MergeSheet: View {
                 push ? Text("「\(card.branch)」を「\(target)」にマージして push します。") : Text("「\(card.branch)」を「\(target)」にマージします（push はしません）。")
             }
             .overlay { if model.isBusy(key) { ProgressView().controlSize(.large) } }
+            // コンフリクトはこのアプリでは解消できないので、PC で解消してもらう（閉じるのは OK を押してから）
+            .alert("コンフリクトしたので、マージを止めました", isPresented: $conflicted) {
+                Button("OK") { dismiss() }
+            } message: {
+                Text("スマホでは解消できないので、PC の Worktree Kanban で解消してください。")
+            }
         }
         .onAppear {
             if target.isEmpty { target = card.baseBranch.isEmpty ? "main" : card.baseBranch }
@@ -64,13 +71,20 @@ struct MergeSheet: View {
         let t = target.trimmingCharacters(in: .whitespaces)
         let p = push
         let k = keep
+        let result = MergeResultBox()
         Task {
             let ok = await model.runAuthenticated(key, reason: String(localized: "タスクをマージします")) {
-                try await $0.merge(cardId: id, target: t, push: p, keep: k)
+                result.value = try await $0.merge(cardId: id, target: t, push: p, keep: k)
             }
-            if ok { dismiss() }
+            guard ok else { return }
+            if let v = result.value, MergeOutcome.conflicted(v) { conflicted = true } else { dismiss() }
         }
     }
+}
+
+/// マージの返事を、送る処理の外へ持ち出す入れ物
+private final class MergeResultBox {
+    var value: JSONValue?
 }
 
 // MARK: - PR
