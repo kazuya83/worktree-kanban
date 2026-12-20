@@ -151,6 +151,10 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
+a.btn {
+  color: inherit;
+  text-decoration: none;
+}
 .btn:active {
   filter: brightness(0.94);
 }

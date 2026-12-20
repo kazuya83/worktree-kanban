@@ -2308,9 +2308,15 @@ app.whenReady().then(async () => {
   handle('card:runScript', ({ id, kind }) => agents.startScriptNow(id, kind));
   handle('card:stopScript', (id) => agents.stopScriptNow(id));
   handle('card:merge', async ({ id, target, createNew, keep, push, adr }) => {
-    // push するかどうかはプロジェクトごとに覚えておき、次のマージでも同じにする
     const card = store.card(id);
-    store.setRepoSettingsByUser((card && card.repoPath) || store.settings.repoPath, { pushAfterMerge: !!push });
+    const repo = (card && card.repoPath) || store.settings.repoPath;
+    if (push === undefined) {
+      // push を選ばなかったとき（スマホのブラウザ版）は、覚えている値を使う。origin が無ければ push しない
+      push = store.repoSettings(repo).pushAfterMerge !== false && !!repo && (await git.hasRemote(repo, 'origin').catch(() => false));
+      return agents.merge(id, { target, createNew, keep, push, adr: cleanAdrChoice(adr) });
+    }
+    // push するかどうかはプロジェクトごとに覚えておき、次のマージでも同じにする
+    store.setRepoSettingsByUser(repo, { pushAfterMerge: !!push });
     store.save();
     return agents.merge(id, { target, createNew, keep, push, adr: cleanAdrChoice(adr) });
   });

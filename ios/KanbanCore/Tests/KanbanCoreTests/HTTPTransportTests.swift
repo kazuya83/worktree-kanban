@@ -154,8 +154,10 @@ final class HTTPTransportTests: XCTestCase {
         let channels = try XCTUnwrap(session.channels)
         XCTAssertTrue(channels.contains("board:get"))
         XCTAssertTrue(channels.contains("card:permission"))
-        XCTAssertFalse(channels.contains("card:merge"), "Cloudflare 経由ではマージできない")
-        XCTAssertFalse(channels.contains("card:pr"))
+        XCTAssertTrue(channels.contains("card:merge"), "Cloudflare 経由でもマージできる")
+        XCTAssertTrue(channels.contains("card:pr"))
+        XCTAssertTrue(channels.contains("card:complete"))
+        XCTAssertFalse(channels.contains("card:discard"), "タスクの破棄は PC で行う")
 
         let board = try await t.invoke("board:get", nil)
         XCTAssertEqual(board["cards"]?.arrayValue?.count, 2)
@@ -193,9 +195,13 @@ final class HTTPTransportTests: XCTestCase {
         let t = HTTPTransport(baseURL: server.baseURL, pollTimeout: 10)
         defer { Task { await t.close() } }
         _ = try await t.connect(.pairingCode(server.pairCode))
+        let merged = try await t.invoke("card:merge", ["id": "c2", "target": "main", "push": false, "keep": false])
+        XCTAssertEqual(merged["merged"]?.boolValue, true, "マージはホストまで届く")
+        let pr = try await t.invoke("card:pr", ["id": "c2", "base": "main", "title": "t", "body": "b"])
+        XCTAssertEqual(pr["url"]?.stringValue, "https://github.com/demo/shop-app/pull/7")
         do {
-            _ = try await t.invoke("card:merge", ["id": "c2", "target": "main"])
-            XCTFail("マージが通った")
+            _ = try await t.invoke("card:discard", "c2")
+            XCTFail("破棄が通った")
         } catch let e as TransportError {
             guard case .remote = e else { return XCTFail("remote のはず: \(e)") }
         }
@@ -282,7 +288,7 @@ final class HTTPTransportTests: XCTestCase {
         await store.suspend()
     }
 
-    func testBoardStoreKnowsMergeIsNotAvailableOverCloudflare() async throws {
+    func testBoardStoreKnowsMergeIsAvailableOverCloudflare() async throws {
         let server = try await SharedMobileServer.instance.get()
         let store = BoardStore(transport: HTTPTransport.factory(baseURL: server.baseURL), tokens: MemoryTokenStore(), sleeper: { _ in })
         try await store.pair(code: server.pairCode)
@@ -291,8 +297,10 @@ final class HTTPTransportTests: XCTestCase {
         let snap = await store.current
         XCTAssertEqual(snap.board?.cards.count, 2)
         XCTAssertTrue(snap.allows("card:permission"))
-        XCTAssertFalse(snap.allows("card:merge"), "画面はマージ・PR・完了のボタンを隠す")
-        XCTAssertFalse(snap.allows("card:complete"))
+        XCTAssertTrue(snap.allows("card:merge"), "画面はマージ・PR・完了のボタンを出す")
+        XCTAssertTrue(snap.allows("card:pr"))
+        XCTAssertTrue(snap.allows("card:complete"))
+        XCTAssertFalse(snap.allows("card:discard"))
         await store.suspend()
     }
     #endif

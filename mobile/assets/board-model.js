@@ -158,6 +158,12 @@
   const waitingBackground = (c) => !!c && c.status === 'running' && !!c.bgWaiting && !(c.questions || []).length;
   // 追加指示を送れる状態か（完了したタスクにも送れる。送ると、ファイルを変えずに話す）
   // バックグラウンドの作業を待っているあいだも送れる（次のメッセージとしてすぐ渡す）
+  // マージ・PR を作れるか（デスクトップのタスクの詳細と同じ: レビュー待ち・エラーで、worktree とブランチがあり、まだマージしていない。
+  // 会話・git で管理していないフォルダ・コンフリクトの解消中は出さない。最後の確かめはホストが行う）
+  const canMerge = (c) =>
+    !!c && !isChat(c) && !isNoGit(c) && (c.status === 'review' || c.status === 'failed') && !!c.worktreePath && !!c.branch &&
+    !(Array.isArray(c.mergedInto) ? c.mergedInto.length : c.mergedInto) && !c.conflict && !subtasksRunning(c);
+  const canCreatePr = (c) => canMerge(c) && !c.prUrl;
   const canSendFollow = (c) => !!c && (c.status === 'review' || c.status === 'failed' || c.status === 'done' || waitingBackground(c));
 
   // 下の入力欄で何をするか: 'btw'（実行中の作業に差し込む）/ 'send'（追加指示）/ 'off'（送れない）
@@ -272,6 +278,8 @@
     hasSubtaskProposal,
     hasPlanPending,
     canSendFollow,
+    canMerge,
+    canCreatePr,
     waitingBackground,
     composerMode,
     specAnswerMessage,

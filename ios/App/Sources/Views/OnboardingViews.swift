@@ -19,7 +19,7 @@ struct WelcomeView: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Label("QR コードでつなぐ（かんたん）", systemImage: "qrcode.viewfinder").font(.headline)
-                    Text("PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了は PC で行います。")
+                    Text("PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了もできます。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Button {

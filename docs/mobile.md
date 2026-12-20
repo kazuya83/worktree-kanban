@@ -11,10 +11,11 @@ What you can do from the phone:
 - Create a new task and start it
 - Send follow-up instructions to a running task, allow or deny permission checks, and answer questions
 - See notifications and open the task
+- Merge a task in review, create a PR, or complete it (each asks for confirmation; it merges into the task's merge target, pushes or not as last chosen in the PC's merge dialog, and writes the PR title and description automatically like the PC)
 
 What you cannot do from the phone:
 
-- Merge, create PRs, discard tasks, change settings, or touch integration tokens (do these on the PC)
+- Discard tasks, change settings, or touch integration tokens (do these on the PC)
 - Run agents (`claude` and so on) on the phone itself. Agents always run on the PC
 - Anything while the app is closed on the PC. The phone works only while Worktree Kanban is open on the PC
 
@@ -69,7 +70,7 @@ The token is stored in the OS secure storage (macOS Keychain, Windows DPAPI, GNO
 
 The code works **once, for 10 minutes**. To connect a second phone, click "Connect a phone" again.
 
-If you have the iPhone app (`ios/`), scan the same QR code with "Scan QR code" in the app to connect from the app instead of the browser (merging, pull requests and completing are not available; see "iPhone app (iOS)" in [usage.md](usage.md)).
+If you have the iPhone app (`ios/`), scan the same QR code with "Scan QR code" in the app to connect from the app instead of the browser (merging, pull requests and completing work too; see "iPhone app (iOS)" in [usage.md](usage.md)).
 
 ## Security
 
@@ -77,7 +78,7 @@ If you have the iPhone app (`ios/`), scan the same QR code with "Scan QR code" i
 - The PC stores only a SHA-256 hash of each token, not the token itself
 - Paired phones are listed under "Connected phones". If a phone is lost or given away, click **Revoke**. It stops working at once, and any open page is disconnected
 - After 5 wrong codes, the code stops working. Too many attempts from the same place are also blocked
-- The phone can only do the operations listed above. It cannot merge, create PRs, change settings, or read tokens
+- The phone can only do the operations listed above. It cannot discard tasks, change settings, or read tokens. Merging and creating PRs are possible only from paired devices, after a confirmation
 - The terminal (a shell on the PC) can be used from a phone only while "Allow the terminal from phones" is on in the desktop app (off by default)
 - Secrets such as remote-control tokens are removed from the board sent to the phone
 - Anyone with the URL can open the pairing page, but seeing or operating the board needs the code shown on the PC or a token. With a named tunnel, you can also put a login in front of it with Cloudflare Access

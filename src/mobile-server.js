@@ -51,6 +51,11 @@ const MOBILE_CHANNELS = new Set([
   'card:diff',
   'card:markSeen',
   'card:btw',
+  // マージ・PR・完了（ペアリング済みの端末だけ。スマホのブラウザ版・iPhone アプリのタスクの詳細で、確認してから呼ぶ）
+  'card:merge',
+  'card:pr',
+  'card:prDraft',
+  'card:complete',
   'notifications:read',
   'notifications:act',
   'notifications:clear',

@@ -684,13 +684,13 @@ There are two ways to connect.
 
 | Way | What you can do | What you need |
 | --- | --- | --- |
-| QR code (via Cloudflare) | View, answer, create and start tasks, send follow-up instructions (no merging, pull requests or completing) | "Use from your phone" on the PC (cloudflared) |
+| QR code (via Cloudflare) | View, answer, create and start tasks, send follow-up instructions, merge, create pull requests, complete | "Use from your phone" on the PC (cloudflared) |
 | SSH | Everything | An SSH server on the PC, and Tailscale when you're out |
 
 ### Connect with a QR code (via Cloudflare)
 1. In Worktree Kanban on the PC, turn on "Use from your phone" and show its QR code (see [mobile.md](mobile.md))
 2. On the iPhone, press "Scan QR code" (or Settings → "Add by scanning a QR code") and point the camera at the PC's QR code. It pairs and connects right away. If the camera can't be used, enter the URL and the 8-character code shown next to the QR code
-3. The host does not accept merging, pull requests or completing tasks on this route, so those buttons are not shown in task details (do them on the PC, or connect over SSH)
+3. Merging, pull requests and completing work from task details just like over SSH (confirmed with Face ID). If Worktree Kanban on the PC is too old to accept them, the buttons are hidden and a note is shown instead (update the PC app, or connect over SSH)
 
 The iPhone appears in the device list of "Use from your phone" on the PC and can be revoked there on its own. A Quick Tunnel gets a new URL each time the PC app restarts; if the app can no longer connect, scan a new QR code (Settings → "Pair again with a QR code" replaces the URL of the same connection).
 

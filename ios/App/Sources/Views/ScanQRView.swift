@@ -79,7 +79,7 @@ struct ScanQRView: View {
                     Text("URL とコードは、PC の「スマホから使う」の QR コードの横に出ています。")
                 }
                 Section {
-                    Text("QR コードでつなぐと、Cloudflare Tunnel を通るので、外出先でも Tailscale なしで使えます。ただし、マージ・PR の作成・完了は使えません（PC で行うか、SSH でつなぎます）。")
+                    Text("QR コードでつなぐと、Cloudflare Tunnel を通るので、外出先でも Tailscale なしで使えます。マージ・PR の作成・完了もできます（PC の Worktree Kanban が古いときは、PC で行うか、SSH でつなぎます）。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

@@ -69,7 +69,10 @@ function rawGet(port, rawPath, method = 'GET') {
 }
 
 test('MOBILE_CHANNELS は遠隔で転送できるチャンネルの一部で、設定やフォルダ操作は入らない', () => {
-  assert.strictEqual(MOBILE_CHANNELS.size, 39);
+  assert.strictEqual(MOBILE_CHANNELS.size, 43);
+  // マージ・PR・完了はスマホからも使える（ペアリング済みの端末だけ）。タスクの破棄・マージの順番待ちは PC で行う
+  for (const c of ['card:merge', 'card:pr', 'card:prDraft', 'card:complete']) assert.ok(MOBILE_CHANNELS.has(c), c);
+  for (const c of ['card:discard', 'card:queueMerge']) assert.strictEqual(MOBILE_CHANNELS.has(c), false, c);
   // 成果物のギャラリーは見るだけ（Finder を開く gallery:reveal は入れない）
   for (const c of ['gallery:list', 'gallery:read']) assert.ok(MOBILE_CHANNELS.has(c), c);
   assert.strictEqual(MOBILE_CHANNELS.has('gallery:reveal'), false);
@@ -267,9 +270,16 @@ test('invoke: 許したチャンネルだけ。誰の操作かを渡し、秘密
   r = await api(ctx.base, '/api/v1/invoke', { method: 'POST', token, body: { channel: 'card:stop' } });
   assert.deepStrictEqual(r.json, { ok: false, error: '止められません' });
 
+  // マージ・PR はスマホからも届く（push を選ばないときは渡さず、ホストが PC の設定で決める）
+  r = await api(ctx.base, '/api/v1/invoke', { method: 'POST', token, body: { channel: 'card:merge', arg: { id: 'c1', target: 'main' } } });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(ctx.calls.at(-1), { channel: 'card:merge', arg: { id: 'c1', target: 'main' }, who: { deviceId, deviceName: 'iPad' } });
+  r = await api(ctx.base, '/api/v1/invoke', { method: 'POST', token, body: { channel: 'card:pr', arg: { id: 'c1', base: 'main' } } });
+  assert.deepStrictEqual(r.json, { ok: true, data: { echo: { id: 'c1', base: 'main' } } });
+
   // MOBILE_CHANNELS にないものは 403 で、invoke を呼ばない
   const n = ctx.calls.length;
-  for (const channel of ['settings:update', 'repo:open', 'remote:connect', '', undefined, 123]) {
+  for (const channel of ['settings:update', 'repo:open', 'remote:connect', 'card:discard', '', undefined, 123]) {
     r = await api(ctx.base, '/api/v1/invoke', { method: 'POST', token, body: { channel } });
     assert.strictEqual(r.status, 403, String(channel));
     assert.strictEqual(r.json.ok, false);

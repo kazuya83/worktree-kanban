@@ -121,7 +121,7 @@ Où que vous soyez, vous pouvez voir le tableau dans le navigateur du téléphon
 
 - L'application du PC démarre [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) (`cloudflared`, gratuit) et crée une URL HTTPS. Aucune redirection de port sur le routeur n'est nécessaire. Choisissez un Quick Tunnel sans compte, ou un tunnel nommé dont l'URL ne change pas
 - Cliquez sur « Téléphone » en haut, puis sur « Connecter un téléphone », et scannez le code QR avec le téléphone. Les jetons expirent après 30 jours, et vous pouvez révoquer un téléphone connecté à tout moment
-- La fusion, les PR et la modification des réglages ne sont pas disponibles depuis le téléphone. Les agents tournent toujours sur le PC, et cela ne fonctionne que tant que l'application est ouverte sur le PC
+- Vous pouvez aussi fusionner une tâche, créer une PR ou la terminer depuis le téléphone (après confirmation). La modification des réglages n'est pas disponible depuis le téléphone. Les agents tournent toujours sur le PC, et cela ne fonctionne que tant que l'application est ouverte sur le PC
 
 La procédure, et comment réparer une connexion qui échoue, se trouve dans [docs/mobile.md](docs/mobile.md) (English).
 
@@ -129,7 +129,7 @@ La procédure, et comment réparer une connexion qui échoue, se trouve dans [do
 Une app iPhone native (`ios/`, SwiftUI, iOS 17 ou plus) se connecte au mode hôte du PC par SSH — la même entrée que le RC — et fonctionne donc partout via Tailscale, sans rien exposer sur internet.
 
 - Première connexion : créez une clé sur l'iPhone (Secure Enclave), partagez le `.pub` et enregistrez-le sur le PC, saisissez l'hôte (IP ou nom Tailscale), le nom d'utilisateur et le code à 6 chiffres affiché par « Démarrer l'hôte », puis vérifiez l'empreinte de la clé de l'hôte. Ensuite, ouvrir l'app suffit pour se reconnecter au dernier hôte
-- Ou scannez simplement le code QR de « Utiliser depuis le téléphone » sur le PC : l'app s'appaire via Cloudflare Tunnel, sans SSH ni Tailscale (fusionner, créer des pull requests et terminer se font sur le PC)
+- Ou scannez simplement le code QR de « Utiliser depuis le téléphone » sur le PC : l'app s'appaire via Cloudflare Tunnel, sans SSH ni Tailscale (fusionner, créer des pull requests et terminer y sont aussi possibles)
 - Quatre onglets : En attente de vous (validations, questions et plans de tous les dépôts), Tableau, Notifications et Réglages ; le détail d'une tâche montre la conversation, le diff, la galerie (images, GIF, vidéos et écrans produits par la tâche) et le résumé. Fusionner, créer une PR et « Toujours autoriser » passent par un écran de confirmation et Face ID
 - La répartition en colonnes exécute le JavaScript du PC dans JavaScriptCore et correspond donc toujours au PC. Un mode démo fonctionne sans PC. L'app n'envoie aucune donnée aux serveurs du développeur
 - Pour l'instant, elle se compile depuis les sources avec Xcode (la publication sur l'App Store est en préparation). Voir [docs/usage.md](docs/usage.md) (English) et [ios/README.md](ios/README.md)

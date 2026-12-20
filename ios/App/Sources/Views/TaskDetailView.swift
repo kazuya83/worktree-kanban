@@ -357,7 +357,7 @@ struct OverviewPane: View {
             action("再開", "playpause.fill") { try await $0.resumeCard(card.id) }
         }
         if s == .review || s == .failed {
-            // Cloudflare 経由（スマホから使う）では、マージ・PR・完了の操作をホストが受け付けない
+            // Cloudflare 経由（スマホから使う）でも、新しい PC のアプリはマージ・PR・完了を受け付ける（古い PC のアプリは一覧に無いので隠す）
             if card.mergedInto.isEmpty && !card.branch.isEmpty && model.allows("card:merge") {
                 Button { merging = true } label: { Label("マージ…", systemImage: "arrow.triangle.merge") }
                     .accessibilityIdentifier("merge")
@@ -370,7 +370,7 @@ struct OverviewPane: View {
                 Button { confirmComplete = true } label: { Label("完了にする", systemImage: "checkmark.circle") }
             }
             if !model.allows("card:merge") || !model.allows("card:complete") {
-                Text("マージ・PR の作成・完了は、QR コード（Cloudflare 経由）でつないでいる間は使えません。PC で行うか、SSH でつないでください。")
+                Text("PC の Worktree Kanban が古いため、QR コード（Cloudflare 経由）ではマージ・PR の作成・完了を使えません。PC のアプリを新しくするか、SSH でつないでください。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("cloudflareLimited")

@@ -64,7 +64,7 @@ struct SettingsView: View {
                 } header: {
                     Text("接続先")
                 } footer: {
-                    Text("QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由。マージ・PR・完了は使えません）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。")
+                    Text("QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。")
                 }
 
                 KeySection()

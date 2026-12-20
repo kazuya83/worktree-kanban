@@ -716,7 +716,7 @@
 
   function renderDetailHead(c) {
     const m = S.model;
-    const sig = JSON.stringify([I18n.getLanguage(), c.status, c.title, c.interrupted, c.afterDone, m.badge(c), m.canMove(c, 'done'), m.canMove(c, 'review'), c.worktreePath, terminalAllowed()]);
+    const sig = JSON.stringify([I18n.getLanguage(), c.status, c.title, c.interrupted, c.afterDone, m.badge(c), m.canMove(c, 'done'), m.canMove(c, 'review'), c.worktreePath, terminalAllowed(), BM.canMerge(c), BM.canCreatePr(c), c.prUrl || '', c.baseBranch || '', c.prBase || '', S.board.settings.pushAfterMerge !== false]);
     if (sig === S.headSig) return;
     S.headSig = sig;
     const [bcls, blabel] = m.badge(c);
@@ -738,6 +738,9 @@
           },
         }, icon('stop'), tr('停止')),
       );
+    if (BM.canMerge(c)) btns.push(mergeButton(c));
+    if (BM.canCreatePr(c)) btns.push(prButton(c));
+    if (c.prUrl && /^https:\/\//.test(c.prUrl)) btns.push(h('a.btn', { href: c.prUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('branch'), tr('PR を開く')));
     if (m.canMove(c, 'done'))
       btns.push(
         h('button.btn', {
@@ -755,6 +758,41 @@
     const box = clear($('dActions'));
     append(box, btns);
     box.classList.toggle('hidden', !btns.length);
+  }
+
+  // マージ: 行き先はタスクのマージ先（ベースブランチ）。push は PC のマージで最後に選んだもの（ホストが origin の有無も見て決める）
+  function mergeButton(c) {
+    return h('button.btn.primary', {
+      type: 'button',
+      onclick: async (e) => {
+        const target = c.baseBranch || '';
+        const push = S.board.settings.pushAfterMerge !== false;
+        const msg = [
+          tr('「{title}」のブランチ {branch} を {target} にマージしますか？', { title: c.title || '', branch: c.branch || '', target: target || '?' }),
+          push ? tr('マージしたあと、origin にも push します（origin があるとき）。') : tr('push はしません（PC のマージの設定と同じ）。'),
+        ].join('\n');
+        if (!confirm(msg)) return;
+        const r = await run(() => invoke('card:merge', { id: c.id, target }), '', e.currentTarget);
+        if (!r) return;
+        if (r.conflict) toast(tr('コンフリクトしたので、マージを止めました。タスクの画面で解消してください'));
+        else toast(tr('{target} にマージしました', { target }), 'ok');
+      },
+    }, icon('branch'), tr('マージする'));
+  }
+
+  // PR を作る: ブランチを push して、マージ先への PR を作る。題名と本文は PC と同じく自動で書く（PR のテンプレートとルールに従う）
+  function prButton(c) {
+    return h('button.btn', {
+      type: 'button',
+      onclick: async (e) => {
+        const base = c.prBase || c.baseBranch || '';
+        if (!confirm(tr('「{title}」のブランチ {branch} を push して、{base} への PR を作りますか？題名と本文は自動で書きます。', { title: c.title || '', branch: c.branch || '', base: base || '?' }))) return;
+        toast(tr('PR を作っています…（1〜2 分かかることがあります）'), 'ok');
+        const r = await run(() => invoke('card:pr', { id: c.id, base }), '', e.currentTarget);
+        if (!r) return;
+        toast(r.created === false ? tr('PR を更新しました') : tr('PR を作りました'), 'ok');
+      },
+    }, icon('send'), tr('PR を作る'));
   }
 
   function renderTabs(c) {

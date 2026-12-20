@@ -121,7 +121,7 @@ From anywhere, you can see the board in your phone's browser (Safari on iPhone, 
 
 - The app on the PC starts [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) (`cloudflared`, free) and creates an HTTPS URL. No port forwarding on your router is needed. Choose a Quick Tunnel with no account, or a named tunnel whose URL stays the same
 - Click "Phone" at the top, then "Connect a phone", and scan the QR code with your phone. Tokens expire after 30 days, and you can revoke a connected phone at any time
-- Merging, PRs, and settings changes are not available from the phone. Agents always run on the PC, and it works only while the app is open on the PC
+- You can also merge a task, create a PR, or complete it from the phone (after a confirmation). Settings changes are not available from the phone. Agents always run on the PC, and it works only while the app is open on the PC
 
 Steps, and how to fix a connection that fails, are in [docs/mobile.md](docs/mobile.md).
 
@@ -129,7 +129,7 @@ Steps, and how to fix a connection that fails, are in [docs/mobile.md](docs/mobi
 A native iPhone app (`ios/`, SwiftUI, iOS 17 or later) connects to the PC's host mode over SSH — the same entry point as RC — so it works over Tailscale from anywhere, with nothing exposed to the internet.
 
 - First connection: create a key on the iPhone (Secure Enclave), share the `.pub` and register it on the PC, enter the host (Tailscale IP or name), user name and the 6-digit code from "Start host", then check the host key fingerprint. After that, opening the app reconnects to the last host
-- Or just scan the QR code from "Use from your phone" on the PC: the app pairs over Cloudflare Tunnel without SSH or Tailscale (merging, pull requests and completing stay on the PC)
+- Or just scan the QR code from "Use from your phone" on the PC: the app pairs over Cloudflare Tunnel without SSH or Tailscale (merging, pull requests and completing work there too)
 - Four tabs: Waiting on you (approvals, questions and plans across all repositories), Board, Notifications and Settings; task details show the conversation, diff, gallery (images, GIFs, videos and screens the task produced) and summary. Merge, PR creation and "Always allow" go through a confirmation screen and Face ID
 - The column layout runs the PC's own JavaScript in JavaScriptCore, so it always matches the PC. A demo mode works without a PC. The app sends no data to the developer's servers
 - It is built from source with Xcode for now (App Store release is in preparation). See "iPhone app (iOS)" in [docs/usage.md](docs/usage.md) and [ios/README.md](ios/README.md)

@@ -13,7 +13,9 @@
 //   card:logs    日本語の会話を返す
 //   card:start   board:changed と card:log を出してから返事をする
 //   card:stop    ホストの言葉でエラーを返す
-//   card:merge   スマホ用の API では使えない（MobileServer が 403 で断る）
+//   card:merge   c2 を main にマージしたことにする（{ merged: true, target }）
+//   card:pr      c2 の PR を作ったことにする（{ url, created: true }）
+//   card:discard スマホ用の API では使えない（MobileServer が 403 で断る）
 //   gallery:list c2 の成果物を 2 つ返す（画像と、大きすぎる動画）
 //   gallery:read 画像は 1x1 の PNG（base64）、動画は tooBig
 'use strict';
@@ -68,6 +70,10 @@ async function invoke(channel, arg) {
       if (arg === 'c2|file|docs/shot.png') return { mediaType: 'image/png', kind: 'image', size: 68, data: PNG_1X1 };
       if (arg === 'c2|file|docs/demo.mp4') return { mediaType: 'video/mp4', kind: 'video', size: 48000000, tooBig: true };
       throw new Error('ファイルが見つかりません');
+    case 'card:merge':
+      return { merged: true, target: (arg && arg.target) || 'main' };
+    case 'card:pr':
+      return { url: 'https://github.com/demo/shop-app/pull/7', created: true };
     case 'card:stop':
       throw new Error('実行中ではないので止められません');
     default:

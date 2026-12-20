@@ -2051,12 +2051,12 @@
         }
       }
     },
-    "PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了は PC で行います。": {
+    "PC の「スマホから使う」に出る QR コードを読み取るだけでつながります。Cloudflare Tunnel を通るので、外出先でも使えます。マージ・PR の作成・完了もできます。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Just scan the QR code shown in “Use from your phone” on your PC. It goes through Cloudflare Tunnel, so it also works when you're out. Merging, creating pull requests and completing tasks are done on the PC."
+            "value": "Just scan the QR code shown in “Use from your phone” on your PC. It goes through Cloudflare Tunnel, so it also works when you're out. You can merge, create pull requests and complete tasks too."
           }
         }
       }
@@ -2151,12 +2151,12 @@
         }
       }
     },
-    "QR コードでつなぐと、Cloudflare Tunnel を通るので、外出先でも Tailscale なしで使えます。ただし、マージ・PR の作成・完了は使えません（PC で行うか、SSH でつなぎます）。": {
+    "QR コードでつなぐと、Cloudflare Tunnel を通るので、外出先でも Tailscale なしで使えます。マージ・PR の作成・完了もできます（PC の Worktree Kanban が古いときは、PC で行うか、SSH でつなぎます）。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting with a QR code goes through Cloudflare Tunnel, so it works when you're out without Tailscale. Merging, creating pull requests and completing tasks aren't available (do them on the PC, or connect over SSH)."
+            "value": "Connecting with a QR code goes through Cloudflare Tunnel, so it works when you're out without Tailscale. You can merge, create pull requests and complete tasks too (if Worktree Kanban on the PC is old, do them on the PC or connect over SSH)."
           }
         }
       }
@@ -2241,12 +2241,12 @@
         }
       }
     },
-    "QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由。マージ・PR・完了は使えません）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。": {
+    "QR コード：PC の「スマホから使う」の QR コードを読み取ります（Cloudflare 経由）。SSH：PC の「RC設定」→「ホストを開始」を押してからつなぎます。外出先では Tailscale の IP か名前を使います。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "QR code: scan the QR code in “Use from your phone” on your PC (via Cloudflare; merging, pull requests and completing aren't available). SSH: press Remote settings → “Start host” on the PC first. When you're out, use the Tailscale IP or name."
+            "value": "QR code: scan the QR code in “Use from your phone” on your PC (via Cloudflare). SSH: press Remote settings → “Start host” on the PC first. When you're out, use the Tailscale IP or name."
           }
         }
       }
@@ -2271,12 +2271,12 @@
         }
       }
     },
-    "マージ・PR の作成・完了は、QR コード（Cloudflare 経由）でつないでいる間は使えません。PC で行うか、SSH でつないでください。": {
+    "PC の Worktree Kanban が古いため、QR コード（Cloudflare 経由）ではマージ・PR の作成・完了を使えません。PC のアプリを新しくするか、SSH でつないでください。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merging, creating pull requests and completing aren't available while connected with a QR code (via Cloudflare). Do them on the PC, or connect over SSH."
+            "value": "Worktree Kanban on the PC is too old to merge, create pull requests or complete tasks over a QR code connection (via Cloudflare). Update the PC app, or connect over SSH."
           }
         }
       }
