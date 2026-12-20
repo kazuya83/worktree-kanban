@@ -3942,24 +3942,34 @@ function adrChoiceHtml(c, prefix) {
     <label class="check"><input type="radio" name="${prefix}AdrAct" value="later" /> ${esc(tr('今は決めない（ADR は含めない）'))}</label>
     <details class="adr-edit"><summary>${esc(a.title)}</summary>${adrFieldsHtml(a, prefix)}</details></div>`;
 }
-// マージ・PR の画面に出す、承認待ちの学んだこと（その場で「承認して足す／見送る／今は決めない」を選ぶ）
+// マージ・PR の画面に出す、承認待ちの学んだこと（その場で「承認して足す／見送る／今は決めない」を選ぶ）。
+// 中身を見ずに進めても承認しないよう、初めは「今は決めない」を選んでおく
 function learnChoiceHtml(c, prefix) {
   const items = pendingLearnings(c);
   if (!items.length) return '';
   return `<div class="adr-choice learn-choice"><b>${esc(tr('承認待ちの学んだことが {n} 件あります', { n: items.length }))}</b>
-    <label class="check"><input type="radio" name="${prefix}LearnAct" value="add" checked /> ${esc(tr('承認して足す'))}</label>
+    <label class="check"><input type="radio" name="${prefix}LearnAct" value="add" /> ${esc(tr('承認して足す'))}</label>
     <label class="check"><input type="radio" name="${prefix}LearnAct" value="skip" /> ${esc(tr('見送る'))}</label>
-    <label class="check"><input type="radio" name="${prefix}LearnAct" value="later" /> ${esc(tr('今は決めない'))}</label>
+    <label class="check"><input type="radio" name="${prefix}LearnAct" value="later" checked /> ${esc(tr('今は決めない'))}</label>
     <details class="adr-edit"><summary>${esc(tr('提案を見る'))}</summary><ul class="learn-choice-list">${items.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul></details></div>`;
 }
-// 選んだとおりに学んだことを片付ける（「今は決めない」や、承認待ちがないときは何もしない）。失敗したら false
+// マージ・PR の画面で片付けた学んだことの提案（「カードの ID:提案の ID」）。
+// 片付けたあとにマージ・PR が失敗してやり直すと、ボードの更新が届く前でも同じ提案をもう一度送らない
+const learnSettled = new Set();
+// 選んだとおりに学んだことを片付ける（「今は決めない」・選んでいない・承認待ちがないときは何もしない）。失敗したら false。
+// ダイアログを開いたときのカードは古いことがあるので、今のカードの承認待ちから、もう片付けたものを除いて送る
 async function settleLearnChoice(c, prefix) {
-  if (!pendingLearnings(c).length) return true;
   const el = document.querySelector(`input[name="${prefix}LearnAct"]:checked`);
-  const act = el ? el.value : 'add';
-  if (act === 'later') return true;
-  const r = await run(() => api.settleLearnings(c.id, { ids: pendingLearnings(c).map((x) => x.id), approve: act === 'add' }));
-  return !!r;
+  const act = el ? el.value : 'later';
+  if (act !== 'add' && act !== 'skip') return true;
+  const ids = pendingLearnings(card(c.id) || c)
+    .map((x) => x.id)
+    .filter((lid) => !learnSettled.has(`${c.id}:${lid}`));
+  if (!ids.length) return true;
+  const r = await run(() => api.settleLearnings(c.id, { ids, approve: act === 'add' }));
+  if (!r) return false;
+  for (const lid of ids) learnSettled.add(`${c.id}:${lid}`);
+  return true;
 }
 function readAdrChoice(c, prefix) {
   if (!pendingAdr(c)) return undefined;

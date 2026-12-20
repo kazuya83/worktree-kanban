@@ -236,7 +236,7 @@ When you open a repository for the first time, the agent reads it and writes a "
 When a task is completed or sent back (you send a follow-up asking for fixes to a task in review), the agent writes down short "pitfalls in this repository" (for example, "Run tests with npm run test:unit; e2e is slow, so do not use it"). This keeps the same send-backs from happening again.
 
 - The suggestions appear in the task's "Learnings & ADR" tab (and in 🔔). The tab gets a dot while something awaits approval, and the end of the "Chat" tab shows only a one-line notice. Edit each one if needed, then choose "Approve and add" or "Skip"
-- If suggestions are still awaiting approval when you open "Merge…" or "Create PR", you can also choose "Approve and add", "Skip", or "Decide later" there
+- If suggestions are still awaiting approval when you open "Merge…" or "Create PR", you can also choose "Approve and add", "Skip", or "Decide later" there ("Decide later" is selected at first, so continuing without choosing approves nothing)
 - Only the approved ones are added as bullet points to `.worktree-kanban/notes.md` in the repository. Items already in the notes are not added again
 - The notes are passed along with the first instruction of the next tasks. You can also edit the file by hand. Commit it to share the same notes with your team
 - To write the suggestions, the task's agent is called once more on its own (it does not change files; if there is nothing worth noting, nothing appears)
