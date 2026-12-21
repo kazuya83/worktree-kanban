@@ -1827,7 +1827,9 @@ function openBudgetDialog(c) {
 
 function interruptedBoxHtml(c) {
   const it = c.interrupted;
-  const how = it.kind === 'queued' ? tr('待機中だった指示を、そのままもう一度渡して始めます。') : c.sessionId ? tr('同じ会話の続きとして、中断したところから作業を続けてもらいます。') : tr('最後に渡した指示で、もう一度始めます。');
+  let how = it.kind === 'queued' ? tr('待機中だった指示を、そのままもう一度渡して始めます。') : c.sessionId ? tr('同じ会話の続きとして、中断したところから作業を続けてもらいます。') : tr('最後に渡した指示で、もう一度始めます。');
+  // 前の版の「ファイルの重なり」で待たせていたタスク（その機能は廃止したので、待つのをやめて中断にした）
+  if (it.reason === 'overlap') how = tr('前の版でファイルの重なりのために待たせていたタスクです（この知らせは廃止しました）。') + how;
   return tr('<div class="int-box">\n    <b>{v}アプリの終了で中断されました</b>{v2}\n    <p class="small">{how}別の指示で続けたいときは、下の欄から追加指示を送ってください。</p>\n    <div class="cf-actions"><button class="btn primary" data-act="resume">{v3}再開</button><button class="btn ghost" data-act="dismissInterrupted" title="再開せずに、中断の表示だけ消します">再開しない</button></div>\n  </div>', { v: (icon('pause')), v2: (it.at ? tr('<span class="muted small">（{at}）</span>', { at: esc(new Date(it.at).toLocaleString(I18n.locale())) }) : ''), how: (esc(how)), v3: (icon('play')) });
 }
 

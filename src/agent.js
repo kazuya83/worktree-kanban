@@ -1025,6 +1025,7 @@ class AgentManager extends EventEmitter {
   recoverInterrupted() {
     const now = Date.now();
     for (const c of this.store.cards) {
+      this.migrateOverlapHold(c, now);
       c.permissions = [];
       c.questions = [];
       c.bgWaiting = false;
@@ -1065,6 +1066,24 @@ class AgentManager extends EventEmitter {
       if (ap && ap.stage === 'merging') ap.stage = 'ci';
     }
     this.store.save();
+  }
+
+  /**
+   * 廃止した「ファイルの重なり」で待たせていたタスク（前の版の overlapHold）を「中断」に移す。
+   * 自動では動かさず、「再開」で続けられるようにする（待っていた指示・添付はそのまま渡す）
+   */
+  migrateOverlapHold(c, now = Date.now()) {
+    const h = c && c.overlapHold;
+    if (!c || !('overlapHold' in c)) return;
+    delete c.overlapHold;
+    if (!h || typeof h !== 'object' || c.interrupted || c.status === 'running' || c.status === 'queued' || c.status === 'done') return;
+    if (h.pending && h.pending.prompt) {
+      // 動かす前に待たせた: まだ渡していない指示を、そのまま渡し直せるようにする
+      c.interrupted = { at: Number(h.at) || now, kind: 'queued', reason: 'overlap', prompt: h.pending.prompt, attachments: h.pending.attachments || undefined };
+    } else if (h.stopped) {
+      // 動いている途中で止めて待たせた: 同じ会話の続きから（始まる前なら同じ指示で）続けられるようにする
+      c.interrupted = { at: Number(h.at) || now, kind: 'running', reason: 'overlap', prompt: c.sessionId ? RESUME_PROMPT : c.lastPromptSent || this.firstPrompt(c), attachments: c.sessionId ? undefined : (c.lastPromptSent ? c.lastAttachmentsSent : c.attachments) || undefined };
+    }
   }
 
   // 中断されたタスク

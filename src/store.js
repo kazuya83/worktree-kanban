@@ -705,13 +705,13 @@ function migrateRepoSettings(settings, raw, cards) {
 }
 
 // 廃止した「ファイルの重なり（衝突の予告）」の項目を、保存されていたカードから外す。
-// 重なりで待たせていたタスクは、待つのをやめるだけ（勝手に動かしはしない）
+// 重なりで待たせていた印（overlapHold）は、まだ渡していない指示を持っていることがあるので、ここでは消さない。
+// AgentManager.recoverInterrupted が「中断」に移してから消す
 function dropOverlapFields(cards) {
   for (const c of cards || []) {
     if (!c || typeof c !== 'object') continue;
     delete c.overlaps;
     delete c.overlapAck;
-    delete c.overlapHold;
   }
   return cards;
 }
