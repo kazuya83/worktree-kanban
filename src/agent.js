@@ -1103,8 +1103,10 @@ class AgentManager extends EventEmitter {
     this.enqueue(c, it.prompt, it.attachments);
   }
 
+  // 「すべて再開」: 前の版の「ファイルの重なり」で待たせていたタスク（reason: 'overlap'）は、
+  // 相手がまだマージされていないかもしれないので入れない（カードの「再開」で1件ずつ動かす）
   resumeAll(repoPath) {
-    const list = this.interruptedCards(repoPath).filter((c) => c.status !== 'running' && c.status !== 'queued');
+    const list = this.interruptedCards(repoPath).filter((c) => c.status !== 'running' && c.status !== 'queued' && c.interrupted.reason !== 'overlap');
     for (const c of list) this.resume(c.id);
     return list.length;
   }

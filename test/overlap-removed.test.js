@@ -70,3 +70,33 @@ test('重なりで待たせていたタスクは、起動したときに「中�
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('「すべて再開」は、重なりで待たせていたタスクを入れず、カードの「再開」でだけ動かす', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'worktree-kanban-overlap-resume-'));
+  const file = path.join(tmp, 'data', 'board.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const att = [{ name: 'shot.png', path: path.join(tmp, 'shot.png') }];
+  const cards = [
+    // 前の版で重なりのために待たせていたタスク
+    { id: 'hold', title: 'H', status: 'review', worktreePath: tmp, branch: 'h', overlapHold: { with: 'x', at: 1, files: ['a.js'], pending: { prompt: '待っていた指示', attachments: att } } },
+    // アプリの終了で中断されたタスク（待機中だった）
+    { id: 'quit', title: 'Q', status: 'queued', worktreePath: tmp, branch: 'q', pendingPrompt: '終了で止まった指示' },
+  ];
+  fs.writeFileSync(file, JSON.stringify({ cards }));
+  const store = new Store(file);
+  const agents = new AgentManager(store, { mcpScript: path.join(__dirname, '..', 'src', 'permission-mcp.js'), mcpDir: path.join(tmp, 'data', 'mcp'), nodeBin: process.execPath });
+  // 実際にエージェントは動かさず、渡そうとした指示だけ覚える
+  const sent = [];
+  agents.enqueue = (c, prompt, attachments) => sent.push({ id: c.id, prompt, attachments });
+  try {
+    assert.deepStrictEqual(agents.interruptedCards().map((c) => c.id).sort(), ['hold', 'quit'], 'どちらも中断の一覧には出る');
+    assert.strictEqual(agents.resumeAll(), 1, '件数に、重なりで待たせていたタスクを数えない');
+    assert.deepStrictEqual(sent.map((x) => x.id), ['quit'], '「すべて再開」で動かすのは、アプリの終了で中断されたタスクだけ');
+    assert.ok(store.card('hold').interrupted, '重なりで待たせていたタスクは、中断のまま残す');
+    agents.resume('hold');
+    assert.deepStrictEqual(sent[1], { id: 'hold', prompt: '待っていた指示', attachments: att }, 'カードの「再開」なら、待っていた指示と添付で動かせる');
+  } finally {
+    await agents.shutdown(1000).catch(() => {});
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

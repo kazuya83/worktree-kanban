@@ -1836,7 +1836,8 @@ function interruptedBoxHtml(c) {
 // 前回の終了で中断されたタスクがあれば、ボードの上に「すべて再開」を出す
 function renderInterruptBanner() {
   const el = $('interruptBanner');
-  const list = state.board.cards.filter(isInterrupted);
+  // 前の版の「ファイルの重なり」で待たせていたタスクは、「すべて再開」に入れない（カードの「再開」で1件ずつ）
+  const list = state.board.cards.filter((c) => isInterrupted(c) && c.interrupted.reason !== 'overlap');
   if (!list.length || state.interruptDismissed) {
     el.classList.add('hidden');
     return;
