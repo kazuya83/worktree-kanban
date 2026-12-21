@@ -61,7 +61,7 @@
 
   // ほかのタブのカードを画面に送るときに外す、重い項目（指示の全文・最後の出力・会話の一覧など）。
   // 全部のリポジトリのボード・タイムライン・優先度の判断には使わない
-  const HEAVY_KEYS = ['prompt', 'lastText', 'lastPromptSent', 'sessions', 'btw', 'adr', 'learnings', 'activity', 'diffQuestions', 'diffTour', 'reviewComments', 'pendingPrompt', 'progressReport', 'rewind', 'overlaps', 'character'];
+  const HEAVY_KEYS = ['prompt', 'lastText', 'lastPromptSent', 'sessions', 'btw', 'adr', 'learnings', 'activity', 'diffQuestions', 'diffTour', 'reviewComments', 'pendingPrompt', 'progressReport', 'rewind', 'character'];
   function slimCard(c) {
     if (!c || typeof c !== 'object') return c;
     const out = { ...c };

@@ -43,7 +43,6 @@ const { SCRIPT_KINDS, SCRIPT_SETTINGS, PORT_START, PORT_END, PORT_COUNT, portsFr
 const { SHARED_REL } = require('./shared-settings');
 const MergeQueue = require('./merge-queue');
 const Autopilot = require('./autopilot');
-const Overlap = require('./overlap');
 const WorktreeCleanup = require('./worktree-cleanup');
 const TestResults = require('./test-results');
 const HumanTasks = require('./human-tasks');
@@ -1124,8 +1123,6 @@ class AgentManager extends EventEmitter {
     this.shuttingDown = true;
     this.unwatchPullRequests();
     this.unwatchBaseSync();
-    this.unwatchOverlaps();
-    clearTimeout(this.overlapSoon);
     for (const t of (this.riskTimers || new Map()).values()) clearTimeout(t);
     clearInterval(this.budgetTimer);
     clearInterval(this.tierTimer);
@@ -4168,7 +4165,6 @@ class AgentManager extends EventEmitter {
       this.log(c, 'system', tr('開始したので、あとでから戻しました'));
     }
     c.interrupted = null;
-    c.overlapHold = null; // 重なりで待たせていても、指示を送ったら動かす
     c.awaitingReply = false;
     c.lastText = '';
     c.lastSpecUnclear = false;
@@ -5856,7 +5852,6 @@ class AgentManager extends EventEmitter {
       this.addRunTime(c);
       c.finishedAt = Date.now();
       this.changed(c);
-      this.soonCheckOverlaps(); // 動き終わったところで、ほかのタスクとの重なりを確かめ直す
       // Claude 以外で予約した btw は、終わったあとに追加指示として送る
       if (keepFollow ? this.flushFollowBtw(c) : this.dropFollowBtw(c)) return;
       if (c.ciFix?.running) {
@@ -6953,7 +6948,6 @@ class AgentManager extends EventEmitter {
       c.lastMergeTarget = target;
       this.emit('hook', 'merged', c, { title: tr('マージしました: {title}', { title: c.title }), message: tr('{target} にマージしました', { target }), target });
       setImmediate(() => this.checkBaseSync().catch(() => {})); // ほかのレビュー待ちのタスクの「◯ コミット遅れ」を出し直す
-      setImmediate(() => this.overlapPeerMerged(c, target)); // このタスクのマージを待っていたタスクを続ける
       c.conflict = null;
       c.conflictResolved = null;
 
@@ -8389,7 +8383,6 @@ class AgentManager extends EventEmitter {
     fs.rmSync(path.join(this.opts.mcpDir, `${id}.json`), { force: true });
     attachments.removeCardAttachments(this.attachRoot, id);
     this.changed(null);
-    this.soonCheckOverlaps(); // このタスクを待っていたタスクを続ける・重なりの表示を消す
     for (const k of kids) if (this.store.card(k)) await this.discard(k);
     if (parent) this.tryJoin(parent.id);
     if (subParent) {
@@ -8407,6 +8400,5 @@ class AgentManager extends EventEmitter {
 
 MergeQueue.install(AgentManager, { scriptPassed, scriptFailReason, isChat, isNoGit, SHARED_REL });
 Autopilot.install(AgentManager, { scriptPassed, scriptFailReason, isChat, isNoGit, inSpecCheck, truncate, SHARED_REL, providers });
-Overlap.install(AgentManager, { isChat, isNoGit });
 
 module.exports = { READ_ONLY_DISALLOWED_TOOLS, withReadOnlyNote, withProgressNote, PROGRESS_NOTE, withProgressFollowNote, PROGRESS_FOLLOW_NOTE, PROGRESS_TODO_NOTE, PROGRESS_TODO_FOLLOW_NOTE, relayStepsOf, whoLabel, AgentManager, isNoGit, toolResultText, toolResultImages, agentOf, promptWithSkill, buildRelayStepPrompt, buildComparePrompt, PERMISSION_TOOL, endsWithQuestion, SPEC_MARKER, withSpecCheck, stripSpecMarker, extractSpecQuestions, parseMarkdownQuestions, isOtherOption, withReplyLanguage, takeChromeCommand, isQuitInterrupt, SKILL_SUGGEST_PROMPT, SKILL_SUGGEST_REPEAT_NOTE, buildSkillSuggestPrompt, buildAfterDonePrompt, isChat, isSessionId, quoteForCmd, cleanBranchName, buildBranchNamePrompt, cleanModel, modelOf };

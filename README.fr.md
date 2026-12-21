@@ -37,7 +37,7 @@ La 0.3.0 est une mise à jour majeure. L'application a un nouveau look, et de no
 - **Tout ce qui vous attend, au même endroit** — l'écran « Approbations et questions », « Pendant votre absence », la recherche dans tout (⌘K / Ctrl+K), une chronologie des attentes de personnes, et « Plus tard » pour mettre des tâches de côté.
 - **Revue plus rapide** — marqueurs de risque sur le diff, visite guidée des changements, questions sur une ligne du diff, liste de critères de fin, résultats de tests sur la carte, écrans avant/après, et l'agent qui vérifie lui-même ses changements à l'écran.
 - **Plus de contrôle sur l'exécution** — priorités et ordre d'exécution, revue d'un plan avant l'implémentation, choix du modèle par tâche, estimations et budgets, références `@` / `#` en écrivant les instructions, et saisie vocale.
-- **Moins de fusions bloquées** — file de fusion, rattrapage de la branche de base, alerte précoce quand des tâches touchent les mêmes fichiers, et repérage des tests instables.
+- **Moins de fusions bloquées** — file de fusion, rattrapage de la branche de base, et repérage des tests instables.
 - **L'application apprend votre dépôt** — carte du dépôt, notes « ce qui a été appris », enregistrements de décisions d'architecture (ADR) et propositions d'amélioration.
 - **Prise en main** — au premier lancement, une fenêtre d'accueil vérifie vos outils et vous guide avec un dépôt d'entraînement.
 
