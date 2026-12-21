@@ -13,7 +13,7 @@ const { tr } = I18n;
 // env に無いときは、引数で渡された MCP の設定ファイル（mcpServers.agent_kanban.env）から読む
 function loadSettings(env = process.env, argv = process.argv) {
   let fromFile = {};
-  if (!env.KANBAN_PORT || !env.KANBAN_TOKEN || !env.KANBAN_LANGUAGE || !env.KANBAN_VERIFY) {
+  if (!env.KANBAN_PORT || !env.KANBAN_TOKEN || !env.KANBAN_LANGUAGE || !env.KANBAN_VERIFY || !env.KANBAN_E2E) {
     const file = (argv || []).slice(2).find((a) => typeof a === 'string' && /\.json$/i.test(a));
     if (file) {
       try {
@@ -30,6 +30,8 @@ function loadSettings(env = process.env, argv = process.argv) {
   const out = { port: Number(pick('KANBAN_PORT')), token: pick('KANBAN_TOKEN'), card: pick('KANBAN_CARD'), language: pick('KANBAN_LANGUAGE') };
   // 画面での動作確認（browser_* のツール）を使えるタスクだけ '1'
   if (pick('KANBAN_VERIFY') === '1') out.verify = true;
+  // e2e テストのコマンドを動かすツール（e2e_run）を使えるタスクだけ '1'
+  if (pick('KANBAN_E2E') === '1') out.e2e = true;
   return out;
 }
 
@@ -37,6 +39,7 @@ let PORT = NaN;
 let TOKEN = '';
 let CARD = '';
 let VERIFY = false;
+let E2E = false;
 
 const TOOL = {
   name: 'approve',
@@ -96,9 +99,23 @@ const VERIFY_TOOLS = [
     inputSchema: { type: 'object', properties: { text: { type: 'string' }, timeout_ms: { type: 'number' }, ...SHOT } },
   },
   {
+    name: 'browser_login',
+    description: "Log in as one of the project's test users (registered in Worktree Kanban's settings). The app types the login ID and the password into the login form and submits it; you never see the password. Give the user's name or ID. Set path to open the login page first (otherwise the current page must have the login form).",
+    inputSchema: { type: 'object', properties: { user: { type: 'string', description: "Test user's name or ID (from the task instructions)" }, path: { type: 'string', description: 'Login page path on the dev server, e.g. /login (optional)' }, username_selector: { type: 'string', description: 'CSS selector of the login ID field, when it cannot be found automatically' }, password_selector: { type: 'string', description: 'CSS selector of the password field, when it cannot be found automatically' }, ...SHOT }, required: ['user'] },
+  },
+  {
     name: 'browser_finish',
     description: 'Finish the check: close the browser and save the recording (GIF) with your verdict to the task card. Always call this at the end.',
     inputSchema: { type: 'object', properties: { passed: { type: 'boolean', description: 'true if the feature worked as expected, false if you found a problem' }, summary: { type: 'string', description: 'What you checked and what happened, in 1-3 sentences, in the language of the task' } }, required: ['passed', 'summary'] },
+  },
+];
+
+// e2e テストのコマンド（プロジェクトの設定）を動かすツール。テスト用ユーザーはアプリが環境変数 E2E_USERS で渡す
+const E2E_TOOLS = [
+  {
+    name: 'e2e_run',
+    description: "Run the project's e2e test command (configured in Worktree Kanban's settings) in this task's worktree. The app passes the test users, including their passwords, in the E2E_USERS environment variable (JSON array of {id, name, role, login, password, note}) and the task's ports in PORT / WORKTREE_KANBAN_PORT. Returns the exit code and the end of the output (passwords are masked).",
+    inputSchema: { type: 'object', properties: {} },
   },
 ];
 
@@ -133,7 +150,8 @@ function post(path, payload) {
 
 async function callVerify(name, args) {
   try {
-    const r = await post('/verify', { cardId: CARD, action: name.replace(/^browser_/, ''), args: args || {} });
+    // e2e_run は名前のまま送る（アプリが e2e テストのコマンドを動かす）
+    const r = await post('/verify', { cardId: CARD, action: name.startsWith('browser_') ? name.replace(/^browser_/, '') : name, args: args || {} });
     if (r && r.error) return { content: [{ type: 'text', text: r.error }], isError: true };
     const content = [{ type: 'text', text: String((r && r.text) || '') }];
     if (r && r.image) content.push({ type: 'image', data: r.image, mimeType: 'image/png' });
@@ -198,11 +216,12 @@ async function handle(msg) {
       },
     });
   }
-  if (method === 'tools/list') return send({ jsonrpc: '2.0', id, result: { tools: VERIFY ? [TOOL, ...VERIFY_TOOLS] : [TOOL] } });
+  if (method === 'tools/list') return send({ jsonrpc: '2.0', id, result: { tools: [TOOL, ...(VERIFY ? VERIFY_TOOLS : []), ...(E2E ? E2E_TOOLS : [])] } });
   if (method === 'ping') return send({ jsonrpc: '2.0', id, result: {} });
   if (method === 'tools/call') {
     const name = params && params.name;
     if (VERIFY && typeof name === 'string' && VERIFY_TOOLS.some((t) => t.name === name)) return send({ jsonrpc: '2.0', id, result: await callVerify(name, params.arguments) });
+    if (E2E && typeof name === 'string' && E2E_TOOLS.some((t) => t.name === name)) return send({ jsonrpc: '2.0', id, result: await callVerify(name, params.arguments) });
     let decision;
     try {
       decision = await ask((params && params.arguments) || {});
@@ -226,6 +245,7 @@ function start() {
   TOKEN = loaded.token;
   CARD = loaded.card;
   VERIFY = !!loaded.verify;
+  E2E = !!loaded.e2e;
   // このプロセスの初期言語は日本語のままなので、アプリが渡した言語に合わせる
   I18n.setLanguage(loaded.language);
   let buf = '';
@@ -249,7 +269,7 @@ function start() {
   process.stdin.on('end', () => process.exit(0));
 }
 
-module.exports = { start, loadSettings, VERIFY_TOOLS };
+module.exports = { start, loadSettings, VERIFY_TOOLS, E2E_TOOLS };
 
 // claude から（ELECTRON_RUN_AS_NODE=1 か node で）直接起動されたとき
 if (require.main === module) start();

@@ -168,6 +168,8 @@ let mobileTunnel = null; // 外からスマホ用のサーバーへつなぐ Clo
 let mobilePair = null; // 画面に出したペアリングコード（{ code, expiresAt }）。QR に入れる URL を作るため
 let visualCompare = null; // 変更の前と後の画面を並べて比べる（src/visual-compare.js）
 let agentVerify = null; // エージェント自身による画面での動作確認と録画（src/agent-verify.js）
+let e2eUsers = null; // e2e テストのテスト用ユーザー（src/e2e.js。パスワードは secrets）
+let e2eRunner = null; // e2e テストのコマンドを動かす（MCP の e2e_run）
 let recap = null; // タスクの振り返り（GIF・スライド。src/recap.js）
 let secretStore = null; // OS の安全な保存先に置く秘密（連携のトークン・名前付きトンネルのトークン）
 let remoteClient = null;
@@ -1040,6 +1042,11 @@ app.whenReady().then(async () => {
     (payload, signal) => agents.requestPermission(payload, signal),
     (payload) => {
       if (!agentVerify) throw new Error('not ready');
+      // e2e テストのコマンド（プロジェクトの設定）を、テスト用ユーザーを渡して動かす
+      if (payload && payload.action === 'e2e_run') {
+        if (!e2eRunner) throw new Error('not ready');
+        return e2eRunner.run(String(payload.cardId || ''));
+      }
       return agentVerify.handle(String((payload && payload.cardId) || ''), (payload && payload.action) || '', (payload && payload.args) || {});
     },
   );
@@ -1080,9 +1087,13 @@ app.whenReady().then(async () => {
   {
     const { AgentVerify } = require('./src/agent-verify');
     const { createVerifyBrowser } = require('./src/verify-browser');
+    const { E2eUsers, E2eRunner } = require('./src/e2e');
+    e2eUsers = new E2eUsers({ store, secrets: secretStore });
+    e2eRunner = new E2eRunner({ agents, store, users: e2eUsers });
     agentVerify = new AgentVerify({
       agents,
       store,
+      users: e2eUsers,
       dir: path.join(userData, 'agent-verify'),
       openBrowser: ({ isAllowedUrl }) => createVerifyBrowser({ BrowserWindow, isAllowedUrl }),
     });
@@ -1861,7 +1872,7 @@ app.whenReady().then(async () => {
     return { branches, current, hasOrigin };
   });
   handle('settings:update', (patch) => {
-    const allowed = ['portStart', 'portCount', 'baseBranch', 'permissionMode', 'allowedTools', 'model', 'claudePath', 'maxParallel', 'defaultSkill', 'integration', 'issueProvider', 'issueComments', 'issueStatusSync', 'statusFieldName', 'statusMapping', 'suggestSkillsOnDone', 'promptLint', 'promptAssist', 'deleteSessionsOnMerge', 'specCheck', 'planGate', 'autoModel', 'modelTierCheck', 'modelTierCheckDays', 'learnNotes', 'repoMap', 'requireTodos', 'ciAutoFix', 'reviewAutoFix', 'autopilot', 'subtaskMerge', 'sprintBranch', 'branchNamingRule', 'commitTemplate', 'commitRule', 'prTemplate', 'prRule', 'setupScript', 'teardownScript', 'runScript', 'visualCompare', 'visualComparePages', 'visualCompareLoginPath', 'visualCompareUsername', 'visualCompareDesignMax', 'agentVerify', 'adr', 'adrDir', 'defaultAgent', 'codexPath', 'codexModel', 'antigravityPath', 'antigravityModel', 'geminiPath', 'geminiModel', 'cursorPath', 'cursorModel', 'opencodePath', 'opencodeModel', 'copilotPath', 'copilotModel', 'ampPath', 'ampModel', 'piPath', 'piModel', 'droidPath', 'droidModel', 'relaySteps', 'relayFlow', 'relayFlows', 'relayFlowId', 'competeAgents', 'competeCustomAgents', 'competes', 'customAgents', 'orchestration', 'enabledAgents', 'skillsOffAgents', 'budgetUsd', 'budgetMinutes', 'yieldToHigh', 'digestEnabled', 'weeklyResetDay', 'fxLevel', 'fxSound', 'playOn', 'weeklyResetTime', 'cycleView', 'progressScene'];
+    const allowed = ['portStart', 'portCount', 'baseBranch', 'permissionMode', 'allowedTools', 'model', 'claudePath', 'maxParallel', 'defaultSkill', 'integration', 'issueProvider', 'issueComments', 'issueStatusSync', 'statusFieldName', 'statusMapping', 'suggestSkillsOnDone', 'promptLint', 'promptAssist', 'deleteSessionsOnMerge', 'specCheck', 'planGate', 'autoModel', 'modelTierCheck', 'modelTierCheckDays', 'learnNotes', 'repoMap', 'requireTodos', 'ciAutoFix', 'reviewAutoFix', 'autopilot', 'subtaskMerge', 'sprintBranch', 'branchNamingRule', 'commitTemplate', 'commitRule', 'prTemplate', 'prRule', 'setupScript', 'teardownScript', 'runScript', 'visualCompare', 'visualComparePages', 'visualCompareLoginPath', 'visualCompareUsername', 'visualCompareDesignMax', 'agentVerify', 'e2eDefault', 'e2eCommand', 'adr', 'adrDir', 'defaultAgent', 'codexPath', 'codexModel', 'antigravityPath', 'antigravityModel', 'geminiPath', 'geminiModel', 'cursorPath', 'cursorModel', 'opencodePath', 'opencodeModel', 'copilotPath', 'copilotModel', 'ampPath', 'ampModel', 'piPath', 'piModel', 'droidPath', 'droidModel', 'relaySteps', 'relayFlow', 'relayFlows', 'relayFlowId', 'competeAgents', 'competeCustomAgents', 'competes', 'customAgents', 'orchestration', 'enabledAgents', 'skillsOffAgents', 'budgetUsd', 'budgetMinutes', 'yieldToHigh', 'digestEnabled', 'weeklyResetDay', 'fxLevel', 'fxSound', 'playOn', 'weeklyResetTime', 'cycleView', 'progressScene'];
     if (patch && 'budgetUsd' in patch) patch = { ...patch, budgetUsd: Budget.cleanUsd(patch.budgetUsd) };
     if (patch && 'budgetMinutes' in patch) patch = { ...patch, budgetMinutes: Budget.cleanMinutes(patch.budgetMinutes) };
     if (patch && 'branchNamingRule' in patch) patch = { ...patch, branchNamingRule: String(patch.branchNamingRule || '').trim() };
@@ -1891,6 +1902,8 @@ app.whenReady().then(async () => {
     if (patch && 'visualCompare' in patch) patch = { ...patch, visualCompare: !!patch.visualCompare };
     if (patch && 'visualCompareDesignMax' in patch) patch = { ...patch, visualCompareDesignMax: require('./src/design-ref').cleanMaxPercent(patch.visualCompareDesignMax) };
     if (patch && 'agentVerify' in patch) patch = { ...patch, agentVerify: !!patch.agentVerify };
+    if (patch && 'e2eDefault' in patch) patch = { ...patch, e2eDefault: !!patch.e2eDefault };
+    if (patch && 'e2eCommand' in patch) patch = { ...patch, e2eCommand: require('./src/e2e').cleanCommand(patch.e2eCommand) };
     for (const [k, max] of [['visualComparePages', 2000], ['visualCompareLoginPath', 500], ['visualCompareUsername', 500]]) if (patch && k in patch) patch = { ...patch, [k]: require('./src/store').cleanVisualText(patch[k], max) };
     if (patch && 'sprintBranch' in patch) patch = { ...patch, sprintBranch: !!patch.sprintBranch };
     if (patch && 'digestEnabled' in patch) patch = { ...patch, digestEnabled: patch.digestEnabled === true };
@@ -1994,8 +2007,9 @@ app.whenReady().then(async () => {
   // planReview: 実装の前に計画を見る（プロジェクトの設定「計画を挟む条件」が「カードで印を付けたものだけ」のとき）
   const cycleApi = require('./src/cycles').createCycleApi({ store, onChange: notifyBoard });
   // priority: 優先度（high / normal / low）
-  handle('card:create', ({ title, prompt, autoStart, session, skill, agent, model, fromChat, attachments, readOnly, cycleIds, planReview, priority }) => {
-    const cards = agents.createTask({ title, prompt, session, skill, agent, model, fromChat, attachments, readOnly: !!readOnly, planReview: !!planReview, priority });
+  // e2e: e2e テストを自動で実行する（送られてこなければ、プロジェクトの設定 e2eDefault）
+  handle('card:create', ({ title, prompt, autoStart, session, skill, agent, model, fromChat, attachments, readOnly, cycleIds, planReview, priority, e2e }) => {
+    const cards = agents.createTask({ title, prompt, session, skill, agent, model, fromChat, attachments, readOnly: !!readOnly, planReview: !!planReview, priority, e2e: typeof e2e === 'boolean' ? e2e : undefined });
     cycleApi.assignNew(cards.map((c) => c.id), cycleIds);
     if (autoStart) for (const c of cards) agents.start(c.id);
     return cards[0].id;
@@ -2298,6 +2312,19 @@ app.whenReady().then(async () => {
   });
   handle('card:recapShow', (id) => showRecapFolder(recap.result(id)));
   handle('visualCompare:login', () => visualCompare.loginState(store.settings.repoPath));
+  // e2e テストのテスト用ユーザー（今のプロジェクト）: 一覧（パスワードは有無だけ）・保存・文章から一覧を作る（保存はしない）
+  handle('e2e:users', () => e2eUsers.state(store.settings.repoPath));
+  handle('e2e:saveUsers', ({ users } = {}) => {
+    const st = e2eUsers.save(store.settings.repoPath, users);
+    notifyBoard();
+    return st;
+  });
+  handle('e2e:parseUsers', ({ text, agent } = {}) => {
+    const use = providers.isAgent(agent) ? agent : providers.defaultAgentOf(store.settings);
+    const cwd = store.settings.repoPath || require('os').homedir();
+    const ask = (prompt) => agents.askOnce(use, cwd, prompt, undefined, 300000);
+    return require('./src/e2e').convertUsers(ask, text);
+  });
   // 動作確認の録画（GIF は data URL）
   handle('card:agentVerifyResult', (id) => agentVerify.images(id));
   handle('visualCompare:setPassword', ({ password } = {}) => visualCompare.setPassword(store.settings.repoPath, String(password || '').slice(0, 1000)));
@@ -2788,6 +2815,7 @@ app.on('before-quit', (e) => {
   if (quitState === 'done' || !agents) {
     terminals?.closeAll();
     agentVerify?.closeAll();
+    e2eRunner?.stopAll();
     slack?.stop();
     store?.flush();
     permServer?.close();

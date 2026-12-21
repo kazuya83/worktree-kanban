@@ -10,7 +10,8 @@ const SHARED_REL = `${SHARED_DIR}/${SHARED_FILE}`;
 const SHARED_VERSION = 1;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 // 共有しない項目: origin から決めるもの（codeHost）・前の版の設定（competeCustomAgents）
-const NOT_SHARED = ['codeHost', 'competeCustomAgents'];
+// e2eCommand は、エージェントが承認なしで動かせる（MCP の e2e_run）ので、リポジトリのファイルからは受け取らない
+const NOT_SHARED = ['codeHost', 'competeCustomAgents', 'e2eCommand'];
 // いっしょに扱う項目（Pipeline は一覧・既定の ID・既定のフローがそろっていないと食い違う）
 const KEY_GROUPS = [['relayFlow', 'relayFlows', 'relayFlowId']];
 // ファイルから来たら、動かす前に確かめるスクリプト
