@@ -1025,7 +1025,8 @@ class AgentManager extends EventEmitter {
   recoverInterrupted() {
     const now = Date.now();
     for (const c of this.store.cards) {
-      this.migrateOverlapHold(c, now);
+      // 前の版の「ファイルの重なり」で待たせていた印。待たせる途中で終わった（まだ実行中・待機中）ものは、下で中断にしてから印を付ける
+      const heldRun = this.migrateOverlapHold(c, now);
       c.permissions = [];
       c.questions = [];
       c.bgWaiting = false;
@@ -1057,6 +1058,11 @@ class AgentManager extends EventEmitter {
         // 実行の途中で落ちた: エージェントがどこまで変えたか分からないので、人の直しとして伝えない
         c.humanBase = null;
       }
+      if (heldRun && c.interrupted) {
+        // 重なりで待たせる途中だった: 「すべて再開」に入れない。待っていた指示があれば、それを渡し直す
+        c.interrupted.reason = 'overlap';
+        if (c.interrupted.kind === 'queued' && heldRun.pending && heldRun.pending.prompt) Object.assign(c.interrupted, { prompt: heldRun.pending.prompt, attachments: heldRun.pending.attachments || undefined });
+      }
       c.pendingPrompt = null;
       c.pendingAttachments = null;
       // 完了まで自動: テスト・レビュー・PR を作る途中で終わったら、止めて人に渡す（「自動を再開」で続きから）。
@@ -1072,11 +1078,19 @@ class AgentManager extends EventEmitter {
    * 廃止した「ファイルの重なり」で待たせていたタスク（前の版の overlapHold）を「中断」に移す。
    * 自動では動かさず、「再開」で続けられるようにする（待っていた指示・添付はそのまま渡す）
    */
+  // まだ実行中・待機中のまま保存されていた（待たせる途中でアプリが終わった）ときは、その印を返す。
+  // そのときは recoverInterrupted がふつうの中断にしたあと、重なりで待たせていた印（reason: 'overlap'）を付ける
   migrateOverlapHold(c, now = Date.now()) {
     const h = c && c.overlapHold;
-    if (!c || !('overlapHold' in c)) return;
+    if (!c || !('overlapHold' in c)) return null;
     delete c.overlapHold;
-    if (!h || typeof h !== 'object' || c.interrupted || c.status === 'running' || c.status === 'queued' || c.status === 'done') return;
+    if (!h || typeof h !== 'object' || c.status === 'done') return null;
+    if (c.status === 'running' || c.status === 'queued') return h;
+    if (c.interrupted) {
+      // もう中断になっている: 中身はそのまま、「すべて再開」には入れない
+      c.interrupted.reason = 'overlap';
+      return null;
+    }
     if (h.pending && h.pending.prompt) {
       // 動かす前に待たせた: まだ渡していない指示を、そのまま渡し直せるようにする
       c.interrupted = { at: Number(h.at) || now, kind: 'queued', reason: 'overlap', prompt: h.pending.prompt, attachments: h.pending.attachments || undefined };
@@ -1084,6 +1098,7 @@ class AgentManager extends EventEmitter {
       // 動いている途中で止めて待たせた: 同じ会話の続きから（始まる前なら同じ指示で）続けられるようにする
       c.interrupted = { at: Number(h.at) || now, kind: 'running', reason: 'overlap', prompt: c.sessionId ? RESUME_PROMPT : c.lastPromptSent || this.firstPrompt(c), attachments: c.sessionId ? undefined : (c.lastPromptSent ? c.lastAttachmentsSent : c.attachments) || undefined };
     }
+    return null;
   }
 
   // 中断されたタスク

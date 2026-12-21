@@ -100,3 +100,41 @@ test('「すべて再開」は、重なりで待たせていたタスクを入�
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('待たせる途中でアプリが終わった（実行中・待機中のまま保存）タスクも、重なりの中断にして「すべて再開」に入れない', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'worktree-kanban-overlap-midstop-'));
+  const file = path.join(tmp, 'data', 'board.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const att = [{ name: 'shot.png', path: path.join(tmp, 'shot.png') }];
+  const cards = [
+    // 止めている途中で終わった: status は running のまま、overlapHold.stopped がある
+    { id: 'run', title: 'R', status: 'running', worktreePath: tmp, branch: 'r', sessionId: 'sess-1', overlapHold: { with: 'x', at: 1, files: ['a.js'], stopped: true } },
+    // 待機中のまま待たせる途中で終わった: 待っていた指示を渡し直す
+    { id: 'que', title: 'U', status: 'queued', worktreePath: tmp, branch: 'u', overlapHold: { with: 'x', at: 2, files: ['a.js'], pending: { prompt: '待っていた指示', attachments: att } } },
+    // ふつうに実行中のまま終わったタスク
+    { id: 'quit', title: 'Q', status: 'running', worktreePath: tmp, branch: 'q', sessionId: 'sess-2' },
+  ];
+  fs.writeFileSync(file, JSON.stringify({ cards }));
+  const store = new Store(file);
+  const agents = new AgentManager(store, { mcpScript: path.join(__dirname, '..', 'src', 'permission-mcp.js'), mcpDir: path.join(tmp, 'data', 'mcp'), nodeBin: process.execPath });
+  const sent = [];
+  agents.enqueue = (c, prompt, attachments) => sent.push({ id: c.id, prompt, attachments });
+  try {
+    const [run, que, quit] = ['run', 'que', 'quit'].map((id) => store.card(id));
+    for (const c of [run, que]) {
+      assert.ok(!('overlapHold' in c), `${c.id} から待たせた印を外す`);
+      assert.strictEqual(c.interrupted.reason, 'overlap', `${c.id} は重なりで待たせていた中断にする`);
+      assert.ok(c.status !== 'running' && c.status !== 'queued', `${c.id} は自動では動かさない`);
+    }
+    assert.strictEqual(run.interrupted.kind, 'running');
+    assert.deepStrictEqual([que.interrupted.kind, que.interrupted.prompt, que.interrupted.attachments], ['queued', '待っていた指示', att], '待っていた指示と添付を渡し直す');
+    assert.ok(quit.interrupted && !quit.interrupted.reason, 'ふつうの中断には印を付けない');
+    assert.strictEqual(agents.resumeAll(), 1, '「すべて再開」の件数は、ふつうの中断だけ');
+    assert.deepStrictEqual(sent.map((x) => x.id), ['quit']);
+    agents.resume('que');
+    assert.deepStrictEqual(sent[1], { id: 'que', prompt: '待っていた指示', attachments: att }, 'カードの「再開」なら動かせる');
+  } finally {
+    await agents.shutdown(1000).catch(() => {});
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
