@@ -11,6 +11,7 @@
 //   scroll   上下に動かす
 //   wait     文字が出るまで待つ
 //   snapshot 今の画面（スクリーンショット・見えている文字・操作できる部品の一覧）を返す
+//   login    テスト用ユーザー（src/e2e.js）でログインする。ID・パスワードはアプリが入れる（エージェントには渡さない）
 //   finish   結果（確かめられた / 問題があった）とまとめを書いて、録画を GIF にして残す
 //
 // ブラウザ（Electron の部品）と GIF の書き出しは main.js から渡す（テストでは差し替える）:
@@ -33,8 +34,11 @@ const LAST_DELAY = 2500; // 最後のコマ
 const PORT_COUNT = 10;
 
 // MCP のツールの名前（Claude Code には mcp__agent_kanban__browser_open のように見える）
-const ACTIONS = ['open', 'click', 'type', 'press', 'scroll', 'wait', 'snapshot', 'finish'];
+const ACTIONS = ['open', 'click', 'type', 'press', 'scroll', 'wait', 'snapshot', 'login', 'finish'];
 const TOOL_NAMES = ACTIONS.map((a) => `browser_${a}`);
+
+// browser_login で、ログイン ID の欄を探す順番
+const LOGIN_FIELDS = ['input[autocomplete~="username"]', 'input[autocomplete~="email"]', 'input[type="email"]', 'input[name*="email" i]', 'input[name*="user" i]', 'input[name*="login" i]', 'input[id*="email" i]', 'input[id*="user" i]', 'input[id*="login" i]', 'input[type="text"]', 'input:not([type])', 'input[type="tel"]'];
 
 // エージェントへの指示に添える説明（設定が ON のときだけ）
 const VERIFY_NOTE = [
@@ -115,9 +119,11 @@ const shortId = () => `${Date.now().toString(36)}${Math.random().toString(36).sl
 
 class AgentVerify {
   /**
-   * @param {{ agents: any, store: any, dir: string, openBrowser: (o: { isAllowedUrl: (url: string) => boolean }) => any, encode?: (frames: any[]) => Buffer, waitMs?: number, idleMs?: number, waitServer?: Function }} p
+   * @param {{ agents: any, store: any, dir: string, openBrowser: (o: { isAllowedUrl: (url: string) => boolean }) => any, encode?: (frames: any[]) => Buffer, waitMs?: number, idleMs?: number, waitServer?: Function, users?: any }} p
+   *   users: テスト用ユーザー（src/e2e.js の E2eUsers。browser_login で使う）
    */
-  constructor({ agents, store, dir, openBrowser, encode = encodeGif, waitMs = WAIT_SERVER_MS, idleMs = IDLE_MS, waitServer = waitForServer }) {
+  constructor({ agents, store, dir, openBrowser, encode = encodeGif, waitMs = WAIT_SERVER_MS, idleMs = IDLE_MS, waitServer = waitForServer, users = null }) {
+    this.users = users;
     this.agents = agents;
     this.store = store;
     this.dir = dir;
@@ -134,6 +140,11 @@ class AgentVerify {
 
   enabled(repoPath) {
     return !!repoPath && this.store.repoSettings(repoPath).agentVerify === true;
+  }
+
+  // このタスクで使えるか（プロジェクトの設定が ON か、e2e テストを自動で実行するタスク）
+  enabledFor(c) {
+    return !!c && (this.enabled(c.repoPath) || (c.e2e === true && !!c.repoPath));
   }
 
   // ---------- MCP からの操作 ----------
@@ -155,7 +166,7 @@ class AgentVerify {
     const c = this.store.card(cardId);
     if (!c) throw new Error(tr('タスクが見つかりません'));
     if (!ACTIONS.includes(action)) throw new Error(`unknown action: ${action}`);
-    if (!this.enabled(c.repoPath)) throw new Error(tr('このプロジェクトでは、画面での動作確認が OFF になっています（設定の「スクリプト」で ON にできます）'));
+    if (!this.enabledFor(c)) throw new Error(tr('このプロジェクトでは、画面での動作確認が OFF になっています（設定の「スクリプト」で ON にできます）'));
     if (!c.worktreePath || !fs.existsSync(c.worktreePath)) throw new Error(tr('worktree がありません'));
     let s = this.sessions.get(cardId);
     if (action === 'finish') {
@@ -163,7 +174,8 @@ class AgentVerify {
       return this.finish(cardId, { passed: a.passed !== false && a.passed !== 'false', summary: a.summary });
     }
     if (!s) {
-      if (action !== 'open') throw new Error(tr('先に browser_open でページを開いてください'));
+      // browser_login も、ログインのページ（path）を開くところから始められる
+      if (action !== 'open' && !(action === 'login' && (a.path || a.url))) throw new Error(tr('先に browser_open でページを開いてください'));
       s = await this.begin(c);
     }
     this.touch(cardId);
@@ -329,6 +341,53 @@ class AgentVerify {
     await this.shot(s);
     if (!ok) throw new Error(tr('「{text}」が画面に出ませんでした', { text: clip(text, 60) }));
     return this.result(s, !!a.screenshot);
+  }
+
+  // テスト用ユーザーでログインする。パスワードは返事・ログ・手順に残さない
+  async do_login(c, s, a, step) {
+    const key = String(a.user || a.name || a.id || '').trim();
+    if (!key) throw new Error(tr('ログインするテスト用ユーザー（user）を指定してください'));
+    const cred = this.users ? this.users.credentials(c.repoPath, key) : null;
+    if (!cred) {
+      const names = this.users ? this.users.users(c.repoPath).map((u) => u.name) : [];
+      throw new Error(names.length ? tr('テスト用ユーザー「{user}」が見つかりません。登録してあるユーザー: {list}', { user: clip(key, 60), list: names.join(', ') }) : tr('テスト用ユーザーが登録されていません（設定の「スクリプト」で登録できます）'));
+    }
+    if (!cred.password) throw new Error(tr('テスト用ユーザー「{user}」のパスワードが保存されていません（設定の「スクリプト」で入れてください）', { user: cred.user.name }));
+    step.detail = clip(`${cred.user.name}${cred.login ? ` (${cred.login})` : ''}`, 200);
+    if (a.path || a.url) {
+      const url = this.urlOf(c, a);
+      if (!s.isAllowedUrl(url)) throw new Error(tr('開けるのは、このタスクの開発サーバー（localhost:{from}〜{to}）だけです', { from: c.devPort, to: c.devPort + (c.devPortCount || PORT_COUNT) - 1 }));
+      await this.ensureServer(c, Number(new URL(url).port || 80));
+      const err = await s.browser.goto(url);
+      if (err) throw new Error(tr('ページを開けませんでした（{reason}）', { reason: err }));
+      await this.shot(s);
+    }
+    const pwQ = { selector: String(a.password_selector || 'input[type="password"]') };
+    const pwAt = await s.browser.locate(pwQ, { forInput: true });
+    if (!pwAt) throw new Error(tr('パスワードの欄が見つかりませんでした。path でログインのページを開くか、password_selector で欄を指定してください'));
+    if (cred.login) {
+      const candidates = a.username_selector ? [String(a.username_selector)] : LOGIN_FIELDS;
+      let userQ = null;
+      let userAt = null;
+      for (const sel of candidates) {
+        userAt = await s.browser.locate({ selector: sel }, { forInput: true });
+        if (userAt && !userAt.secret) {
+          userQ = { selector: sel };
+          break;
+        }
+        userAt = null;
+      }
+      if (!userAt) throw new Error(tr('ログイン ID の欄が見つかりませんでした。username_selector で欄を指定してください'));
+      await this.shot(s, { mark: userAt, delay: MARK_DELAY });
+      await s.browser.type(userQ, userAt, cred.login, { submit: false });
+    }
+    const pwAt2 = (await s.browser.locate(pwQ, { forInput: true })) || pwAt;
+    await this.shot(s, { mark: pwAt2, delay: MARK_DELAY });
+    await s.browser.type(pwQ, pwAt2, cred.password, { submit: true });
+    await this.shot(s);
+    const out = await this.result(s, !!a.screenshot);
+    out.text = `Submitted the login form as "${cred.user.name}".\n\n${out.text}`;
+    return out;
   }
 
   async do_snapshot(c, s, a, step) {

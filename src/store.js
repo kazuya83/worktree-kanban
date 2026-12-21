@@ -255,6 +255,9 @@ const DEFAULT_SETTINGS = {
   visualCompareUsername: '', // そのログインのアカウント（パスワードは secrets に暗号化して保存する）
   visualCompareDesignMax: 10, // デザインとの違いがこれ（%）以下なら、完了の条件の「デザインと一致」を満たしたことにする
   agentVerify: false, // エージェントが内蔵ブラウザで変更を実際に操作して確かめ、録画（GIF）をカードに残す（src/agent-verify.js）
+  e2eDefault: false, // 新しいタスクの「e2e テストを自動で実行する」を最初からチェックしておく（src/e2e.js）
+  e2eCommand: '', // リポジトリの e2e テストのコマンド（空ならエージェントが探す）
+  e2eUsers: [], // e2e テストで使うテスト用ユーザー [{ id, name, role, login, note }]（パスワードは secrets に暗号化して保存する）
   integration: 'pr', // レビュー後の取り込み方: merge（ローカルで直接マージ） / pr（push してプルリクエストを作る）
   issueProvider: 'github', // このプロジェクトで使う課題管理サービス（src/trackers に登録したプロバイダの ID）
   trackerConfigs: {}, // 連携するサービスの設定（アプリ全体。プロバイダの ID ごと）。トークンは入れない（src/secrets.js に保存する）
@@ -394,7 +397,7 @@ const MAX_NOTIFICATIONS = 200;
 
 // ---------- プロジェクト（リポジトリ）ごとの設定 ----------
 // リポジトリに関わる設定だけをプロジェクトごとに持つ。コマンドのパス・モデル・同時に動かす数・自動更新などはアプリ全体で1つ
-const REPO_SETTING_KEYS = ['baseBranch', 'integration', 'branchNamingRule', 'commitTemplate', 'commitRule', 'prTemplate', 'prRule', 'issueProvider', 'issueComments', 'codeHost', 'issueStatusSync', 'statusFieldName', 'statusMapping', 'permissionMode', 'allowedTools', 'defaultSkill', 'specCheck', 'planGate', 'autoModel', 'learnNotes', 'repoMap', 'requireTodos', 'ciAutoFix', 'reviewAutoFix', 'autopilot', 'subtaskMerge', 'sprintBranch', 'pushAfterMerge', 'relayFlow', 'relayFlows', 'relayFlowId', 'customAgents', 'competeCustomAgents', 'competes', 'defaultAgent', 'setupScript', 'teardownScript', 'runScript', 'portStart', 'portCount', 'budgetUsd', 'budgetMinutes', 'visualCompare', 'visualComparePages', 'visualCompareLoginPath', 'visualCompareUsername', 'visualCompareDesignMax', 'agentVerify', 'adr', 'adrDir'];
+const REPO_SETTING_KEYS = ['baseBranch', 'integration', 'branchNamingRule', 'commitTemplate', 'commitRule', 'prTemplate', 'prRule', 'issueProvider', 'issueComments', 'codeHost', 'issueStatusSync', 'statusFieldName', 'statusMapping', 'permissionMode', 'allowedTools', 'defaultSkill', 'specCheck', 'planGate', 'autoModel', 'learnNotes', 'repoMap', 'requireTodos', 'ciAutoFix', 'reviewAutoFix', 'autopilot', 'subtaskMerge', 'sprintBranch', 'pushAfterMerge', 'relayFlow', 'relayFlows', 'relayFlowId', 'customAgents', 'competeCustomAgents', 'competes', 'defaultAgent', 'setupScript', 'teardownScript', 'runScript', 'portStart', 'portCount', 'budgetUsd', 'budgetMinutes', 'visualCompare', 'visualComparePages', 'visualCompareLoginPath', 'visualCompareUsername', 'visualCompareDesignMax', 'agentVerify', 'e2eDefault', 'e2eCommand', 'e2eUsers', 'adr', 'adrDir'];
 const MAX_REPO_SETTINGS = 200;
 
 // 初めて開いたプロジェクトの設定（初期値。取り込み方は PR を作成。GitHub でないリポジトリは開いたときに直接マージにする）
@@ -431,6 +434,9 @@ function pickRepoSettings(src) {
   out.visualCompareUsername = cleanVisualText(out.visualCompareUsername, 500);
   out.visualCompareDesignMax = require('./design-ref').cleanMaxPercent(out.visualCompareDesignMax);
   out.agentVerify = out.agentVerify === true;
+  out.e2eDefault = out.e2eDefault === true;
+  out.e2eCommand = require('./e2e').cleanCommand(out.e2eCommand);
+  out.e2eUsers = require('./e2e').cleanUsers(out.e2eUsers);
   out.issueProvider = String(out.issueProvider || '') || DEFAULT_SETTINGS.issueProvider;
   // 既定の Pipeline のフローは relayFlow を正とする（前の版の設定・relayFlow を直接変えたときも、一覧の既定の分に入る）
   Object.assign(out, cleanRelayFlows(out.relayFlows, out.relayFlowId, src.relayFlow !== undefined ? src.relayFlow : undefined));

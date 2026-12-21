@@ -188,6 +188,10 @@ contextBridge.exposeInMainWorld('api', {
   agentVerifyResult: (id) => call('card:agentVerifyResult', id),
   visualCompareLogin: () => call('visualCompare:login'),
   visualCompareSetPassword: (password) => call('visualCompare:setPassword', { password }),
+  // e2e テストのテスト用ユーザー（パスワードは保存するときに送るだけ。一覧には有無だけが返る）
+  e2eUsers: () => call('e2e:users'),
+  e2eSaveUsers: (users) => call('e2e:saveUsers', { users }),
+  e2eParseUsers: (text, agent) => call('e2e:parseUsers', { text, agent }),
   designs: (id) => call('card:designs', id),
   setDesignSettings: (id, patch) => call('card:designSettings', { id, patch }),
   figmaState: () => call('visualCompare:figma'),

@@ -35,7 +35,7 @@ A desktop app (Electron, Mac / Windows / Linux) that runs AI coding-agent CLIs (
 
 - **New look and feel** — a navy-to-purple palette in dark and light themes, cards that lift, glide and bounce, and celebrations when a task is done or merged (you can tone them down or turn them off).
 - **Everything that needs you, in one place** — the "Approvals & questions" screen, "While you were away", search across everything (⌘K / Ctrl+K), a timeline of where tasks waited on people, and "Later" for tasks you want to set aside.
-- **Faster review** — risk markers on the diff, a guided tour of the changes, questions about a line of the diff, a done-criteria checklist, test results on the card, before/after screens, and the agent checking its own changes on screen.
+- **Faster review** — risk markers on the diff, a guided tour of the changes, questions about a line of the diff, a done-criteria checklist, test results on the card, before/after screens, the agent checking its own changes on screen, and e2e tests run automatically for checked tasks with test users you describe in plain words.
 - **More control over how tasks run** — priorities and run order, reviewing a plan before implementation, picking the model per task, estimates and budgets, `@` / `#` references while writing instructions, and voice input.
 - **Fewer stuck merges** — a merge queue, catching up with the base branch, and spotting flaky tests.
 - **The app learns your repository** — a repository map, "what was learned" notes, architecture decision records (ADR), and improvement proposals.

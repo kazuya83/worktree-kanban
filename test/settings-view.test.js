@@ -268,7 +268,7 @@ test('チームで共有している項目には、共有中か上書き中か�
   // 共有できる項目は、どれも印の付け先がある（codeHost・pushAfterMerge は設定画面の欄ではない）
   const { REPO_SETTING_KEYS } = require('../src/store.js');
   const named = new Set([...ids.matchAll(/(\w+): '/g)].map((m) => m[1]));
-  const missing = REPO_SETTING_KEYS.filter((k) => !named.has(k) && !['codeHost', 'competeCustomAgents', 'pushAfterMerge', 'relayFlow', 'relayFlowId'].includes(k));
+  const missing = REPO_SETTING_KEYS.filter((k) => !named.has(k) && !['codeHost', 'competeCustomAgents', 'pushAfterMerge', 'relayFlow', 'relayFlowId', 'e2eCommand'].includes(k)); // e2eCommand は共有しない（NOT_SHARED）
   assert.deepStrictEqual(missing, []);
 });
 

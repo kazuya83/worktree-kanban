@@ -35,7 +35,7 @@ Aplicación de escritorio (Electron, Mac / Windows / Linux) que ejecuta en paral
 
 - **Nuevo aspecto** — una paleta de azul marino a morado en los temas oscuro y claro, tarjetas que se levantan, se deslizan y rebotan, y celebraciones al terminar o fusionar una tarea (se pueden suavizar o desactivar).
 - **Todo lo que te necesita, en un solo lugar** — la pantalla "Aprobaciones y preguntas", "Mientras no estabas", búsqueda en todo (⌘K / Ctrl+K), una cronología de dónde las tareas esperaron a personas y "Más tarde" para apartar tareas.
-- **Revisión más rápida** — marcas de riesgo en el diff, un recorrido guiado por los cambios, preguntas sobre una línea del diff, una lista de criterios de finalización, resultados de pruebas en la tarjeta, pantallas de antes y después, y el agente comprobando sus propios cambios en pantalla.
+- **Revisión más rápida** — marcas de riesgo en el diff, un recorrido guiado por los cambios, preguntas sobre una línea del diff, una lista de criterios de finalización, resultados de pruebas en la tarjeta, pantallas de antes y después, el agente comprobando sus propios cambios en pantalla, y pruebas e2e automáticas en las tareas marcadas con usuarios de prueba descritos en lenguaje natural.
 - **Más control sobre cómo se ejecutan las tareas** — prioridades y orden de ejecución, revisar un plan antes de implementar, elegir el modelo por tarea, estimaciones y presupuestos, referencias `@` / `#` al escribir instrucciones y entrada por voz.
 - **Menos fusiones atascadas** — una cola de fusión, ponerse al día con la rama base y detección de pruebas inestables.
 - **La aplicación aprende tu repositorio** — un mapa del repositorio, notas de "lo aprendido", registros de decisiones de arquitectura (ADR) y propuestas de mejora.

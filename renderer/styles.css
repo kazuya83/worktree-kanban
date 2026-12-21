@@ -2164,3 +2164,5 @@ body.popout .detail.closing { animation: none; }
 /* ボードのカード: 別のウィンドウで出しているタスクの印 */
 .popout-chip { display: inline-flex; align-items: center; color: var(--accent); }
 .popout-chip .ic { width: 14px; height: 14px; }
+.readonly-chip.e2e-pass { background: color-mix(in srgb, #22c55e 22%, transparent); }
+.readonly-chip.e2e-fail { background: color-mix(in srgb, #ef4444 22%, transparent); }

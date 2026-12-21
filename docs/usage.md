@@ -119,6 +119,18 @@ When tests fail, a "Fix it" button appears on the card to ask the agent to fix a
 
 The merge queue uses these results too: even if a script exits with code 0, the card is not merged when the test results show failed tests, and it is removed from the queue with the names of the failed tests.
 
+### Run e2e tests automatically
+
+Check **Run e2e tests automatically** in New task (its first state comes from the project setting under Settings → Scripts). After implementing and before handing the task in for review, the agent decides from the task what to check and:
+
+- checks the change in the built-in browser (Claude Code), even when the on-screen check is off for the project. The recording appears in the **Verify** tab
+- runs the repository's e2e test command (Settings → Scripts → "e2e test command"; if empty, the agent looks for one such as Playwright or Cypress). The app runs it with the test users in `E2E_USERS`
+- picks the test users that fit the task from their roles and descriptions, and uses several of them when the change depends on permissions. `browser_login` logs in without showing the password to the agent
+
+Changes that affect neither the screen nor behavior are skipped with a reason. The card shows "e2e tests", then "e2e: passed" or "e2e: failed" after the command runs. Subtasks of a checked task run e2e tests too.
+
+Register test users under Settings → Scripts → "Test users": write them in plain words ("Admin admin@example.com / pass1 (can remove users), regular user user@example.com / pass2") and press "Make a list from the text (AI)", then edit the list and save. Login IDs and passwords are masked before the text goes to the AI, and passwords are encrypted and kept only on this PC.
+
 ### Ports per task
 
 A worktree only separates files, so running the same development server in parallel would normally make the ports collide. When a worktree is created, each task therefore gets 10 consecutive ports from the 20000–29999 range (`WORKTREE_KANBAN_PORT` through +9). The first port and how many each task gets can be changed per project in Settings > "Branches and landing" (and shared with your team through `.worktree-kanban/settings.json` in the repository; see [Settings](settings.md#share-with-team)). Ports used by other apps are avoided. The number stays the same across app restarts and is freed when the worktree is removed. The current number is shown on the "worktree" tab in the detail panel.

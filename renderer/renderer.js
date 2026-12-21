@@ -837,6 +837,7 @@ function cardHtml(c) {
       ${CycleView.chipsHtml(c)}
       ${proposalChipHtml(c)}
       ${c.readOnly ? tr('<div class="card-skill-row"><span class="readonly-chip" title="ソースを変更しないタスク: worktree を作らず、ファイルを書き換えるツールを止めて動かします。確かめたら「完了にする」で完了にします">{v}ソース変更なし</span></div>', { v: (icon('lock')) }) : ''}
+      ${c.e2e === true ? `<div class="card-skill-row"><span class="readonly-chip${c.e2eResult ? (c.e2eResult.passed ? ' e2e-pass' : ' e2e-fail') : ''}" title="${esc(tr('e2e テストを自動で実行するタスク: レビューに出す前に、内蔵ブラウザでの確認と e2e テストのコマンドを実行します'))}">${icon('check')}${c.e2eResult ? (c.e2eResult.passed ? tr('e2e: 通過') : tr('e2e: 失敗')) : tr('e2e テスト')}</span></div>` : ''}
       ${c.skill ? tr('<div class="card-skill-row"><span class="skill-chip small" title="最初の指示で使うスキル">{v}/{skill}</span></div>', { v: (icon('zap')), skill: (esc(c.skill)) }) : ''}
       ${c.error && c.status === 'failed' ? `<div class="card-err">${icon('alert')}<span>${esc(c.error)}</span></div>` : ''}
       ${c.mergeQueueError && !c.mergeQueue && (c.status === 'review' || c.status === 'failed') ? `<div class="card-err" title="${esc(c.mergeQueueError)}">${icon('alert')}<span>${esc(tr('マージキューから外れました: {reason}', { reason: c.mergeQueueError.split('\n')[0] }))}</span></div>` : ''}
@@ -5574,6 +5575,7 @@ function newTask(opts = {}) {
        <label class="check" title="${esc(tr('SQL を作るだけ・調べるだけなど、ソースコードを変えないタスクにします。worktree とブランチは作らず、リポジトリのフォルダでファイルを書き換えるツールを止めて動かします。作ったものはチャットの返事に出るので、確かめてから「完了にする」を押します'))}"><input type="checkbox" id="nReadOnly" /> ${tr('ソースを変更しない（調べもの・SQL などの生成だけ）')}</label>
      </details>
      ${(state.board.settings || {}).planGate === 'flagged' ? `<label class="check" title="${esc(tr('コードを書き始める前に、エージェントが「変えるファイル・やり方・確かめ方」の計画を出します。OK すると実装に進みます'))}"><input type="checkbox" id="nPlanReview" /> ${tr('計画を見てから実装する')}</label>` : ''}
+     <label class="check" title="${esc(tr('実装が終わったら、レビューに出す前に、内蔵ブラウザでの確認とリポジトリの e2e テストのコマンドを実行します。何を確かめるかと使うテスト用ユーザーは、タスクの内容からエージェントが決めます'))}"><input type="checkbox" id="nE2e" ${(state.board.settings || {}).e2eDefault === true ? 'checked' : ''} /> ${tr('e2e テストを自動で実行する')}</label>
      <label class="check"><input type="checkbox" id="nStart" checked /> ${tr('作成したらすぐに開始する')}</label>
      <div class="modal-actions"><button class="btn ghost" id="nCancel">${tr('キャンセル')}</button><button class="btn" id="nLater" title="${esc(tr('すぐには始めず、ボードの列から外して「あとで」に置いておきます（思いついたことをためておけます）。戻す日時はこのあと選べます'))}">${icon('clock')}${tr('あとでに置く')}</button><button class="btn primary" id="nOk">${tr('作成（Ctrl/⌘ + Enter）')}</button></div>`,
     () => {
@@ -5614,7 +5616,7 @@ function newTask(opts = {}) {
           if ((await run(() => api.switchRepoTab(repo, remoteClient() ? { remote: !!(t && t.remote) } : {}))) === undefined) return;
           state.board = await api.getBoard();
         }
-        const id = await runBusy(tr('タスクを作成しています…'), () => api.createCard({ title: $('nTitle').value, prompt: assist.expand($('nPrompt').value), autoStart: !later && $('nStart').checked, session: readSessionField('n'), skill: skillsOnFor(skillAgentOf($('nAgent').value)) ? skill : null, agent: $('nAgent').value, model: readModelField('n', $('nAgent').value), fromChat: from ? from.id : undefined, attachments: files.length ? files : undefined, readOnly: $('nReadOnly').checked || undefined, planReview: ($('nPlanReview') && $('nPlanReview').checked) || undefined, cycleIds: CycleView.readField('n'), priority: $('nPriority').value }));
+        const id = await runBusy(tr('タスクを作成しています…'), () => api.createCard({ title: $('nTitle').value, prompt: assist.expand($('nPrompt').value), autoStart: !later && $('nStart').checked, session: readSessionField('n'), skill: skillsOnFor(skillAgentOf($('nAgent').value)) ? skill : null, agent: $('nAgent').value, model: readModelField('n', $('nAgent').value), fromChat: from ? from.id : undefined, attachments: files.length ? files : undefined, readOnly: $('nReadOnly').checked || undefined, planReview: ($('nPlanReview') && $('nPlanReview').checked) || undefined, e2e: $('nE2e') ? $('nE2e').checked : undefined, cycleIds: CycleView.readField('n'), priority: $('nPriority').value }));
         if (!id) return;
         opts.onCreated?.(id);
         if (later) {
@@ -7551,6 +7553,21 @@ function renderSettingsView() {
         <label class="check"><input type="checkbox" id="sAgentVerify" ${s.agentVerify === true ? 'checked' : ''} /> ${tr('エージェントが内蔵ブラウザで動作確認して、録画をカードに残す（Claude Code）')}</label>
         <small>${tr('エージェントに、タスクの開発サーバーを内蔵ブラウザで開いてクリック・入力するツールを渡し、画面に関わる変更をしたら実際に操作して確かめてもらいます。操作は録画して GIF にし、詳細の「動作確認」タブに残します。開発サーバーが動いていなければ実行スクリプトで立ち上げます（PORT のポートで待つ必要があります）。')}</small>
       </div>
+      <div class="field e2e-settings">
+        <span>${tr('e2e テスト')}</span>
+        <label class="check"><input type="checkbox" id="sE2eDefault" ${s.e2eDefault === true ? 'checked' : ''} /> ${tr('新しいタスクで「e2e テストを自動で実行する」を最初からチェックしておく')}</label>
+        <small>${tr('チェックを入れたタスクでは、実装が終わったら、レビューに出す前に、内蔵ブラウザでの確認（Claude Code）と、下の e2e テストのコマンドを実行します。何を確かめるか・どのテスト用ユーザーを使うかは、タスクの内容からエージェントが決めます。画面にも動きにも関係しない変更なら、理由を書いて飛ばします。上の「動作確認」が OFF でも、チェックしたタスクでは内蔵ブラウザを使います。')}</small>
+        <label class="field">${tr('<span>e2e テストのコマンド（空ならエージェントが探す）</span>')}
+          <textarea id="sE2eCommand" class="mono" rows="2" spellcheck="false" placeholder="${tr('例: npx playwright test')}">${esc(s.e2eCommand || '')}</textarea>
+          <small>${tr('worktree の中で動かします。テスト用ユーザーは環境変数 E2E_USERS（JSON の配列。id・name・role・login・password・note）で、タスクのポートは PORT で渡します。出力に出たパスワードは伏せてからエージェントに返します。このコマンドはこの PC の設定で、リポジトリの共有ファイルには入れません。')}</small></label>
+        <div class="field">${tr('<span>テスト用ユーザー</span>')}
+          <textarea id="sE2eText" rows="3" placeholder="${esc(tr('例: 管理者 admin@example.com / pass1（ユーザーの追加・削除ができる）、一般ユーザー user@example.com / pass2、閲覧だけのユーザー viewer@example.com / pass3'))}"></textarea>
+          <div class="vc-pw-row"><button class="btn small" type="button" id="sE2eParse">${tr('文章から一覧にする（AI）')}</button><small class="muted">${tr('文章は保存しません。ログイン ID・パスワードらしい部分は伏せてから AI に送ります。')}</small></div>
+          <div id="sE2eUsers" class="e2e-users"></div>
+          <div class="vc-pw-row"><button class="btn small ghost" type="button" id="sE2eAdd">${tr('＋ ユーザーを足す')}</button> <small id="sE2eState" class="muted"></small></div>
+          <small>${tr('ユーザーは何人でも（20人まで）登録できます。一覧の上で直したり消したりして、「保存」で保存します。パスワードは OS の安全な保存先の鍵で暗号化して、この PC にだけ保存します。エージェントには名前・役割・ログイン ID・説明だけを渡し、ログインはアプリが入力します（browser_login）。')}</small>
+        </div>
+      </div>
       <small class="muted s-note">${tr('スクリプトは macOS・Linux・WSL では sh / bash で動き、途中の行が失敗するとそこで止まります。Windows では各行を && でつないで cmd で動かします。環境変数 WORKTREE_KANBAN_ROOT（リポジトリ）、WORKTREE_KANBAN_WORKTREE、WORKTREE_KANBAN_BRANCH、WORKTREE_KANBAN_BASE_BRANCH、WORKTREE_KANBAN_TASK_ID が使えます。WORKTREE_KANBAN_PORT と PORT にはタスクごとに分けたポートが入り、そこから連続する10個を使えます（並列で動かしてもぶつかりません）。')}</small>
       <small class="muted s-note">${tr('ポートの数を変えたときは、そこから連続する、設定した数のポートを使えます（WORKTREE_KANBAN_PORT_COUNT にも入ります）。')}</small>`,
     issue: `<label class="field"><span>${tr('使う課題管理サービス')}</span>
@@ -8219,6 +8236,71 @@ ${tr('読めなかったファイル: {v1}', { v1: (parsed.skipped.join(tr('、'
     $('sVcPwClear').hidden = !(st && st.hasPassword);
   };
   if (api.visualCompareLogin) api.visualCompareLogin().then(drawVcLogin).catch(() => drawVcLogin(null));
+  // e2e テストのテスト用ユーザー: 一覧を読み、文章から AI で一覧にし、直したものを「保存」で保存する
+  const e2e = { rows: [], dirty: false, loaded: false };
+  const e2eField = (r, i, k, ph, type = 'text') => `<input data-e2e="${i}" data-k="${k}" type="${type}" ${type === 'password' ? 'autocomplete="new-password"' : 'spellcheck="false" autocomplete="off"'} placeholder="${esc(ph)}" value="${esc(type === 'password' ? r.password || '' : r[k] || '')}" />`;
+  const drawE2e = () => {
+    const box = $('sE2eUsers');
+    if (!box) return;
+    box.innerHTML = e2e.rows.length
+      ? e2e.rows
+          .map(
+            (r, i) => `<div class="e2e-user">
+          ${e2eField(r, i, 'name', tr('名前'))}${e2eField(r, i, 'role', tr('役割'))}${e2eField(r, i, 'login', tr('ログイン ID'))}${e2eField(r, i, 'password', r.hasPassword && !r.clearPassword ? tr('保存済み（変えるときだけ）') : tr('パスワード'), 'password')}
+          ${e2eField(r, i, 'note', tr('説明（確かめられること・権限など）'))}
+          <button class="btn small ghost" type="button" data-e2e-del="${i}" title="${esc(tr('このユーザーを消す'))}">${tr('消す')}</button></div>`,
+          )
+          .join('')
+      : `<small class="muted">${tr('まだ登録していません')}</small>`;
+    box.querySelectorAll('input[data-e2e]').forEach((el) => {
+      el.oninput = () => {
+        const r = e2e.rows[Number(el.dataset.e2e)];
+        if (!r) return;
+        r[el.dataset.k] = el.value;
+        e2e.dirty = true;
+      };
+    });
+    box.querySelectorAll('[data-e2e-del]').forEach((el) => {
+      el.onclick = () => {
+        e2e.rows.splice(Number(el.dataset.e2eDel), 1);
+        e2e.dirty = true;
+        drawE2e();
+      };
+    });
+  };
+  const loadE2e = (st) => {
+    e2e.rows = ((st && st.users) || []).map((u) => ({ ...u, password: '' }));
+    e2e.loaded = !!st;
+    e2e.dirty = false;
+    if ($('sE2eState')) $('sE2eState').textContent = st && !st.available ? tr('このマシンでは OS の安全な保存先を使えないので、パスワードを保存できません（平文では保存しません）') : '';
+    drawE2e();
+  };
+  if (api.e2eUsers) api.e2eUsers().then(loadE2e).catch(() => loadE2e(null));
+  else loadE2e(null);
+  if ($('sE2eAdd'))
+    $('sE2eAdd').onclick = () => {
+      e2e.rows.push({ name: '', role: '', login: '', note: '', password: '' });
+      e2e.dirty = true;
+      drawE2e();
+    };
+  if ($('sE2eParse'))
+    $('sE2eParse').onclick = async () => {
+      const text = $('sE2eText').value.trim();
+      if (!text) return toast(tr('テスト用ユーザーの説明を書いてください'));
+      if (!api.e2eParseUsers) return toast(tr('この版のホストでは使えません'));
+      const list = await runBusy(tr('AI がユーザーの一覧を作っています…'), () => api.e2eParseUsers(text));
+      if (!Array.isArray(list)) return;
+      // 同じログイン ID のユーザーは置き換え、ほかは足す
+      for (const u of list) {
+        const same = u.login ? e2e.rows.find((r) => r.login && r.login.toLowerCase() === u.login.toLowerCase()) : null;
+        if (same) Object.assign(same, { name: u.name, role: u.role, note: u.note, ...(u.password ? { password: u.password } : {}) });
+        else e2e.rows.push({ name: u.name, role: u.role, login: u.login, note: u.note, password: u.password || '' });
+      }
+      e2e.dirty = true;
+      $('sE2eText').value = '';
+      drawE2e();
+      toast(tr('{n} 人のユーザーを一覧に入れました。確かめてから「保存」を押してください', { n: list.length }), 'ok');
+    };
   const drawFigma = (st) => {
     if (!$('sFigmaState')) return;
     $('sFigmaState').textContent = !st ? '' : st.hasToken ? tr('Figma のトークンは保存済みです（変えるときだけ入れてください）') : st.available ? tr('Figma のトークンはまだ保存していません') : tr('このマシンでは OS の安全な保存先を使えないので、トークンを保存できません（平文では保存しません）');
@@ -8280,6 +8362,9 @@ ${tr('読めなかったファイル: {v1}', { v1: (parsed.skipped.join(tr('、'
         ...($('sVisualCompare').checked !== (s.visualCompare === true) ? { visualCompare: $('sVisualCompare').checked } : {}),
         ...(Number($('sVcDesignMax').value) !== Number(s.visualCompareDesignMax || 10) ? { visualCompareDesignMax: Number($('sVcDesignMax').value) } : {}),
         ...($('sAgentVerify').checked !== (s.agentVerify === true) ? { agentVerify: $('sAgentVerify').checked } : {}),
+        // 変えたときだけ送る（古い版のホストは知らない設定を受け取らない）
+        ...($('sE2eDefault').checked !== (s.e2eDefault === true) ? { e2eDefault: $('sE2eDefault').checked } : {}),
+        ...($('sE2eCommand').value.trim() !== String(s.e2eCommand || '').trim() ? { e2eCommand: $('sE2eCommand').value } : {}),
         ...Object.fromEntries(
           [
             ['visualComparePages', 'sVcPages', '/'],
@@ -8356,6 +8441,11 @@ ${tr('読めなかったファイル: {v1}', { v1: (parsed.skipped.join(tr('、'
         statusMapping: { inProgress: $('sMapProgress').value.trim(), inReview: $('sMapReview').value.trim(), done: $('sMapDone').value.trim() },
       }),
     );
+    // e2e テストのテスト用ユーザーは、変えたときだけ別に保存する（パスワードは OS の安全な保存先へ）
+    if (r && e2e.dirty && api.e2eSaveUsers) {
+      const st = await run(() => api.e2eSaveUsers(e2e.rows.map((x) => ({ id: x.id, name: x.name, role: x.role, login: x.login, note: x.note, password: x.password || '' }))));
+      if (st) loadE2e(st);
+    }
     // 画面の比較のパスワードは、入れたときだけ別に保存する（設定のファイルには入れない）
     const vcPw = $('sVcPassword') ? $('sVcPassword').value : '';
     if (r && vcPw) await run(() => api.visualCompareSetPassword(vcPw));
@@ -8450,6 +8540,8 @@ function sharedKeyLabel(k) {
     visualCompareUsername: tr('画面の比較のアカウント'),
     visualCompareDesignMax: tr('「デザインと一致」とみなす違い'),
     agentVerify: tr('エージェントによる動作確認'),
+    e2eDefault: tr('e2e テストを最初からチェックしておく'),
+    e2eUsers: tr('テスト用ユーザー'),
     budgetUsd: tr('タスクの金額の上限（USD）'),
     budgetMinutes: tr('タスクの時間の目安（分）'),
   };
@@ -8513,6 +8605,8 @@ const SHARED_FIELD_IDS = {
   visualCompareUsername: 'sVcUser',
   visualCompareDesignMax: 'sVcDesignMax',
   agentVerify: 'sAgentVerify',
+  e2eDefault: 'sE2eDefault',
+  e2eUsers: 'sE2eText',
   budgetUsd: 'sBudgetUsd',
   budgetMinutes: 'sBudgetMinutes',
 };

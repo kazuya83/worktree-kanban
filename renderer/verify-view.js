@@ -25,7 +25,8 @@
     if (!c) return false;
     if (runsOf(c).length || (c.agentVerify && c.agentVerify.active)) return true;
     if (c.kind === 'chat' || !c.worktreePath || c.readOnly) return false;
-    return !!(settings && settings.agentVerify === true);
+    // e2e テストを自動で実行するタスクは、プロジェクトの設定が OFF でも使う
+    return c.e2e === true || !!(settings && settings.agentVerify === true);
   }
 
   function resultText(r) {
@@ -69,7 +70,7 @@
   async function render(c, body) {
     shown = { id: c.id, sig: sigOf(c) };
     const v = c.agentVerify || null;
-    const on = d.settings().agentVerify === true;
+    const on = c.e2e === true || d.settings().agentVerify === true;
     const cur = v && v.active ? v.current || {} : null;
     const head = cur
       ? `<div class="av-status"><span class="spinner"></span>${d.esc(tr('エージェントが内蔵ブラウザで操作しています（操作 {n} 回・{frames} コマ）', { n: cur.steps || 0, frames: cur.frames || 0 }))}${cur.url ? ` <code>${d.esc(cur.url)}</code>` : ''}</div>`

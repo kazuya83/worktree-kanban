@@ -102,6 +102,7 @@ function takeChromeCommand(prompt) {
 const MAX_LOGS = 2000;
 const MCP_SERVER_NAME = 'agent_kanban';
 const AgentVerifyLib = require('./agent-verify');
+const E2e = require('./e2e');
 const PERMISSION_TOOL = `mcp__${MCP_SERVER_NAME}__approve`;
 const INTERRUPTED_MESSAGE = 'アプリの終了で中断されました。「再開」で中断したところから続けられます（追加指示を送っても再開できます）。';
 function quitInterruptMessage() {
@@ -2213,10 +2214,11 @@ class AgentManager extends EventEmitter {
     return cards;
   }
 
-  createTaskCards({ title, prompt, issue, session, skill, agent, model, fromChat, attachments: files, readOnly, repoPath, skipSpecCheck, scheduleId, scheduleTitle, slack, planReview, priority }) {
+  // e2e: e2e テストを自動で実行する（指定がなければ、プロジェクトの設定 e2eDefault）
+  createTaskCards({ title, prompt, issue, session, skill, agent, model, fromChat, attachments: files, readOnly, repoPath, skipSpecCheck, scheduleId, scheduleTitle, slack, planReview, priority, e2e }) {
     const s = this.store.settings;
     const repo = this.targetRepo(repoPath);
-    const extra = { repoPath: repo, skipSpecCheck, scheduleId, scheduleTitle, slack, planReview, priority };
+    const extra = { repoPath: repo, skipSpecCheck, scheduleId, scheduleTitle, slack, planReview, priority, e2e: e2e === undefined || e2e === null ? (repo ? this.store.repoSettings(repo).e2eDefault === true : false) : !!e2e };
     // 添付は先に確かめておく（カードごとに保存する）
     const parsed = attachments.parseAttachments(files);
     // 指定がなければ、そのプロジェクトで最初から選んでおくエージェント（カスタムエージェントのこともある）
@@ -2269,7 +2271,7 @@ class AgentManager extends EventEmitter {
 
   // 競争: 同じタスクを、設定のエージェントそれぞれのカードにする（使わない設定のエージェントは外す）
   // competeId: そのプロジェクトの競争の ID（空なら一覧の先頭）
-  createCompetition({ title, prompt, issue, session, skill, fromChat, parsed, competeId, repoPath, skipSpecCheck, scheduleId, scheduleTitle, slack, priority }) {
+  createCompetition({ title, prompt, issue, session, skill, fromChat, parsed, competeId, repoPath, skipSpecCheck, scheduleId, scheduleTitle, slack, priority, e2e }) {
     const s = this.store.settings;
     const repo = this.targetRepo(repoPath);
     if (isNoGitRepo(s, repo)) throw new Error(tr('git で管理していないフォルダでは、競争は使えません（候補ごとに別の作業場所を作れないため）。ほかのエージェントを選んでください'));
@@ -2280,7 +2282,7 @@ class AgentManager extends EventEmitter {
     const group = crypto.randomBytes(4).toString('hex');
     const base = (title && title.trim()) || truncate(String(prompt || '').trim().split('\n')[0], 40);
     return list.map((x, index) =>
-      this.createCard({ title: `${base} [${whoShort(x.agent, x.persona)}]`, prompt, issue, session, skill, agent: x.agent, model: x.model, persona: x.persona, compete: { group, index, total: list.length, title: base, set: { id: set.id, name: set.name } }, fromChat, parsed, repoPath: repo, skipSpecCheck, scheduleId, scheduleTitle: scheduleTitle || base, slack, priority }),
+      this.createCard({ title: `${base} [${whoShort(x.agent, x.persona)}]`, prompt, issue, session, skill, agent: x.agent, model: x.model, persona: x.persona, compete: { group, index, total: list.length, title: base, set: { id: set.id, name: set.name } }, fromChat, parsed, repoPath: repo, skipSpecCheck, scheduleId, scheduleTitle: scheduleTitle || base, slack, priority, e2e }),
     );
   }
 
@@ -2334,7 +2336,7 @@ class AgentManager extends EventEmitter {
     return a && providers.isEnabled(s, a) ? a : providers.defaultAgentOf(s);
   }
 
-  createCard({ title, prompt, issue, session, skill, agent, model, persona, relay, compete, fromChat, parsed, readOnly, repoPath, skipSpecCheck, scheduleId, scheduleTitle, slack, planReview, priority }) {
+  createCard({ title, prompt, issue, session, skill, agent, model, persona, relay, compete, fromChat, parsed, readOnly, repoPath, skipSpecCheck, scheduleId, scheduleTitle, slack, planReview, priority, e2e }) {
     const s = this.store.settings;
     const repo = this.targetRepo(repoPath);
     if (!repo) throw new Error(tr('先にリポジトリを選んでください'));
@@ -2368,6 +2370,8 @@ class AgentManager extends EventEmitter {
       card.noGit = true;
       card.readOnly = true;
     }
+    // e2e テストを自動で実行する（worktree を作るタスクだけ。src/e2e.js）
+    if (e2e && !card.noGit) card.e2e = true;
     if (issue) card.issue = IssueRef.cleanIssue(issue);
     card.agent = agent || providers.defaultAgentOf(s);
     if (model && !relay) card.model = cleanModel(model);
@@ -2415,9 +2419,20 @@ class AgentManager extends EventEmitter {
 
   // エージェント自身による画面での動作確認（src/agent-verify.js）を、このタスクで使えるか。
   // プロジェクトの設定が ON で、worktree を作るタスクだけ（会話・ソースを変えないタスク・Git の無いフォルダは使わない）
+  // e2e テストを自動で実行するタスク（c.e2e）では、プロジェクトの設定が OFF でも使える
   verifyEnabled(c) {
     if (!c || isChat(c) || isNoGit(c) || c.readOnly || !c.repoPath) return false;
-    return this.store.repoSettings(c.repoPath).agentVerify === true;
+    return this.store.repoSettings(c.repoPath).agentVerify === true || this.e2eEnabled(c);
+  }
+
+  // タスクを作るときに「e2e テストを自動で実行する」にチェックを入れたタスク（src/e2e.js）
+  e2eEnabled(c) {
+    return !!c && c.e2e === true && !isChat(c) && !isNoGit(c) && !c.readOnly && !!c.repoPath;
+  }
+
+  // MCP の e2e_run（プロジェクトの e2e テストのコマンドを、テスト用ユーザーを渡して動かす）を使えるか
+  e2eRunEnabled(c) {
+    return this.e2eEnabled(c) && agentOf(c) === 'claude' && !!E2e.cleanCommand(this.store.repoSettings(c.repoPath).e2eCommand);
   }
 
   // カードのエージェントに合わせて、指示にスキルを付ける。
@@ -3115,6 +3130,8 @@ class AgentManager extends EventEmitter {
       skill: null,
       flowBase: p.branch,
       subtaskOf: { parent: p.id, key: item.key },
+      // e2e テストを自動で実行するタスクのサブタスクも、同じように実行する
+      ...(p.e2e === true ? { e2e: true } : {}),
     };
     // キャラクターは作ったときに決めて残す（開き直しても同じ。前からのタスクには付けない）
     card.character = AgentSprite.randomCharacter();
@@ -5157,7 +5174,9 @@ class AgentManager extends EventEmitter {
             KANBAN_LANGUAGE: I18n.getLanguage(),
             // 画面での動作確認（browser_* のツール）を渡すか
             KANBAN_VERIFY: this.verifyEnabled(c) ? '1' : '0',
-            ...(wslDistro ? { WSLENV: 'ELECTRON_RUN_AS_NODE/u:KANBAN_PORT/u:KANBAN_TOKEN/u:KANBAN_CARD/u:KANBAN_LANGUAGE/u:KANBAN_VERIFY/u' } : {}),
+            // e2e テストのコマンドを動かすツール（e2e_run）を渡すか
+            KANBAN_E2E: this.e2eRunEnabled(c) ? '1' : '0',
+            ...(wslDistro ? { WSLENV: 'ELECTRON_RUN_AS_NODE/u:KANBAN_PORT/u:KANBAN_TOKEN/u:KANBAN_CARD/u:KANBAN_LANGUAGE/u:KANBAN_VERIFY/u:KANBAN_E2E/u' } : {}),
           },
         },
       },
@@ -5592,6 +5611,12 @@ class AgentManager extends EventEmitter {
     // 画面での動作確認のツールの使い方（Claude Code だけ。アプリの MCP から使う）
     const verify = agent === 'claude' && !afterDone && !chat && this.verifyEnabled(c) && !!this.permission;
     if (verify && toAgent) toAgent = AgentVerifyLib.withVerifyNote(toAgent);
+    // e2e テストを自動で実行するタスク: 手順とテスト用ユーザー（パスワードは除く）を添える
+    const e2eRun = verify && this.e2eRunEnabled(c);
+    if (!afterDone && !chat && toAgent && this.e2eEnabled(c)) {
+      const rsE2e = this.store.repoSettings(c.repoPath);
+      toAgent = E2e.withE2eNote(toAgent, { users: E2e.cleanUsers(rsE2e.e2eUsers), command: E2e.cleanCommand(rsE2e.e2eCommand), browser: verify, runTool: e2eRun });
+    }
     const spoken = withReplyLanguage(toAgent);
     let args;
     let rpcKind = null;
@@ -5606,6 +5631,8 @@ class AgentManager extends EventEmitter {
       const allowed = splitList(rs.allowedTools);
       // 動作確認のツールは、1回ずつ承認を求めない（開くのはこのタスクの開発サーバーだけ）
       if (verify) for (const t of AgentVerifyLib.TOOL_NAMES) allowed.push(`mcp__${MCP_SERVER_NAME}__${t}`);
+      // e2e テストのコマンドも同じ（動かすのはプロジェクトに設定したコマンドだけ）
+      if (e2eRun) allowed.push(`mcp__${MCP_SERVER_NAME}__e2e_run`);
       if (allowed.length) args.push('--allowedTools', ...allowed);
       if (c.chrome) args.push('--chrome');
       // ソースを変更しないタスクは、ファイルを書き換えるツールを止める
