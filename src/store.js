@@ -704,6 +704,18 @@ function migrateRepoSettings(settings, raw, cards) {
   delete settings.repoBaseBranches;
 }
 
+// 廃止した「ファイルの重なり（衝突の予告）」の項目を、保存されていたカードから外す。
+// 重なりで待たせていた印（overlapHold）は、まだ渡していない指示を持っていることがあるので、ここでは消さない。
+// AgentManager.recoverInterrupted が「中断」に移してから消す
+function dropOverlapFields(cards) {
+  for (const c of cards || []) {
+    if (!c || typeof c !== 'object') continue;
+    delete c.overlaps;
+    delete c.overlapAck;
+  }
+  return cards;
+}
+
 // 前のバージョンの設定を今の形に直す
 function migrateSettings(settings, raw, cards) {
   if (!Array.isArray(raw.enabledAgents)) {
@@ -750,7 +762,9 @@ class Store {
       this.data.settings.statusMapping = { ...DEFAULT_SETTINGS.statusMapping, ...(this.data.settings.statusMapping || {}) };
       this.data.cards = Array.isArray(raw.cards) ? raw.cards : [];
       this.data.removedCost = raw.removedCost && typeof raw.removedCost === 'object' ? raw.removedCost : {};
-      this.data.notifications = Array.isArray(raw.notifications) ? raw.notifications : [];
+      dropOverlapFields(this.data.cards);
+      // 廃止した「ファイルの重なり」の通知は捨てる
+      this.data.notifications = (Array.isArray(raw.notifications) ? raw.notifications : []).filter((n) => !n || n.kind !== 'overlap');
       this.data.costLog = Array.isArray(raw.costLog) ? raw.costLog : [];
       this.data.weeklyResetAt = Number(raw.weeklyResetAt) || 0;
       this.data.schedules = cleanSchedules(raw.schedules);
@@ -1057,6 +1071,7 @@ class Store {
 
 module.exports = {
   migrateSettings,
+  dropOverlapFields,
   cleanRelayFlow,
   cleanRelayFlows,
   cleanPipelineName,

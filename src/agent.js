@@ -43,7 +43,6 @@ const { SCRIPT_KINDS, SCRIPT_SETTINGS, PORT_START, PORT_END, PORT_COUNT, portsFr
 const { SHARED_REL } = require('./shared-settings');
 const MergeQueue = require('./merge-queue');
 const Autopilot = require('./autopilot');
-const Overlap = require('./overlap');
 const WorktreeCleanup = require('./worktree-cleanup');
 const TestResults = require('./test-results');
 const HumanTasks = require('./human-tasks');
@@ -1026,6 +1025,8 @@ class AgentManager extends EventEmitter {
   recoverInterrupted() {
     const now = Date.now();
     for (const c of this.store.cards) {
+      // 前の版の「ファイルの重なり」で待たせていた印。待たせる途中で終わった（まだ実行中・待機中）ものは、下で中断にしてから印を付ける
+      const heldRun = this.migrateOverlapHold(c, now);
       c.permissions = [];
       c.questions = [];
       c.bgWaiting = false;
@@ -1057,6 +1058,11 @@ class AgentManager extends EventEmitter {
         // 実行の途中で落ちた: エージェントがどこまで変えたか分からないので、人の直しとして伝えない
         c.humanBase = null;
       }
+      if (heldRun && c.interrupted) {
+        // 重なりで待たせる途中だった: 「すべて再開」に入れない。待っていた指示があれば、それを渡し直す
+        c.interrupted.reason = 'overlap';
+        if (c.interrupted.kind === 'queued' && heldRun.pending && heldRun.pending.prompt) Object.assign(c.interrupted, { prompt: heldRun.pending.prompt, attachments: heldRun.pending.attachments || undefined });
+      }
       c.pendingPrompt = null;
       c.pendingAttachments = null;
       // 完了まで自動: テスト・レビュー・PR を作る途中で終わったら、止めて人に渡す（「自動を再開」で続きから）。
@@ -1066,6 +1072,33 @@ class AgentManager extends EventEmitter {
       if (ap && ap.stage === 'merging') ap.stage = 'ci';
     }
     this.store.save();
+  }
+
+  /**
+   * 廃止した「ファイルの重なり」で待たせていたタスク（前の版の overlapHold）を「中断」に移す。
+   * 自動では動かさず、「再開」で続けられるようにする（待っていた指示・添付はそのまま渡す）
+   */
+  // まだ実行中・待機中のまま保存されていた（待たせる途中でアプリが終わった）ときは、その印を返す。
+  // そのときは recoverInterrupted がふつうの中断にしたあと、重なりで待たせていた印（reason: 'overlap'）を付ける
+  migrateOverlapHold(c, now = Date.now()) {
+    const h = c && c.overlapHold;
+    if (!c || !('overlapHold' in c)) return null;
+    delete c.overlapHold;
+    if (!h || typeof h !== 'object' || c.status === 'done') return null;
+    if (c.status === 'running' || c.status === 'queued') return h;
+    if (c.interrupted) {
+      // もう中断になっている: 中身はそのまま、「すべて再開」には入れない
+      c.interrupted.reason = 'overlap';
+      return null;
+    }
+    if (h.pending && h.pending.prompt) {
+      // 動かす前に待たせた: まだ渡していない指示を、そのまま渡し直せるようにする
+      c.interrupted = { at: Number(h.at) || now, kind: 'queued', reason: 'overlap', prompt: h.pending.prompt, attachments: h.pending.attachments || undefined };
+    } else if (h.stopped) {
+      // 動いている途中で止めて待たせた: 同じ会話の続きから（始まる前なら同じ指示で）続けられるようにする
+      c.interrupted = { at: Number(h.at) || now, kind: 'running', reason: 'overlap', prompt: c.sessionId ? RESUME_PROMPT : c.lastPromptSent || this.firstPrompt(c), attachments: c.sessionId ? undefined : (c.lastPromptSent ? c.lastAttachmentsSent : c.attachments) || undefined };
+    }
+    return null;
   }
 
   // 中断されたタスク
@@ -1085,8 +1118,10 @@ class AgentManager extends EventEmitter {
     this.enqueue(c, it.prompt, it.attachments);
   }
 
+  // 「すべて再開」: 前の版の「ファイルの重なり」で待たせていたタスク（reason: 'overlap'）は、
+  // 相手がまだマージされていないかもしれないので入れない（カードの「再開」で1件ずつ動かす）
   resumeAll(repoPath) {
-    const list = this.interruptedCards(repoPath).filter((c) => c.status !== 'running' && c.status !== 'queued');
+    const list = this.interruptedCards(repoPath).filter((c) => c.status !== 'running' && c.status !== 'queued' && c.interrupted.reason !== 'overlap');
     for (const c of list) this.resume(c.id);
     return list.length;
   }
@@ -1124,8 +1159,6 @@ class AgentManager extends EventEmitter {
     this.shuttingDown = true;
     this.unwatchPullRequests();
     this.unwatchBaseSync();
-    this.unwatchOverlaps();
-    clearTimeout(this.overlapSoon);
     for (const t of (this.riskTimers || new Map()).values()) clearTimeout(t);
     clearInterval(this.budgetTimer);
     clearInterval(this.tierTimer);
@@ -4168,7 +4201,6 @@ class AgentManager extends EventEmitter {
       this.log(c, 'system', tr('開始したので、あとでから戻しました'));
     }
     c.interrupted = null;
-    c.overlapHold = null; // 重なりで待たせていても、指示を送ったら動かす
     c.awaitingReply = false;
     c.lastText = '';
     c.lastSpecUnclear = false;
@@ -5856,7 +5888,6 @@ class AgentManager extends EventEmitter {
       this.addRunTime(c);
       c.finishedAt = Date.now();
       this.changed(c);
-      this.soonCheckOverlaps(); // 動き終わったところで、ほかのタスクとの重なりを確かめ直す
       // Claude 以外で予約した btw は、終わったあとに追加指示として送る
       if (keepFollow ? this.flushFollowBtw(c) : this.dropFollowBtw(c)) return;
       if (c.ciFix?.running) {
@@ -6953,7 +6984,6 @@ class AgentManager extends EventEmitter {
       c.lastMergeTarget = target;
       this.emit('hook', 'merged', c, { title: tr('マージしました: {title}', { title: c.title }), message: tr('{target} にマージしました', { target }), target });
       setImmediate(() => this.checkBaseSync().catch(() => {})); // ほかのレビュー待ちのタスクの「◯ コミット遅れ」を出し直す
-      setImmediate(() => this.overlapPeerMerged(c, target)); // このタスクのマージを待っていたタスクを続ける
       c.conflict = null;
       c.conflictResolved = null;
 
@@ -8389,7 +8419,6 @@ class AgentManager extends EventEmitter {
     fs.rmSync(path.join(this.opts.mcpDir, `${id}.json`), { force: true });
     attachments.removeCardAttachments(this.attachRoot, id);
     this.changed(null);
-    this.soonCheckOverlaps(); // このタスクを待っていたタスクを続ける・重なりの表示を消す
     for (const k of kids) if (this.store.card(k)) await this.discard(k);
     if (parent) this.tryJoin(parent.id);
     if (subParent) {
@@ -8407,6 +8436,5 @@ class AgentManager extends EventEmitter {
 
 MergeQueue.install(AgentManager, { scriptPassed, scriptFailReason, isChat, isNoGit, SHARED_REL });
 Autopilot.install(AgentManager, { scriptPassed, scriptFailReason, isChat, isNoGit, inSpecCheck, truncate, SHARED_REL, providers });
-Overlap.install(AgentManager, { isChat, isNoGit });
 
 module.exports = { READ_ONLY_DISALLOWED_TOOLS, withReadOnlyNote, withProgressNote, PROGRESS_NOTE, withProgressFollowNote, PROGRESS_FOLLOW_NOTE, PROGRESS_TODO_NOTE, PROGRESS_TODO_FOLLOW_NOTE, relayStepsOf, whoLabel, AgentManager, isNoGit, toolResultText, toolResultImages, agentOf, promptWithSkill, buildRelayStepPrompt, buildComparePrompt, PERMISSION_TOOL, endsWithQuestion, SPEC_MARKER, withSpecCheck, stripSpecMarker, extractSpecQuestions, parseMarkdownQuestions, isOtherOption, withReplyLanguage, takeChromeCommand, isQuitInterrupt, SKILL_SUGGEST_PROMPT, SKILL_SUGGEST_REPEAT_NOTE, buildSkillSuggestPrompt, buildAfterDonePrompt, isChat, isSessionId, quoteForCmd, cleanBranchName, buildBranchNamePrompt, cleanModel, modelOf };

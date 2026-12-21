@@ -408,6 +408,7 @@
   "差し戻し": { en: "Sent back", es: "Devuelto", fr: "Renvoyé", zh: "退回" },
   "待ち": { en: "Waiting", es: "En espera", fr: "En attente", zh: "等待" },
   "待機中": { en: "Queued", es: "En espera", fr: "En attente", zh: "等待中" },
+  "前の版でファイルの重なりのために待たせていたタスクです（この知らせは廃止しました）。": { en: "This task was waiting because of overlapping files in an earlier version (that warning has been removed). ", es: "Esta tarea estaba esperando por archivos solapados en una versión anterior (ese aviso se ha eliminado). ", fr: "Cette tâche attendait à cause de fichiers qui se chevauchaient dans une version précédente (cet avertissement a été supprimé). ", zh: "该任务在旧版本中因文件重叠而处于等待状态（该提示已移除）。" },
   "待機中だった指示を、そのままもう一度渡して始めます。": { en: "The queued instructions are passed again as they are, and it starts.", es: "Las instrucciones en espera se vuelven a pasar tal cual y empieza.", fr: "Les instructions en attente sont renvoyées telles quelles, puis cela démarre.", zh: "把等待中的指示原样再交一次并开始。" },
   "待機中なので、開始するときの指示に付け足します": { en: "It is queued, so this is added to the instructions used at start", es: "Está en espera, así que se añade a las instrucciones del inicio", fr: "En attente : ceci s’ajoute aux instructions du démarrage", zh: "正在等待，所以会加到开始时的指示里" },
   "手で進めています ・ 作業中 {running}・あと {pending}": { en: "Advancing manually · working {running} · {pending} left", es: "Avance manual · en curso {running} · faltan {pending}", fr: "Avance manuel · en cours {running} · encore {pending}", zh: "手动推进 · 进行中 {running} · 还剩 {pending}" },

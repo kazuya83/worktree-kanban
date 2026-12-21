@@ -663,113 +663,6 @@ function catchUpBoxHtml(c) {
     </div>`;
 }
 
-// ---------- 同じファイルを触っているタスクの衝突予告（マージ前・作業中） ----------
-// ほかのタスクを指す名前（Issue があれば #15 など、なければタイトル）
-function overlapLabel(o) {
-  if (!o) return tr('相手のタスク');
-  if (o.issue) return IssueRef.keyOf(o.issue);
-  const t = String(o.title || '').trim();
-  return tr('「{name}」', { name: t.length > 24 ? `${t.slice(0, 23)}…` : t });
-}
-// 重なっているところの短い説明: 「auth.js」「auth.js の login()」「auth.js ほか 2 ファイル」
-function overlapWhere(files) {
-  const f = (files || [])[0];
-  if (!f) return '';
-  const name = f.file.split('/').pop();
-  const head = f.funcs && f.funcs.length ? tr('{file} の {func}()', { file: name, func: f.funcs[0] }) : name;
-  return files.length > 1 ? tr('{v} ほか {n} ファイル', { v: head, n: files.length - 1 }) : head;
-}
-// まだ「そのまま続ける」を選んでいない重なり（相手がボードにいるもの）
-function activeOverlaps(c) {
-  if (!c || c.overlapHold) return [];
-  return (c.overlaps || []).filter((x) => !x.acked && card(x.with));
-}
-// このタスクのマージを待っているタスク
-function overlapWaiters(c) {
-  return c ? (state.board.cards || []).filter((x) => x.overlapHold && x.overlapHold.with === c.id) : [];
-}
-function overlapText(c, x) {
-  return tr('{other} と {where} が重なっています', { other: overlapLabel(card(x.with)), where: overlapWhere(x.files) });
-}
-function overlapCardHtml(c) {
-  const h = c.overlapHold;
-  if (h) return `<div class="card-sub card-overlap">${icon('pause')}<span>${esc(tr('{other} のマージを待っています', { other: overlapLabel(card(h.with)) }))}</span></div>`;
-  const waiters = overlapWaiters(c);
-  const list = activeOverlaps(c);
-  const lines = [];
-  if (list.length) {
-    const more = list.length > 1 ? tr('（ほか {n} 件のタスク）', { n: list.length - 1 }) : '';
-    const tip = list.map((x) => `${overlapLabel(card(x.with))}: ${x.files.map((f) => f.file + (f.funcs.length ? ` (${f.funcs.map((n) => `${n}()`).join(', ')})` : '')).join(', ')}`).join('\n');
-    lines.push(`<div class="card-sub card-overlap card-act" title="${esc(tip)}">${icon('conflict')}<span>${esc(overlapText(c, list[0]) + more)}</span></div>`);
-  }
-  if (waiters.length) lines.push(`<div class="card-sub card-overlap">${icon('merge')}<span>${esc(tr('{other} がこのタスクのマージを待っています', { other: waiters.map((w) => overlapLabel(w)).join(tr('・')) }))}</span></div>`);
-  return lines.join('');
-}
-// マージボタン: レビュー中のタスクだけ押せる
-function overlapMergeBtn(target, label) {
-  const ok = target && (target.status === 'review' || target.status === 'failed') && !target.conflict && !target.mergeQueue;
-  const why = !target ? '' : target.status === 'running' || target.status === 'queued' ? tr('動いている間はマージできません。終わるのを待つか、待たせてください') : !ok ? tr('今はマージできません') : tr('マージの画面を開きます');
-  return `<button class="btn" data-cact="ovMerge" data-cid="${esc(target.id)}" title="${esc(why)}"${ok ? '' : ' disabled'}>${icon('merge')}${esc(label)}</button>`;
-}
-function overlapWaitBtn(target, other, label) {
-  const ok = !target.overlapHold && !target.mergeQueue && !(other.overlapHold && other.overlapHold.with === target.id);
-  const tip = target.status === 'running' || target.status === 'queued' ? tr('いま止めて、相手がマージされたら自動で続けます') : tr('相手がマージされるまで待ちます');
-  return `<button class="btn" data-cact="ovWait" data-cid="${esc(target.id)}" data-with="${esc(other.id)}" title="${esc(tip)}"${ok ? '' : ' disabled'}>${icon('pause')}${esc(label)}</button>`;
-}
-function overlapBoxHtml(c) {
-  if (isChat(c)) return '';
-  const out = [];
-  const h = c.overlapHold;
-  if (h) {
-    const o = card(h.with);
-    const other = overlapLabel(o);
-    out.push(`<div class="cf-box ok ov-box">
-      <b>${icon('pause')}${esc(tr('{other} のマージを待っています', { other }))}</b>
-      ${(h.files || []).length ? `<ul class="cf-files">${h.files.map((f) => `<li class="mono">${esc(f)}</li>`).join('')}</ul>` : ''}
-      <p class="muted small">${esc(h.stopped || (h.pending && h.pending.prompt) ? tr('{other} がマージされるか完了したら、自動で続きを動かします。', { other }) : tr('{other} がマージされるか完了したら、待つのをやめます。', { other }))}</p>
-      <div class="cf-actions"><button class="btn primary" data-cact="ovRelease">${icon('play')}${esc(tr('待つのをやめて続ける'))}</button>${o ? `<button class="btn ghost" data-cact="ovOpen" data-cid="${esc(o.id)}">${esc(tr('{other} を開く', { other }))}</button>` : ''}</div>
-    </div>`);
-  }
-  for (const x of activeOverlaps(c)) {
-    const o = card(x.with);
-    const other = overlapLabel(o);
-    const files = x.files.map((f) => `<li class="mono">${esc(f.file)}${f.funcs.length ? ` <span class="muted">${esc(f.funcs.map((n) => `${n}()`).join(', '))}</span>` : ''}</li>`).join('');
-    out.push(`<div class="cf-box ov-box">
-      <b>${icon('conflict')}${esc(overlapText(c, x))}</b>
-      <p class="muted small">${esc(tr('どちらも、マージ前のこのファイルを変えています（関数名は、両方で同じ関数を触っているもの）。このままだと、あとからマージする方でコンフリクトしやすくなります。'))}</p>
-      <ul class="cf-files">${files}</ul>
-      <div class="ov-row"><span class="muted small">${esc(tr('片方を待たせる'))}</span>${overlapWaitBtn(c, o, tr('このタスク'))}${overlapWaitBtn(o, c, other)}</div>
-      <div class="ov-row"><span class="muted small">${esc(tr('先に片方をマージ'))}</span>${overlapMergeBtn(c, tr('このタスク'))}${overlapMergeBtn(o, other)}</div>
-      <div class="cf-actions"><button class="btn ghost" data-cact="ovContinue" data-with="${esc(o.id)}" title="${esc(tr('今の重なりは知らせません。重なるファイルが増えたら、また知らせます'))}">${esc(tr('そのまま続ける'))}</button><button class="btn ghost" data-cact="ovOpen" data-cid="${esc(o.id)}">${esc(tr('{other} を開く', { other }))}</button></div>
-    </div>`);
-  }
-  const waiters = overlapWaiters(c);
-  if (waiters.length) {
-    const names = waiters.map((w) => overlapLabel(w)).join(tr('・'));
-    out.push(`<div class="cf-box ok ov-box">
-      <b>${icon('merge')}${esc(tr('{other} がこのタスクのマージを待っています', { other: names }))}</b>
-      <p class="muted small">${esc(tr('このタスクをマージ（または完了）すると、待っているタスクが自動で続きます。'))}</p>
-      <div class="cf-actions">${overlapMergeBtn(c, tr('このタスクをマージ'))}</div>
-    </div>`);
-  }
-  return out.join('');
-}
-async function overlapAction(c, act, el) {
-  const withId = el && el.dataset.with;
-  if (act === 'ovOpen') return card(c.id) && select(c.id);
-  if (act === 'ovMerge') {
-    if (state.selected !== c.id) await select(c.id);
-    return openMerge(c);
-  }
-  if (act === 'ovWait') {
-    const r = await run(() => api.waitForOverlap(c.id, withId));
-    if (r) toast(r.stopped ? tr('{task} を止めて、{other} のマージを待たせました', { task: overlapLabel(c), other: overlapLabel(card(withId)) }) : tr('{task} に {other} のマージを待たせました', { task: overlapLabel(c), other: overlapLabel(card(withId)) }), 'ok');
-    return;
-  }
-  if (act === 'ovRelease') return run(() => api.releaseOverlapHold(c.id));
-  if (act === 'ovContinue') return run(() => api.continueOverlap(c.id, withId));
-}
-
 // サブタスクを親のブランチにマージしたときのコンフリクト（親のカードに出す。サブタスクのカードにも、親を操作するボタンとして出す）
 function subConflictBoxHtml(c, files, busy, who) {
   const k = c.conflict;
@@ -804,7 +697,6 @@ function subtaskConflictHtml(k) {
 }
 
 async function conflictAction(c, act, el) {
-  if (act.startsWith('ov')) return overlapAction(c, act, el);
   if (act === 'catchMerge' || act === 'catchRebase') {
     const mode = act === 'catchRebase' ? 'rebase' : 'merge';
     const base = (c.baseSync && c.baseSync.base) || c.baseBranch;
@@ -959,7 +851,6 @@ function cardHtml(c) {
       ${hasPlanPending(c) ? tr('<div class="card-msg card-spec">{v}実装の前の計画が出ています。開いて、OK・直す・やめるを選んでください</div>', { v: (icon('flag')) }) : ''}
       ${hasSubtaskProposal(c) ? tr('<div class="card-msg card-spec">{v}サブタスクに分けて進めることを提案しています。開いて、サブタスクでやるかを選んでください</div>', { v: (icon('branch')) }) : ''}
       ${baseSyncCardHtml(c)}
-      ${overlapCardHtml(c)}
       ${cardRiskHtml(c)}
       ${subtasksRunning(c) ? `<div class="card-msg card-sub${subNeedsYou(c) ? ' card-act' : ''}">${icon('branch')}<span>${esc(subPhaseText(c))}</span></div>` : ''}
       ${c.budgetHold ? `<div class="card-msg card-act">${icon('pause')}<span>${esc(tr('予算の上限で止めました。開いて、続けるかを選んでください'))}</span></div>` : ''}
@@ -1936,14 +1827,17 @@ function openBudgetDialog(c) {
 
 function interruptedBoxHtml(c) {
   const it = c.interrupted;
-  const how = it.kind === 'queued' ? tr('待機中だった指示を、そのままもう一度渡して始めます。') : c.sessionId ? tr('同じ会話の続きとして、中断したところから作業を続けてもらいます。') : tr('最後に渡した指示で、もう一度始めます。');
+  let how = it.kind === 'queued' ? tr('待機中だった指示を、そのままもう一度渡して始めます。') : c.sessionId ? tr('同じ会話の続きとして、中断したところから作業を続けてもらいます。') : tr('最後に渡した指示で、もう一度始めます。');
+  // 前の版の「ファイルの重なり」で待たせていたタスク（その機能は廃止したので、待つのをやめて中断にした）
+  if (it.reason === 'overlap') how = tr('前の版でファイルの重なりのために待たせていたタスクです（この知らせは廃止しました）。') + how;
   return tr('<div class="int-box">\n    <b>{v}アプリの終了で中断されました</b>{v2}\n    <p class="small">{how}別の指示で続けたいときは、下の欄から追加指示を送ってください。</p>\n    <div class="cf-actions"><button class="btn primary" data-act="resume">{v3}再開</button><button class="btn ghost" data-act="dismissInterrupted" title="再開せずに、中断の表示だけ消します">再開しない</button></div>\n  </div>', { v: (icon('pause')), v2: (it.at ? tr('<span class="muted small">（{at}）</span>', { at: esc(new Date(it.at).toLocaleString(I18n.locale())) }) : ''), how: (esc(how)), v3: (icon('play')) });
 }
 
 // 前回の終了で中断されたタスクがあれば、ボードの上に「すべて再開」を出す
 function renderInterruptBanner() {
   const el = $('interruptBanner');
-  const list = state.board.cards.filter(isInterrupted);
+  // 前の版の「ファイルの重なり」で待たせていたタスクは、「すべて再開」に入れない（カードの「再開」で1件ずつ）
+  const list = state.board.cards.filter((c) => isInterrupted(c) && c.interrupted.reason !== 'overlap');
   if (!list.length || state.interruptDismissed) {
     el.classList.add('hidden');
     return;
@@ -3825,7 +3719,6 @@ function chatActionsHtml(c) {
     conflictBoxHtml(c),
     subtaskConflictHtml(c),
     catchUpBoxHtml(c),
-    overlapBoxHtml(c),
     subtaskApproveHtml(c),
     subtaskChatBoxHtml(c),
     questionFormHtml(c),
@@ -4069,7 +3962,7 @@ function chatPending(c) {
   return !!(c && ((c.questions || []).length || isSpecPending(c) || hasPlanPending(c) || hasSubtaskProposal(c) || (c.awaitingReply && (c.status === 'review' || c.status === 'failed'))));
 }
 function hasChatActions(c) {
-  return !!(c && (chatPending(c) || isInterrupted(c) || budgetBoxHtml(c) || conflictBoxHtml(c) || subtaskConflictHtml(c) || subtaskNeedsCheck(c) || activeOverlaps(c).length));
+  return !!(c && (chatPending(c) || isInterrupted(c) || budgetBoxHtml(c) || conflictBoxHtml(c) || subtaskConflictHtml(c) || subtaskNeedsCheck(c)));
 }
 const LEARN_TAB_TITLE = tr('エージェントが書いた「学んだこと」の提案と、設計の判断の記録（ADR）の下書きを、直して承認・見送りします');
 // 中身が変わったときだけ描き直す（選びかけのラジオや入力中の文字を消さない）
