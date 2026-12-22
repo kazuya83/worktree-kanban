@@ -776,6 +776,22 @@ function sameContent(a, b) {
   }
 }
 
+/**
+ * 終了する前の最後の保存。失敗したら ask で聞き、'retry' ならもう一度、'quit' なら保存せずに終える。
+ * 読めなかったファイルを守るため保存を止めているとき（saveBlocked）は、起動時に知らせたので聞かない
+ * @param {Store} store
+ * @param {(err: { message: string }, tries: number) => 'retry' | 'quit'} ask
+ * @returns {{ saved: boolean, tries: number }}
+ */
+function saveBeforeQuit(store, ask) {
+  let tries = 0;
+  for (;;) {
+    tries++;
+    if (store.flush()) return { saved: true, tries };
+    if (store.saveBlocked || ask(store.saveError || { message: '' }, tries) !== 'retry') return { saved: false, tries };
+  }
+}
+
 class Store {
   constructor(file) {
     this.file = file;
@@ -835,7 +851,9 @@ class Store {
     // どのカードからも使われなくなった画像のファイルを消す（ボードを読めたときだけ。読めないときに消すと戻せない）。
     // 前に読めなかったボードの控え（board.json.unreadable-*）が残っているあいだは、その画像を戻せるよう消さない
     // cards の無いボード（設定だけ書いたものなど）も、どの画像を使っているか分からないので消さない
-    if (Array.isArray(raw.cards) && !this.unreadableBackups().length) this.images.gc(this.data.cards);
+    // 控えがあるか調べられなかったときも、控えがあるかもしれないので消さない
+    const kept = this.unreadableBackups();
+    if (Array.isArray(raw.cards) && kept && !kept.length) this.images.gc(this.data.cards);
   }
 
   /**
@@ -869,13 +887,13 @@ class Store {
     return null;
   }
 
-  // 読めなかった board.json の控え（持ち主が中身を戻し終えて消すまで残る）
+  // 読めなかった board.json の控え（持ち主が中身を戻し終えて消すまで残る）。フォルダを読めなければ null（あるか分からない）
   unreadableBackups() {
     const base = `${path.basename(this.file)}.unreadable-`;
     try {
       return fs.readdirSync(path.dirname(this.file)).filter((n) => n.startsWith(base));
     } catch {
-      return [];
+      return null;
     }
   }
 
@@ -1233,6 +1251,7 @@ class Store {
 }
 
 module.exports = {
+  saveBeforeQuit,
   migrateSettings,
   dropOverlapFields,
   cleanRelayFlow,

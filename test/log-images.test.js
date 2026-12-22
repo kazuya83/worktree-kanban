@@ -329,3 +329,59 @@ test('ファイルに置いたログの画像は、ギャラリーで「フォ�
   const view = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'gallery-view.js'), 'utf8');
   assert.match(view, /x\.src === 'log' && x\.local/);
 });
+
+test('控えがあるか調べられなかったときは、使っていない画像も消さない', (t) => {
+  const dir = tmpDir();
+  const file = path.join(dir, 'board.json');
+  const imgs = new LogImages(path.join(dir, 'log-images'));
+  const ref = imgs.put({ mediaType: 'image/png', data: PNG });
+  fs.writeFileSync(file, JSON.stringify({ settings: {}, cards: [] }));
+  const real = fs.readdirSync;
+  t.mock.method(fs, 'readdirSync', function (p, ...rest) {
+    if (path.resolve(String(p)) === path.resolve(dir)) throw new Error('EACCES');
+    return real.call(this, p, ...rest);
+  });
+  const store = new Store(file);
+  t.mock.restoreAll();
+  assert.strictEqual(store.unreadableBackups.call({ file: path.join(tmpDir(), 'x', 'board.json') }), null, '読めなければ null');
+  assert.ok(fs.existsSync(imgs.pathOf(ref.file)), '画像は残る');
+  // 調べられれば、今までどおり消す
+  new Store(file);
+  assert.ok(!fs.existsSync(imgs.pathOf(ref.file)));
+});
+
+test('終了する前の保存に失敗したら、聞いてもう一度試すか、保存せずに終える', (t) => {
+  const { saveBeforeQuit } = require('../src/store');
+  const dir = tmpDir();
+  const file = path.join(dir, 'board.json');
+  const store = new Store(file);
+  store.data.cards.push({ id: 'c1', title: 'まだ保存していない', logs: [] });
+  const real = fs.renameSync;
+  let fails = 2;
+  t.mock.method(fs, 'renameSync', function (...a) {
+    if (fails-- > 0) throw new Error('ENOSPC');
+    return real.apply(this, a);
+  });
+  const asked = [];
+  // もう一度試す → 2回失敗したあと保存できる
+  const r = saveBeforeQuit(store, (err, tries) => {
+    asked.push([err.message, tries]);
+    return 'retry';
+  });
+  assert.deepStrictEqual(r, { saved: true, tries: 3 });
+  assert.deepStrictEqual(asked, [['ENOSPC', 1], ['ENOSPC', 2]]);
+  assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).cards[0].id, 'c1');
+  // 保存せずに終える
+  fails = 99;
+  const q = saveBeforeQuit(store, () => 'quit');
+  assert.deepStrictEqual(q, { saved: false, tries: 1 });
+  // 読めなかったファイルを守るため止めているときは聞かない
+  store.saveBlocked = true;
+  let n = 0;
+  assert.strictEqual(saveBeforeQuit(store, () => (n++, 'retry')).saved, false);
+  assert.strictEqual(n, 0);
+  t.mock.restoreAll();
+  // 保存できるときは聞かない
+  store.saveBlocked = false;
+  assert.deepStrictEqual(saveBeforeQuit(store, () => assert.fail('聞かない')), { saved: true, tries: 1 });
+});

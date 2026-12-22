@@ -79,7 +79,7 @@ if (!app.requestSingleInstanceLock({ mode: appMode })) {
   return;
 }
 
-const { Store, languageForBoardFile, assertLanguage } = require('./src/store');
+const { Store, languageForBoardFile, assertLanguage, saveBeforeQuit } = require('./src/store');
 const { ResourceMonitor } = require('./src/resources');
 const I18n = require('./renderer/i18n');
 const Budget = require('./renderer/budget');
@@ -2853,6 +2853,28 @@ app.on('second-instance', (_e, _argv, _cwd, data) => {
   win.focus();
 });
 
+// 終了する前の保存に失敗した: もう一度試すか、保存せずに終了するかを聞く（終了はそのあいだ待つ）。
+// 常駐モードは聞く相手がいないので、少し待って3回まで試し、だめならログに残して終了する
+function askSaveFailedOnQuit(err, tries) {
+  if (HEADLESS) {
+    headlessLib.log(`ボードを保存できませんでした（${err.message}）`);
+    if (tries >= 3) return 'quit';
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+    return 'retry';
+  }
+  const opts = {
+    type: 'error',
+    buttons: [tr('もう一度保存する'), tr('保存せずに終了')],
+    defaultId: 0,
+    cancelId: 0,
+    title: tr('ボードを保存できませんでした'),
+    message: tr('終了する前に、ボードを保存できませんでした。保存せずに終了すると、最後に保存したあとの変更が失われます。'),
+    detail: err.message,
+  };
+  const response = win && !win.isDestroyed() ? dialog.showMessageBoxSync(win, opts) : dialog.showMessageBoxSync(opts);
+  return response === 1 ? 'quit' : 'retry';
+}
+
 // 実行中・待機中のタスクがあるときは、終了してよいか確かめる。
 // 終了するときは claude を止めて作業内容をブランチにコミットしてから終わる（次の起動で「再開」できる）
 app.on('before-quit', (e) => {
@@ -2863,7 +2885,7 @@ app.on('before-quit', (e) => {
     agentVerify?.closeAll();
     e2eRunner?.stopAll();
     slack?.stop();
-    store?.flush();
+    if (store) saveBeforeQuit(store, askSaveFailedOnQuit);
     permServer?.close();
     reconnector?.cancel();
     remoteClient?.disconnect();
