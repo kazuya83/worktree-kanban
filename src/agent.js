@@ -47,6 +47,8 @@ const WorktreeCleanup = require('./worktree-cleanup');
 const TestResults = require('./test-results');
 const HumanTasks = require('./human-tasks');
 const I18n = require('../renderer/i18n');
+const Resources = require('./resources');
+const { hasData: hasImageData } = require('./log-images');
 const BoardColumns = require('../renderer/board-columns');
 const AgentSprite = require('../renderer/agent-sprite');
 const ProgressEta = require('../renderer/progress-eta');
@@ -548,7 +550,7 @@ function pruneImages(logs) {
     const ims = logs[i].images;
     if (!ims) continue;
     for (let j = ims.length - 1; j >= 0; j--) {
-      if (!ims[j].data) continue;
+      if (!ims[j].data && !ims[j].file) continue; // 中身を持つ画像と、ファイルに置いた画像を数える
       if (kept < MAX_IMAGES_PER_CARD) kept++;
       else ims[j] = { omitted: tr('古い画像なので消しました') };
     }
@@ -981,6 +983,8 @@ class AgentManager extends EventEmitter {
     this.opts = opts;
     this.trackers = (opts && opts.trackers) || new trackers.Trackers({ store });
     this.procs = new Map(); // cardId -> child process
+    // この PC のメモリと CPU（src/resources.js の ResourceMonitor）。無ければ「自動」は既定の数・メモリでは待たせない
+    this.resources = (opts && opts.resources) || null;
     this.humanMarks = new Map(); // cardId -> worktree の中身を記録している途中の Promise（human-edits.js）
     this.scriptRuns = new Map(); // cardId -> 最後に動かしたスクリプト（セットアップ・片付け・実行）
     this.shellRuns = new Map(); // cardId -> チャットの「!」で動かしているコマンド
@@ -1227,8 +1231,22 @@ class AgentManager extends EventEmitter {
     return c;
   }
 
+  // 画面・スマホ・遠隔操作に渡すログ（ファイルに置いた画像は中身を読み戻す）
   logs(id) {
-    return this.must(id).logs || [];
+    const logs = this.must(id).logs || [];
+    return this.store.images ? this.store.images.hydrate(logs) : logs;
+  }
+
+  // 同時に動かす数の上限（「自動」なら、この PC のメモリと CPU から決めた数）
+  maxParallel() {
+    return Resources.effectiveMaxParallel(this.store.settings, this.resources ? this.resources.recommended() : undefined);
+  }
+
+  // メモリが足りないので、新しいタスクを始めずに待たせているか（理由つき）。動いているタスクが無いときは待たせない
+  resourceHold() {
+    const r = this.resources;
+    const low = r && r.lowMemory();
+    return low ? { reason: 'memory', ...low } : null;
   }
 
   changed(card) {
@@ -1400,9 +1418,12 @@ class AgentManager extends EventEmitter {
     if (kind === 'tool') card.activity = { kind: 'tool', name: String(text || '').trim().split(/\s+/)[0].slice(0, 60), at: entry.t };
     else if (kind === 'text') card.activity = { kind: 'text', at: entry.t };
     card.logs = card.logs || [];
-    card.logs.push(entry);
+    // 画像は board.json の外のファイルに置き、ログには参照だけを残す（src/log-images.js）。画面には中身つきで送る
+    const images = this.store.images;
+    const stored = images && Array.isArray(entry.images) && entry.images.some(hasImageData) ? { ...entry, images: entry.images.map((im) => (hasImageData(im) && images.put(im)) || im) } : entry;
+    card.logs.push(stored);
     if (card.logs.length > MAX_LOGS) card.logs.splice(0, card.logs.length - MAX_LOGS);
-    if (entry.images && entry.images.some((im) => im.data)) pruneImages(card.logs);
+    if (stored.images && stored.images.some((im) => im && (im.data || im.file))) pruneImages(card.logs);
     this.emit('log', card.id, entry);
   }
 
@@ -4239,7 +4260,9 @@ class AgentManager extends EventEmitter {
   // 同時実行数の上限まで、待機中のカードを起動する
   pump() {
     if (this.shuttingDown) return; // 終了中は新しく起動しない（待機中のまま保存し、次の起動で再開できるようにする）
-    const max = Math.max(1, Number(this.store.settings.maxParallel) || 1);
+    const max = this.maxParallel();
+    // メモリが足りないあいだは、新しいタスクを始めない（1つも動いていなければ1つは始める。会話は軽いので数えない）
+    const hold = this.resourceHold();
     // 会話（チャット）は軽いので、同時実行数に数えずすぐに動かす（タスクが詰まっていても返事が来るように）
     let running = this.store.cards.filter((c) => c.status === 'running' && !isChat(c)).length;
     // 優先度の高いものから始める（同じなら待ち始めた順）。「今すぐ始める」で席を譲ってもらったタスクは、いちばん先
@@ -4249,6 +4272,7 @@ class AgentManager extends EventEmitter {
       if (this.holdForBudget(c)) continue;
       if (!isChat(c)) {
         if (running >= max) continue;
+        if (hold && running > 0) continue;
         running++;
       }
       c.status = 'running';
@@ -4291,6 +4315,8 @@ class AgentManager extends EventEmitter {
 
   // 上限で待っている優先度「高」のタスクの数だけ、優先度の低いタスクに席を譲ってもらう（譲っている途中の分は数えない）
   yieldForWaiting(max) {
+    // メモリが足りないあいだは席を譲らない（止めても、メモリが空くまで新しいタスクは始まらない）
+    if (this.resourceHold()) return;
     const running = this.store.cards.filter((c) => c.status === 'running' && !isChat(c)).length;
     if (running < max) return;
     const waiting = this.store.cards
@@ -4312,9 +4338,11 @@ class AgentManager extends EventEmitter {
   startNow(id) {
     const c = this.must(id);
     if (c.status !== 'queued') throw new Error(tr('順番を待っているタスクではありません'));
-    const max = Math.max(1, Number(this.store.settings.maxParallel) || 1);
+    const max = this.maxParallel();
     const running = this.store.cards.filter((x) => x.status === 'running' && !isChat(x)).length;
     if (running < max || isChat(c)) return this.pump();
+    // メモリが足りないあいだは、席を譲ってもらっても始められない
+    if (this.resourceHold()) throw new Error(tr('PC の空きメモリが少ないので、今は始められません。空いたら自動で始めます'));
     const v = Priority.pickYield(this.yieldableRuns(), this.priorityOf(c), (x) => this.priorityOf(x));
     if (!v) throw new Error(tr('席を譲れる、優先度の低い実行中のタスクがありません'));
     // 譲ってもらった席は、ほかの待機中より先にこのタスクが使う

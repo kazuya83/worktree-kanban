@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const git = require('./git');
+const { isRef, pathIn } = require('./log-images');
 const { tr } = require('../renderer/i18n');
 
 const EXT = {
@@ -208,9 +209,12 @@ function logScreens(c) {
   for (const e of Array.isArray(c.logs) ? c.logs : []) {
     if (!Array.isArray(e.images)) continue;
     e.images.forEach((im, j) => {
-      if (!im || !im.data) return;
+      // 中身を持つ画像（前の版）と、board.json の外のファイルに置いた画像（src/log-images.js）
+      if (!im || !(im.data || isRef(im))) return;
       const label = String(e.text || '').split('\n')[0].trim().slice(0, 80);
-      out.push({ src: 'log', key: `${e.t}:${j}`, name: label || tr('スクリーンショット'), path: '', at: Number(e.t) || 0, size: Math.floor((im.data.length * 3) / 4), kind: 'screen', mediaType: im.mediaType || 'image/png' });
+      const size = im.data ? Math.floor((im.data.length * 3) / 4) : Number(im.size) || null;
+      // local: ファイルに置いた画像なので「フォルダで表示」できる
+      out.push({ src: 'log', key: `${e.t}:${j}`, name: label || tr('スクリーンショット'), path: '', at: Number(e.t) || 0, size, ...(isRef(im) ? { local: true } : {}), kind: 'screen', mediaType: im.mediaType || 'image/png' });
     });
   }
   return out;
@@ -253,7 +257,8 @@ async function list(cards) {
 }
 
 // 1 つ分の場所（ファイルなら絶対パス）。見つからなければエラー
-function locate(cards, visualDir, id) {
+// logImageDir: ログの画像を置いたフォルダ（src/log-images.js）
+function locate(cards, visualDir, id, logImageDir) {
   const [cardId, src, ...rest] = String(id || '').split('|');
   const key = rest.join('|');
   const c = (cards || []).find((x) => x && x.id === cardId);
@@ -275,6 +280,11 @@ function locate(cards, visualDir, id) {
     const [t, j] = key.split(':').map(Number);
     const e = (c.logs || []).find((x) => Number(x.t) === t && Array.isArray(x.images));
     const im = e && e.images[j];
+    if (im && isRef(im)) {
+      const p = pathIn(logImageDir, im.file);
+      if (!p) throw new Error(tr('画像のファイルが見つかりません'));
+      return { c, src, file: p, kind: 'screen', mediaType: im.mediaType || 'image/png' };
+    }
     if (!im || !im.data) throw new Error(tr('古い画像なので消しました'));
     return { c, src, data: im.data, kind: 'screen', mediaType: im.mediaType || 'image/png' };
   }
@@ -291,8 +301,8 @@ function locate(cards, visualDir, id) {
  * 1 つ分の中身（base64）。大きすぎるものは中身を入れずに tooBig を返す
  * @returns {Promise<{ mediaType: string, kind: string, size: number, data?: string, tooBig?: boolean }>}
  */
-async function read(cards, visualDir, id, { maxBytes = MAX_READ_BYTES } = {}) {
-  const loc = locate(cards, visualDir, id);
+async function read(cards, visualDir, id, { maxBytes = MAX_READ_BYTES, logImageDir = '' } = {}) {
+  const loc = locate(cards, visualDir, id, logImageDir);
   if (loc.data) return { mediaType: loc.mediaType, kind: loc.kind, size: Math.floor((loc.data.length * 3) / 4), data: loc.data };
   if (loc.file) {
     let st;
@@ -313,8 +323,8 @@ async function read(cards, visualDir, id, { maxBytes = MAX_READ_BYTES } = {}) {
 }
 
 // フォルダで表示するときのパス（ファイルが手元にあるときだけ）
-function filePath(cards, visualDir, id) {
-  const loc = locate(cards, visualDir, id);
+function filePath(cards, visualDir, id, { logImageDir = '' } = {}) {
+  const loc = locate(cards, visualDir, id, logImageDir);
   if (!loc.file || !fs.existsSync(loc.file)) throw new Error(tr('このファイルはブランチの中にだけあります（worktree を消したため）'));
   return loc.file;
 }

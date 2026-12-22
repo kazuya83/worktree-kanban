@@ -256,7 +256,7 @@
           <div class="gl-v-btns">
             <button class="btn small ghost" id="glPrev" type="button" ${i <= 0 ? 'disabled' : ''} aria-label="${esc(tr('前へ'))}">‹</button>
             <button class="btn small ghost" id="glNext" type="button" ${i >= shown.length - 1 ? 'disabled' : ''} aria-label="${esc(tr('次へ'))}">›</button>
-            ${x.src === 'file' || x.src === 'vc' ? `<button class="btn small ghost" id="glReveal" type="button">${icon('folder')} ${tr('フォルダで表示')}</button>` : ''}
+            ${x.src === 'file' || x.src === 'vc' || (x.src === 'log' && x.local) ? `<button class="btn small ghost" id="glReveal" type="button">${icon('folder')} ${tr('フォルダで表示')}</button>` : ''}
             ${canOpenTask ? `<button class="btn small ghost" id="glTask" type="button">${tr('タスクを開く')}</button>` : ''}
             <button class="btn small ghost" id="glBack" type="button" aria-label="${esc(tr('閉じる'))}">${icon('x')}</button>
           </div></div>

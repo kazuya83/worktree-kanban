@@ -804,13 +804,25 @@ function priorityOptionsHtml(sel) {
   const cur = Priority.clean(sel);
   return Priority.LEVELS.map((p) => `<option value="${p}" ${p === cur ? 'selected' : ''}>${esc(PRIORITY_SHORT[p])}</option>`).join('');
 }
+// 同時に動かす数の上限（「自動」ならホストの PC から決めた数。古いホストは設定の数）
+function parallelMax() {
+  const p = state.board && state.board.parallel;
+  return (p && Number(p.max)) || Number(state.board.settings.maxParallel) || 1;
+}
+// メモリが足りないので、新しいタスクを待たせているか（ホストの PC で。src/resources.js）
+function memoryHold() {
+  const p = state.board && state.board.parallel;
+  return p && p.hold && p.hold.reason === 'memory' ? p.hold : null;
+}
 // 待機中のタスクを、優先度の低い実行中のタスクに席を譲ってもらって今すぐ始められるか（同時に動かす数の上限で待っているとき）
 function canStartNow(c) {
   if (!c || c.status !== 'queued' || isChat(c)) return false;
+  // メモリが足りないあいだは、席を譲ってもらっても始められない
+  if (memoryHold()) return false;
   // 席を譲れるのは、ほかのリポジトリで動いているタスクも同じ（src/agent.js の startNow は全部のリポジトリから選ぶ）
   const running = allCards().filter((x) => x.status === 'running' && !isChat(x));
   // 上限は全部のリポジトリで共有（ほかのリポジトリで動いている分も数える）
-  if (Math.max(running.length, globalRunning()) < (Number(state.board.settings.maxParallel) || 1)) return false;
+  if (Math.max(running.length, globalRunning()) < parallelMax()) return false;
   const yieldable = running.filter((x) => !x.afterDone && !x.yielding && !x.conflict);
   return !!Priority.pickYield(yieldable, c.priority);
 }
@@ -856,6 +868,7 @@ function cardHtml(c) {
       ${subtasksRunning(c) ? `<div class="card-msg card-sub${subNeedsYou(c) ? ' card-act' : ''}">${icon('branch')}<span>${esc(subPhaseText(c))}</span></div>` : ''}
       ${c.budgetHold ? `<div class="card-msg card-act">${icon('pause')}<span>${esc(tr('予算の上限で止めました。開いて、続けるかを選んでください'))}</span></div>` : ''}
       ${c.yielding ? `<div class="card-msg">${icon('pause')}<span>${esc(tr('優先度の高いタスクに席を譲るため、一時停止しています…'))}</span></div>` : ''}
+      ${!c.paused && c.status === 'queued' && !isChat(c) && memoryHold() ? `<div class="card-msg">${icon('pause')}<span>${esc(tr('PC の空きメモリが少ないので、始めるのを待っています。空いたら自動で始めます'))}</span></div>` : ''}
       ${c.paused && c.status === 'queued' ? `<div class="card-msg">${icon('pause')}<span>${esc(tr('優先度の高いタスクに席を譲って一時停止中です。席が空いたら、続きから自動で再開します'))}</span></div>` : ''}
       ${isInterrupted(c) ? tr('<div class="int-quick"><button class="btn small primary" data-resume="{id}" title="中断したところから続けます">{v}再開</button></div>', { id: (c.id), v: (icon('play')) }) : ''}
       ${canCompleteNoGit(c) ? tr('<div class="int-quick"><button class="btn small primary" data-complete="{id}" title="{COMPLETE_TITLE}">{v}完了にする</button></div>', { id: (c.id), COMPLETE_TITLE, v: (icon('check')) }) : ''}
@@ -1315,7 +1328,10 @@ function renderBoard() {
   renderChatBtn();
   renderLaterBtn();
   // 同時に動かす数の上限は全部のリポジトリで共有するので、全部のリポジトリの動いている数を出す
-  $('runInfo').textContent = tr('実行中 {running}/{v}', { running: Math.max(running, globalRunning()), v: (settings.maxParallel || 1) });
+  const hold = memoryHold();
+  $('runInfo').textContent = tr('実行中 {running}/{v}', { running: Math.max(running, globalRunning()), v: parallelMax() }) + (hold ? ` · ${tr('メモリ不足で待機')}` : '');
+  $('runInfo').classList.toggle('warn', !!hold);
+  $('runInfo').title = hold ? tr('PC の空きメモリが少ない（{free} GB）ので、新しいタスクを始めずに待っています。空いたら自動で始めます', { free: hold.availableBytes ? (hold.availableBytes / 1024 ** 3).toFixed(1) : '?' }) : '';
   renderPlayInfo();
   renderInboxBtn();
   if (state.view === 'inbox') return renderInboxView();
@@ -7431,6 +7447,24 @@ function bindFxSettings() {
   });
 }
 
+// 自動にしたとき・おすすめより多くしたときの説明
+function updateParallelNote() {
+  const p = state.board.parallel;
+  const note = $('sMaxNote');
+  if (!p || !note || !$('sMaxAuto')) return;
+  const auto = $('sMaxAuto').checked;
+  $('sMax').disabled = auto;
+  const spec = p.totalBytes ? tr('この PC: メモリ {mem} GB・CPU {cpus} コア', { mem: Math.round(p.totalBytes / 1024 ** 3), cpus: p.cpus }) : '';
+  const n = parseInt($('sMax').value, 10) || 1;
+  const over = !auto && p.recommended && n > p.recommended;
+  note.className = over ? 'warn-text' : '';
+  note.textContent = auto
+    ? tr('メモリと CPU から決めます（{spec}）。空きメモリが少ないあいだは、新しいタスクを待たせます。', { spec })
+    : over
+      ? tr('この PC のおすすめ（{n}）より多いので、メモリが足りなくなってアプリが落ちることがあります（{spec}）', { n: p.recommended, spec })
+      : spec;
+}
+
 function renderSettingsView() {
   const s = state.board.settings;
   const viewKey = currentSettingsKey();
@@ -7457,7 +7491,7 @@ function renderSettingsView() {
     general: `<label class="field"><span>${tr('言語')}</span>
         <select id="sLanguage">${I18n.LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === I18n.getLanguage() ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select>
         <small>${tr('表示の言語です。選ぶとすぐに保存して、画面を読み直します。')}</small></label>
-      <label class="field">${tr('<span>同時に動かす数</span>')}<input id="sMax" type="number" min="1" max="10" value="${esc(s.maxParallel)}" /><small>${tr('上限に達しているときは、待っているタスクを優先度の高い順（同じなら待ち始めた順）に始めます。')}</small></label>
+      <div class="field">${tr('<span>同時に動かす数</span>')}<div class="par-row">${state.board.parallel ? `<label class="check"><input type="checkbox" id="sMaxAuto" ${s.maxParallelAuto ? 'checked' : ''} /> ${esc(tr('自動（この PC のおすすめ: {n}）', { n: state.board.parallel.recommended || '?' }))}</label>` : ''}<input id="sMax" type="number" min="1" max="10" value="${esc(s.maxParallel)}" ${state.board.parallel && s.maxParallelAuto ? 'disabled' : ''} /></div><small id="sMaxNote"></small><small>${tr('上限に達しているときは、待っているタスクを優先度の高い順（同じなら待ち始めた順）に始めます。')}</small></div>
       <label class="check"><input type="checkbox" id="sYieldToHigh" ${s.yieldToHigh ? 'checked' : ''} /> ${tr('優先度「高」のタスクが上限で待っているときは、優先度の低い実行中のタスクを一時停止して席を譲る（止めたタスクは、席が空いたら続きから自動で再開します）')}</label>
       <label class="field"><span>${tr('スプリントの表示')}</span>
         <select id="sCycleView">${[['top', tr('ボードの上にタブで並べて切り替える')], ['sidebar', tr('ボードの左のサイドバーで切り替える')], ['lanes', tr('切り替えずに、列の中をスプリントごとの段（スイムレーン）に分ける')]].map(([v, l]) => `<option value="${v}" ${CycleModel.cleanCycleView(s.cycleView) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -8216,6 +8250,11 @@ ${tr('読めなかったファイル: {v1}', { v1: (parsed.skipped.join(tr('、'
   bindUpdatePanel();
   bindTraySetting();
   // 言語は保存ボタンを待たず、選んだら手元の設定へ書いて画面を読み直す
+  if ($('sMaxAuto')) {
+    $('sMaxAuto').onchange = updateParallelNote;
+    $('sMax').oninput = updateParallelNote;
+    updateParallelNote();
+  }
   if ($('sLanguage')) $('sLanguage').onchange = async () => {
     const code = $('sLanguage').value;
     if (!I18n.isLanguage(code) || code === I18n.getLanguage()) return;
@@ -8378,6 +8417,8 @@ ${tr('読めなかったファイル: {v1}', { v1: (parsed.skipped.join(tr('、'
         permissionMode: $('sMode').value,
         allowedTools: $('sAllowed').value,
         maxParallel: $('sMax').value,
+        // 古い版のホストは「自動」を知らないので、ホストが出していない（parallel が無い）ときは送らない
+        ...(state.board.parallel ? { maxParallelAuto: $('sMaxAuto').checked } : {}),
         // 変えたときだけ送る（古い版のホストは知らない設定を受け取らないので、変えていなければエラーにしない）
         ...($('sCycleView').value !== CycleModel.cleanCycleView(s.cycleView) ? { cycleView: $('sCycleView').value } : {}),
         ...($('sProgressScene').value !== AgentSprite.cleanScene(s.progressScene) ? { progressScene: $('sProgressScene').value } : {}),

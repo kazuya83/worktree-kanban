@@ -164,6 +164,8 @@ Turn on "Run new tasks to completion automatically" in a project's settings, and
 
 Repositories open as tabs (up to 5). Switching tabs does not stop tasks in the other repositories. A tab that is not selected shows **how many tasks are running** (blue) and **how many tasks are waiting for you** (approval, a question, and so on, in orange), so you can see which repository needs you from the tabs alone. The limit on how many tasks run at once (the setting for how many to run at once) is shared across every repository. With two or more tabs, **All** at the left of the tabs shows the cards of every open repository on one board (Todo, Running, Review, Done), each card colored by its repository. Cards waiting for you come first, then higher priority; you can change priority on the card, and queued cards show their place in line across all repositories. Clicking a card opens it in its repository's tab. The timeline can also show all repositories.
 
+How many tasks run at once is "Auto" by default: it is decided from this computer's memory and CPU cores (2 for 16 GB), and while free memory is low, new tasks wait instead of starting, so running too many at once does not make the app crash.
+
 ![Switching between repository tabs while tasks keep running in the others](docs/images/en/feature-repos.gif)
 
 ![Three repositories open as tabs. Inactive tabs show how many tasks are running and how many are waiting for you](docs/images/en/repo-tabs.png)

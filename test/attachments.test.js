@@ -135,10 +135,13 @@ test('会話に添付すると、作業フォルダの外に保存し、Claude �
   const u = chat.logs.find((l) => l.kind === 'user');
   assert.strictEqual(u.text, 'この画面を見て', 'ログにはパスを書き足す前の文を残す');
   assert.deepStrictEqual(u.attachments.map((a) => a.name), ['shot.png', 'memo.txt']);
-  assert.strictEqual(u.images[0].data, PNG);
+  // 画像は board.json の外のファイルに置き、カードには参照だけを残す。画面に渡すログでは中身に戻す
+  assert.ok(u.images[0].file && !u.images[0].data, 'カードには参照だけ');
+  assert.strictEqual(agents.logs(chat.id).find((l) => l.kind === 'user').images[0].data, PNG);
   // board.json に、保存前の中身は入れない
   store.flush?.();
   assert.ok(!JSON.stringify(store.cards).includes('attachmentsParsed'));
+  assert.ok(!JSON.stringify(store.cards).includes(PNG), 'board.json に画像の中身を入れない');
 
   // 続きのメッセージにも添付できる
   fs.rmSync(dump);

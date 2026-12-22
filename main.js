@@ -79,7 +79,8 @@ if (!app.requestSingleInstanceLock({ mode: appMode })) {
   return;
 }
 
-const { Store, languageForBoardFile, assertLanguage } = require('./src/store');
+const { Store, languageForBoardFile, assertLanguage, saveBeforeQuit } = require('./src/store');
+const { ResourceMonitor } = require('./src/resources');
 const I18n = require('./renderer/i18n');
 const Budget = require('./renderer/budget');
 const { tr } = I18n;
@@ -157,6 +158,7 @@ let tray = null; // メニューバー（タスクトレイ）の常駐（src/tr
 let quitState = 'idle'; // 終了の流れ: idle → confirming → stopping → done
 let store;
 let agents;
+let resources = null; // この PC のメモリと CPU（src/resources.js）。同時に動かす数の「自動」と、メモリが少ないときの待機に使う
 let trackers; // 課題管理・チャットサービスとの連携（src/trackers）
 let slack; // Slack への通知と、Slack からの開始（src/slack.js）
 let hooks; // 決まったときに動く自分用のスクリプト・Webhook（src/hooks.js）
@@ -350,6 +352,45 @@ function sendMain(channel, payload) {
 // 承認と質問の受信箱は、タブを開いていないものも含めて全部のリポジトリから集める（src/inbox.js）
 const Inbox = require('./src/inbox');
 const AllBoardModel = require('./renderer/all-board-model');
+// 同時に動かす数（画面の「実行中 N/上限」と設定に出す）。hold: メモリが少ないので新しいタスクを待たせている
+function parallelState() {
+  const info = resources ? resources.info() : null;
+  // 待っているタスクがあるときだけ「メモリ不足で待機」を出す（会話は待たせない）
+  const waiting = store.cards.some((c) => c.status === 'queued' && c.kind !== 'chat');
+  return { max: agents.maxParallel(), auto: !!store.settings.maxParallelAuto, recommended: info ? info.recommended : null, totalBytes: info ? info.totalBytes : null, cpus: info ? info.cpus : null, hold: waiting ? agents.resourceHold() : null };
+}
+
+// board.json を読めなかった・保存できなかったことを知らせる（常駐モードはログに出す）
+function alertStorage(message) {
+  console.error(`[worktree-kanban] ${message}`);
+  if (HEADLESS) return;
+  const show = () => {
+    const opts = { type: 'warning', title: 'Worktree Kanban', message };
+    (win && !win.isDestroyed() ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts)).catch(() => {});
+  };
+  if (app.isReady()) show();
+  else app.whenReady().then(show);
+}
+
+function watchStorage() {
+  if (store.loadError) {
+    alertStorage(
+      store.loadError.backup
+        ? tr('ボードのファイル（board.json）を読めなかったので、空のボードで始めました。元のファイルは {path} に残しています（{error}）', { path: store.loadError.backup, error: store.loadError.message })
+        : tr('ボードのファイル（board.json）を読めず、別名で残すこともできなかったので、元のファイルを守るため保存を止めています。アプリを終了して、ファイルを別の場所にコピーしてください（{error}）', { error: store.loadError.message })
+    );
+  }
+  const m = store.imageMigration;
+  if (m && m.error) console.error(`[worktree-kanban] log images were not moved out of board.json: ${m.error}`);
+  else if (m) console.log(`[worktree-kanban] moved ${m.moved} log images out of board.json (failed ${m.failed}); backup: ${m.backup}`);
+  // 登録する前（起動中の画像の移し替えのあとなど）に失敗していたら、登録したときに知らせる
+  store.setSaveErrorHandler((err) => {
+    // 読めなかったファイルを守るため止めているときは、起動時に知らせたので重ねて出さない
+    if (err && !store.saveBlocked) alertStorage(tr('ボードを保存できませんでした。変更はこのまま覚えていて、次の変更のときにまた保存します（{error}）', { error: err.message }));
+    if (!err) console.log('[worktree-kanban] board saved again');
+  });
+}
+
 function boardState() {
   const { cleanRepoTabs, repoTabSummary } = require('./src/store');
   const tabPaths = cleanRepoTabs(store.settings.repoTabs, store.settings.repoPath);
@@ -358,7 +399,7 @@ function boardState() {
   const tabCards = tabPaths.filter((p) => p !== store.settings.repoPath).flatMap((p) => agents.publicCards(p).map(AllBoardModel.slimCard));
   // runningAll: 同時に動かす数の上限は全部のリポジトリで共有するので、画面の「実行中 N/上限」は全部を数える
   const runningAll = store.cards.filter((c) => c.status === 'running' && c.kind !== 'chat').length;
-  return { settings: store.settings, repoTabs, tabCards, runningAll, issueProviders: trackersRegistry.issueProviderMeta(), trackerStatus: trackers.statusMap(), cards: agents.publicCards(store.settings.repoPath), totalCostUsd: store.totalCost(store.settings.repoPath), notifications: agents.listNotifications(store.settings.repoPath), schedules: store.schedulesOf(store.settings.repoPath).map((x) => (scheduler && scheduler.isWaitingIdle(x.id) ? { ...x, waitingIdle: true } : x)), cycles: store.cyclesOf(store.settings.repoPath), play: store.play, boardColumns: boardColumnsState(store.settings.repoPath), repoMap: agents.repoMapStatus(store.settings.repoPath), inbox: Inbox.collect(store.cards) };
+  return { settings: store.settings, repoTabs, tabCards, runningAll, parallel: parallelState(), issueProviders: trackersRegistry.issueProviderMeta(), trackerStatus: trackers.statusMap(), cards: agents.publicCards(store.settings.repoPath), totalCostUsd: store.totalCost(store.settings.repoPath), notifications: agents.listNotifications(store.settings.repoPath), schedules: store.schedulesOf(store.settings.repoPath).map((x) => (scheduler && scheduler.isWaitingIdle(x.id) ? { ...x, waitingIdle: true } : x)), cycles: store.cyclesOf(store.settings.repoPath), play: store.play, boardColumns: boardColumnsState(store.settings.repoPath), repoMap: agents.repoMapStatus(store.settings.repoPath), inbox: Inbox.collect(store.cards) };
 }
 
 // 留守のあいだのまとめ。タブで開いているリポジトリのカードを、優先順にまとめる
@@ -1019,13 +1060,22 @@ app.whenReady().then(async () => {
   // Store のコンストラクタでは setLanguage しない。新規の既定フローを選んだ言語で作るため、先に決める
   I18n.setLanguage(languageForBoardFile(boardFile));
   store = new Store(boardFile);
+  watchStorage();
   // 初めて起動したときは、インストールされているエージェントを使う設定にする
   store.adoptAgents(providers.AGENT_IDS.filter((a) => resolveCommand(providers.agentCommand(store.settings, a))));
   browserPasswords = new BrowserPasswordsLib.BrowserPasswords({ file: path.join(userData, 'browser-passwords.json'), safeStorage });
   secretStore = new SecretStore({ file: path.join(userData, 'secrets.json'), safeStorage, overrides: HEADLESS ? headlessSecretOverrides(userData) : null });
   trackers = new trackersRegistry.Trackers({ store, secrets: secretStore });
   trackers.on('changed', notifyBoard);
+  // この PC のメモリを見て、空きが少なくなった・戻ったら、待っているタスクを始め直して画面を更新する
+  resources = new ResourceMonitor();
+  resources.on('change', () => {
+    agents?.pump();
+    notifyBoard();
+  });
+  resources.start();
   agents = new AgentManager(store, {
+    resources,
     // パッケージ後は asar の外に出した MCP スクリプトを使う
     mcpScript: path.join(__dirname, 'src', 'permission-mcp.js').replace('app.asar', 'app.asar.unpacked'),
     mcpDir: path.join(userData, 'mcp'),
@@ -1870,7 +1920,7 @@ app.whenReady().then(async () => {
     return { branches, current, hasOrigin };
   });
   handle('settings:update', (patch) => {
-    const allowed = ['portStart', 'portCount', 'baseBranch', 'permissionMode', 'allowedTools', 'model', 'claudePath', 'maxParallel', 'defaultSkill', 'integration', 'issueProvider', 'issueComments', 'issueStatusSync', 'statusFieldName', 'statusMapping', 'suggestSkillsOnDone', 'promptLint', 'promptAssist', 'deleteSessionsOnMerge', 'specCheck', 'planGate', 'autoModel', 'modelTierCheck', 'modelTierCheckDays', 'learnNotes', 'repoMap', 'requireTodos', 'ciAutoFix', 'reviewAutoFix', 'autopilot', 'subtaskMerge', 'sprintBranch', 'branchNamingRule', 'commitTemplate', 'commitRule', 'prTemplate', 'prRule', 'setupScript', 'teardownScript', 'runScript', 'visualCompare', 'visualComparePages', 'visualCompareLoginPath', 'visualCompareUsername', 'visualCompareDesignMax', 'agentVerify', 'e2eDefault', 'e2eCommand', 'adr', 'adrDir', 'defaultAgent', 'codexPath', 'codexModel', 'antigravityPath', 'antigravityModel', 'geminiPath', 'geminiModel', 'cursorPath', 'cursorModel', 'opencodePath', 'opencodeModel', 'copilotPath', 'copilotModel', 'ampPath', 'ampModel', 'piPath', 'piModel', 'droidPath', 'droidModel', 'relaySteps', 'relayFlow', 'relayFlows', 'relayFlowId', 'competeAgents', 'competeCustomAgents', 'competes', 'customAgents', 'orchestration', 'enabledAgents', 'skillsOffAgents', 'budgetUsd', 'budgetMinutes', 'yieldToHigh', 'digestEnabled', 'weeklyResetDay', 'fxLevel', 'fxSound', 'playOn', 'weeklyResetTime', 'cycleView', 'progressScene'];
+    const allowed = ['portStart', 'portCount', 'baseBranch', 'permissionMode', 'allowedTools', 'model', 'claudePath', 'maxParallel', 'maxParallelAuto', 'defaultSkill', 'integration', 'issueProvider', 'issueComments', 'issueStatusSync', 'statusFieldName', 'statusMapping', 'suggestSkillsOnDone', 'promptLint', 'promptAssist', 'deleteSessionsOnMerge', 'specCheck', 'planGate', 'autoModel', 'modelTierCheck', 'modelTierCheckDays', 'learnNotes', 'repoMap', 'requireTodos', 'ciAutoFix', 'reviewAutoFix', 'autopilot', 'subtaskMerge', 'sprintBranch', 'branchNamingRule', 'commitTemplate', 'commitRule', 'prTemplate', 'prRule', 'setupScript', 'teardownScript', 'runScript', 'visualCompare', 'visualComparePages', 'visualCompareLoginPath', 'visualCompareUsername', 'visualCompareDesignMax', 'agentVerify', 'e2eDefault', 'e2eCommand', 'adr', 'adrDir', 'defaultAgent', 'codexPath', 'codexModel', 'antigravityPath', 'antigravityModel', 'geminiPath', 'geminiModel', 'cursorPath', 'cursorModel', 'opencodePath', 'opencodeModel', 'copilotPath', 'copilotModel', 'ampPath', 'ampModel', 'piPath', 'piModel', 'droidPath', 'droidModel', 'relaySteps', 'relayFlow', 'relayFlows', 'relayFlowId', 'competeAgents', 'competeCustomAgents', 'competes', 'customAgents', 'orchestration', 'enabledAgents', 'skillsOffAgents', 'budgetUsd', 'budgetMinutes', 'yieldToHigh', 'digestEnabled', 'weeklyResetDay', 'fxLevel', 'fxSound', 'playOn', 'weeklyResetTime', 'cycleView', 'progressScene'];
     if (patch && 'budgetUsd' in patch) patch = { ...patch, budgetUsd: Budget.cleanUsd(patch.budgetUsd) };
     if (patch && 'budgetMinutes' in patch) patch = { ...patch, budgetMinutes: Budget.cleanMinutes(patch.budgetMinutes) };
     if (patch && 'branchNamingRule' in patch) patch = { ...patch, branchNamingRule: String(patch.branchNamingRule || '').trim() };
@@ -1953,6 +2003,7 @@ app.whenReady().then(async () => {
     // 最初から選んでおくものは、使うエージェントとこのプロジェクトのカスタムエージェント・Pipeline・競争の中から（消えた・使わない設定にしたら、使うものの先頭にする）
     store.settings.defaultAgent = providers.defaultTaskRefOf(store.settings);
     store.settings.maxParallel = Math.min(10, Math.max(1, parseInt(store.settings.maxParallel, 10) || 1));
+    store.settings.maxParallelAuto = store.settings.maxParallelAuto === true;
     store.settings.yieldToHigh = store.settings.yieldToHigh === true;
     // リポジトリの共有ファイルの値から変えた項目は、この PC の上書きにする
     if (store.settings.repoPath) store.noteSharedOverrides(store.settings.repoPath, before, store.repoSettings(store.settings.repoPath));
@@ -2293,8 +2344,8 @@ app.whenReady().then(async () => {
     const gallery = require('./src/gallery');
     const vcDir = () => (visualCompare ? visualCompare.dir : '');
     handle('gallery:list', (cardId) => gallery.list(cardId ? store.cards.filter((c) => c && c.id === String(cardId)) : store.cards));
-    handle('gallery:read', (id) => gallery.read(store.cards, vcDir(), String(id || '')));
-    handle('gallery:reveal', (id) => shell.showItemInFolder(gallery.filePath(store.cards, vcDir(), String(id || ''))));
+    handle('gallery:read', (id) => gallery.read(store.cards, vcDir(), String(id || ''), { logImageDir: store.images.dir }));
+    handle('gallery:reveal', (id) => shell.showItemInFolder(gallery.filePath(store.cards, vcDir(), String(id || ''), { logImageDir: store.images.dir })));
   }
   handle('worktrees:cleanup', ({ paths, staleDays } = {}) => agents.cleanupWorktrees(paths, { staleDays }));
   handle('card:scripts', (id) => agents.scriptState(id));
@@ -2802,6 +2853,28 @@ app.on('second-instance', (_e, _argv, _cwd, data) => {
   win.focus();
 });
 
+// 終了する前の保存に失敗した: もう一度試すか、保存せずに終了するかを聞く（終了はそのあいだ待つ）。
+// 常駐モードは聞く相手がいないので、少し待って3回まで試し、だめならログに残して終了する
+function askSaveFailedOnQuit(err, tries) {
+  if (HEADLESS) {
+    headlessLib.log(`ボードを保存できませんでした（${err.message}）`);
+    if (tries >= 3) return 'quit';
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+    return 'retry';
+  }
+  const opts = {
+    type: 'error',
+    buttons: [tr('もう一度保存する'), tr('保存せずに終了')],
+    defaultId: 0,
+    cancelId: 0,
+    title: tr('ボードを保存できませんでした'),
+    message: tr('終了する前に、ボードを保存できませんでした。保存せずに終了すると、最後に保存したあとの変更が失われます。'),
+    detail: err.message,
+  };
+  const response = win && !win.isDestroyed() ? dialog.showMessageBoxSync(win, opts) : dialog.showMessageBoxSync(opts);
+  return response === 1 ? 'quit' : 'retry';
+}
+
 // 実行中・待機中のタスクがあるときは、終了してよいか確かめる。
 // 終了するときは claude を止めて作業内容をブランチにコミットしてから終わる（次の起動で「再開」できる）
 app.on('before-quit', (e) => {
@@ -2812,7 +2885,7 @@ app.on('before-quit', (e) => {
     agentVerify?.closeAll();
     e2eRunner?.stopAll();
     slack?.stop();
-    store?.flush();
+    if (store) saveBeforeQuit(store, askSaveFailedOnQuit);
     permServer?.close();
     reconnector?.cancel();
     remoteClient?.disconnect();

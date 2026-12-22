@@ -88,6 +88,9 @@ test('壊れた board.json は日本語。保存された言語コードはそ�
     // ファイルは壊れていても、Store の初期値はその時点の表示言語。main.js が先に ja にする
     I18n.setLanguage('en');
     assert.strictEqual(new Store(broken).settings.language, 'en');
+    // 読めない board.json は、Store が別名で残して退ける（次の保存で上書きしない）。同じ壊れたファイルでもう一度試す
+    assert.ok(!fs.existsSync(broken) && fs.readdirSync(dir).some((n) => n.startsWith('broken.json.unreadable-')));
+    fs.writeFileSync(broken, '{');
     I18n.setLanguage(languageForBoardFile(broken));
     assert.strictEqual(new Store(broken).settings.language, 'ja');
     assert.strictEqual(I18n.getLanguage(), 'ja');
