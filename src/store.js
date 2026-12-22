@@ -755,6 +755,27 @@ function migrateSettings(settings, raw, cards) {
   if (!I18n.isLanguage(raw && raw.language)) settings.language = I18n.LEGACY_LANGUAGE;
 }
 
+// 2つのファイルの中身が同じか（大きなファイルも少しずつ読んでくらべる）
+function sameContent(a, b) {
+  const CHUNK = 1024 * 1024;
+  const fa = fs.openSync(a, 'r');
+  const fb = fs.openSync(b, 'r');
+  try {
+    const ba = Buffer.alloc(CHUNK);
+    const bb = Buffer.alloc(CHUNK);
+    for (;;) {
+      const na = fs.readSync(fa, ba, 0, CHUNK, null);
+      const nb = fs.readSync(fb, bb, 0, CHUNK, null);
+      if (na !== nb) return false;
+      if (na === 0) return true;
+      if (!ba.subarray(0, na).equals(bb.subarray(0, nb))) return false;
+    }
+  } finally {
+    fs.closeSync(fa);
+    fs.closeSync(fb);
+  }
+}
+
 class Store {
   constructor(file) {
     this.file = file;
@@ -776,8 +797,11 @@ class Store {
     let raw;
     try {
       raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      // JSON として読めても、ボードの形でない（オブジェクトでない・cards が配列でない）ものは読めないものとして扱う
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(tr('ボードの形になっていません'));
+      if (raw.cards !== undefined && !Array.isArray(raw.cards)) throw new Error(tr('ボードの形になっていません'));
     } catch (err) {
-      // 無いときは新しいボード。あるのに読めない（壊れている・大きすぎる）ときは、次の保存で上書きしないよう別名で残す
+      // 無いときは新しいボード。あるのに読めない（壊れている・大きすぎる・形が違う）ときは、次の保存で上書きしないよう別名で残す
       if (err && err.code !== 'ENOENT' && fs.existsSync(this.file)) this.keepUnreadable(err);
       return;
     }
@@ -810,7 +834,8 @@ class Store {
     this.migrateLogImages();
     // どのカードからも使われなくなった画像のファイルを消す（ボードを読めたときだけ。読めないときに消すと戻せない）。
     // 前に読めなかったボードの控え（board.json.unreadable-*）が残っているあいだは、その画像を戻せるよう消さない
-    if (!this.unreadableBackups().length) this.images.gc(this.data.cards);
+    // cards の無いボード（設定だけ書いたものなど）も、どの画像を使っているか分からないので消さない
+    if (Array.isArray(raw.cards) && !this.unreadableBackups().length) this.images.gc(this.data.cards);
   }
 
   /**
@@ -820,6 +845,28 @@ class Store {
   setSaveErrorHandler(fn) {
     this.onSaveError = fn;
     if (this.saveError && typeof fn === 'function') fn(this.saveError);
+  }
+
+  // 今の board.json と中身が同じ、画像を移す前の控え（無ければ null）
+  sameBackup() {
+    const base = `${path.basename(this.file)}.before-log-images`;
+    const dir = path.dirname(this.file);
+    let size;
+    try {
+      size = fs.statSync(this.file).size;
+    } catch {
+      return null;
+    }
+    for (const n of fs.readdirSync(dir)) {
+      if (n !== base && !n.startsWith(`${base}-`)) continue;
+      const p = path.join(dir, n);
+      try {
+        if (fs.statSync(p).size === size && sameContent(this.file, p)) return p;
+      } catch {
+        /* 読めない控えは使わない */
+      }
+    }
+    return null;
   }
 
   // 読めなかった board.json の控え（持ち主が中身を戻し終えて消すまで残る）
@@ -849,10 +896,15 @@ class Store {
   // 控えを作れないときは移さない（埋め込んだまま動かす）。移せなかった画像は埋め込んだまま残す
   migrateLogImages() {
     if (!countEmbedded(this.data.cards)) return;
-    let backup = `${this.file}.before-log-images`;
-    if (fs.existsSync(backup)) backup = `${backup}-${Date.now()}`;
+    let backup;
     try {
-      fs.copyFileSync(this.file, backup);
+      // 前の起動で移しきれずに残した控えと中身が同じなら、それを使う（起動のたびに控えを増やさない）
+      backup = this.sameBackup();
+      if (!backup) {
+        backup = `${this.file}.before-log-images`;
+        if (fs.existsSync(backup)) backup = `${backup}-${Date.now()}`;
+        fs.copyFileSync(this.file, backup);
+      }
     } catch (err) {
       this.imageMigration = { error: String((err && err.message) || err) };
       return;

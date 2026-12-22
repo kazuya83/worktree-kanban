@@ -269,3 +269,63 @@ test('登録する前に保存に失敗していたら、登録したときに�
   store.flush();
   assert.deepStrictEqual(seen, ['ENOSPC', null]);
 });
+
+test('画像を移せなかったまま何度起動しても、中身が同じ控えは増やさない', (t) => {
+  const dir = tmpDir();
+  const { file, raw } = oldBoard(dir);
+  const real = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', function (p, ...rest) {
+    if (String(p).includes(`${path.sep}log-images${path.sep}`)) throw new Error('EACCES');
+    return real.call(this, p, ...rest);
+  });
+  for (let i = 0; i < 3; i++) {
+    const s = new Store(file);
+    assert.strictEqual(s.imageMigration.failed, 3);
+    assert.strictEqual(s.imageMigration.backup, path.join(dir, 'board.json.before-log-images'), '同じ控えを使う');
+  }
+  t.mock.restoreAll();
+  const backups = fs.readdirSync(dir).filter((n) => n.includes('before-log-images'));
+  assert.deepStrictEqual(backups, ['board.json.before-log-images']);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), raw, 'board.json はそのまま');
+  // 書けるようになれば移せる（控えはまだ1つ）
+  const ok = new Store(file);
+  assert.strictEqual(ok.imageMigration.moved, 3);
+  assert.strictEqual(fs.readdirSync(dir).filter((n) => n.includes('before-log-images')).length, 1);
+});
+
+test('JSON として読めても、ボードの形でない board.json は退けて、画像を消さない', () => {
+  for (const text of ['{"cards": {"c1": {}}}', '[1, 2]', '"text"', 'null']) {
+    const dir = tmpDir();
+    const file = path.join(dir, 'board.json');
+    const imgs = new LogImages(path.join(dir, 'log-images'));
+    const ref = imgs.put({ mediaType: 'image/png', data: PNG });
+    fs.writeFileSync(file, text);
+    const store = new Store(file);
+    assert.ok(store.loadError && store.loadError.backup, text);
+    assert.strictEqual(fs.readFileSync(store.loadError.backup, 'utf8'), text);
+    store.flush();
+    new Store(file);
+    assert.ok(fs.existsSync(imgs.pathOf(ref.file)), `画像は消さない: ${text}`);
+  }
+  // cards の無いボード（設定だけ）は読めるが、画像は消さない
+  const dir = tmpDir();
+  const file = path.join(dir, 'board.json');
+  const imgs = new LogImages(path.join(dir, 'log-images'));
+  const ref = imgs.put({ mediaType: 'image/png', data: PNG });
+  fs.writeFileSync(file, JSON.stringify({ settings: { language: 'ja' } }));
+  const store = new Store(file);
+  assert.strictEqual(store.loadError, null);
+  assert.ok(fs.existsSync(imgs.pathOf(ref.file)));
+});
+
+test('ファイルに置いたログの画像は、ギャラリーで「フォルダで表示」できる印が付く', async () => {
+  const store = new Store(path.join(tmpDir(), 'board.json'));
+  const ref = store.images.put({ mediaType: 'image/png', data: PNG });
+  const cards = [{ id: 'c1', kind: 'chat', title: 't', logs: [{ t: 5, kind: 'tool_result', text: 'a', images: [ref] }, { t: 6, kind: 'tool_result', text: 'b', images: [{ mediaType: 'image/png', data: PNG }] }] }];
+  const r = await gallery.list(cards);
+  const byKey = Object.fromEntries(r.items.map((x) => [x.key, x]));
+  assert.strictEqual(byKey['5:0'].local, true);
+  assert.strictEqual(byKey['6:0'].local, undefined, '埋め込んだままの画像はフォルダに無い');
+  const view = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'gallery-view.js'), 'utf8');
+  assert.match(view, /x\.src === 'log' && x\.local/);
+});

@@ -213,7 +213,8 @@ function logScreens(c) {
       if (!im || !(im.data || isRef(im))) return;
       const label = String(e.text || '').split('\n')[0].trim().slice(0, 80);
       const size = im.data ? Math.floor((im.data.length * 3) / 4) : Number(im.size) || null;
-      out.push({ src: 'log', key: `${e.t}:${j}`, name: label || tr('スクリーンショット'), path: '', at: Number(e.t) || 0, size, kind: 'screen', mediaType: im.mediaType || 'image/png' });
+      // local: ファイルに置いた画像なので「フォルダで表示」できる
+      out.push({ src: 'log', key: `${e.t}:${j}`, name: label || tr('スクリーンショット'), path: '', at: Number(e.t) || 0, size, ...(isRef(im) ? { local: true } : {}), kind: 'screen', mediaType: im.mediaType || 'image/png' });
     });
   }
   return out;
