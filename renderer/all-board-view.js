@@ -87,7 +87,8 @@
     const repos = tabs.map((t) => t.path);
     const hidden = M().loadHidden(storage());
     const data = M().build(allCards(), { repos, hidden });
-    const max = Number(state.board.settings.maxParallel) || 1;
+    // 「自動」ならホストの PC から決めた数（古いホストは設定の数）
+    const max = (state.board.parallel && Number(state.board.parallel.max)) || Number(state.board.settings.maxParallel) || 1;
     const head = `<div class="sched-head ab-head">
         <div>
           <h2>${icon('layers')}${esc(tr('全部のリポジトリ'))}</h2>

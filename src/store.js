@@ -11,6 +11,7 @@ const Shared = require('./shared-settings');
 const Flaky = require('./flaky-checks');
 const Improve = require('./improve');
 const Play = require('../renderer/play');
+const { LogImages, countEmbedded } = require('./log-images');
 const { tr } = I18n;
 
 // Pipelineのフローチャート（プロジェクトごと）の初期値: 前と同じ「実装 → レビュー」
@@ -242,7 +243,8 @@ const DEFAULT_SETTINGS = {
   allowedTools: '', // カンマ・改行区切り（例: Bash(npm test:*), WebSearch）
   model: '',
   claudePath: 'claude',
-  maxParallel: 3,
+  maxParallel: 3, // 手で決めたときの数（maxParallelAuto が false のとき使う）
+  maxParallelAuto: true, // 同時に動かす数を、この PC のメモリと CPU から決める（src/resources.js）
   defaultSkill: '', // 新しいタスクを作るときに最初から選んでおくスキル
   setupScript: '', // worktree を作った直後、エージェントの開始前に動かすスクリプト
   teardownScript: '', // worktree を消す直前に動かすスクリプト
@@ -745,6 +747,8 @@ function migrateSettings(settings, raw, cards) {
   if (!settings.recentRepoPaths.length) settings.recentRepoPaths = seedRecentRepoPaths(settings, cards);
   // タブがなかったころの設定: 今のリポジトリだけのタブにする
   settings.repoTabs = cleanRepoTabs(settings.repoTabs, settings.repoPath);
+  // 「自動」がなかったころの設定: 手で決めていた数をそのまま使う（勝手に変えない）
+  if (raw.maxParallelAuto === undefined && raw.maxParallel !== undefined) settings.maxParallelAuto = false;
   migrateRepoSettings(settings, raw, cards);
   Object.assign(settings, cleanRelayFlows(settings.relayFlows, settings.relayFlowId, settings.relayFlow));
   // ファイルに言語がなければ、これまでの表示（日本語）のままにする。新規の初期値 en で上書きしない
@@ -758,12 +762,25 @@ class Store {
     // 読めないときの初期 language は、その時点の表示言語（欠けたファイルは en、壊れたファイルは ja）
     this.data = { settings: { ...DEFAULT_SETTINGS, language: I18n.getLanguage(), relaySteps: defaultRelaySteps(), relayFlow: cloneFlow(defaultRelayFlow()), agentsUnset: true }, cards: [], removedCost: {}, costLog: [], weeklyResetAt: 0, notifications: [], schedules: [], cycles: [], ciRuns: [], flakyDismissed: {}, hooks: [], proposalDismissed: {}, play: Play.emptyPlay() };
     this.timer = null;
+    // ログの画像の置き場所（board.json の外）
+    this.images = new LogImages(path.join(path.dirname(file), 'log-images'));
+    this.loadError = null; // board.json があるのに読めなかった: { message, backup }
+    this.saveError = null; // 最後の保存に失敗した: { message, at }
+    this.onSaveError = null; // 保存に失敗した・また保存できるようになったときに呼ぶ（main.js が知らせを出す）
+    this.imageMigration = null; // 前の版の board.json から画像を移した結果: { moved, failed, backup } または { error }
     this.load();
   }
 
   load() {
+    let raw;
     try {
-      const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+    } catch (err) {
+      // 無いときは新しいボード。あるのに読めない（壊れている・大きすぎる）ときは、次の保存で上書きしないよう別名で残す
+      if (err && err.code !== 'ENOENT' && fs.existsSync(this.file)) this.keepUnreadable(err);
+      return;
+    }
+    try {
       this.data.settings = { ...DEFAULT_SETTINGS, ...(raw.settings || {}) };
       this.data.settings.statusMapping = { ...DEFAULT_SETTINGS.statusMapping, ...(this.data.settings.statusMapping || {}) };
       this.data.cards = Array.isArray(raw.cards) ? raw.cards : [];
@@ -784,26 +801,89 @@ class Store {
       migrateSettings(this.data.settings, raw.settings || {}, this.data.cards);
       this.data.settings.cycleView = cleanCycleView(this.data.settings.cycleView);
       this.data.settings.sharedRepos = cleanSharedRepos(this.data.settings.sharedRepos);
-    } catch {
-      /* ファイルが無い、または壊れている。language はコンストラクタで入れた表示言語のまま */
+    } catch (err) {
+      // 中身の形がおかしい。読めたところまでで始めるが、元のファイルは別名で残す
+      this.keepUnreadable(err);
+      return;
     }
+    this.migrateLogImages();
+    // どのカードからも使われなくなった画像のファイルを消す（ボードを読めたときだけ。読めないときに消すと戻せない）
+    this.images.gc(this.data.cards);
+  }
+
+  // 読めなかった board.json を board.json.unreadable-<時刻> として残す
+  keepUnreadable(err) {
+    const backup = `${this.file}.unreadable-${Date.now()}`;
+    try {
+      fs.renameSync(this.file, backup);
+      this.loadError = { message: String((err && err.message) || err), backup };
+    } catch (e) {
+      this.loadError = { message: String((err && err.message) || err), backup: '', keepError: String((e && e.message) || e) };
+    }
+  }
+
+  // 前の版の board.json に埋め込まれていた画像を、ファイルに移す。移す前の board.json は控えとして残す。
+  // 控えを作れないときは移さない（埋め込んだまま動かす）。移せなかった画像は埋め込んだまま残す
+  migrateLogImages() {
+    if (!countEmbedded(this.data.cards)) return;
+    let backup = `${this.file}.before-log-images`;
+    if (fs.existsSync(backup)) backup = `${backup}-${Date.now()}`;
+    try {
+      fs.copyFileSync(this.file, backup);
+    } catch (err) {
+      this.imageMigration = { error: String((err && err.message) || err) };
+      return;
+    }
+    let moved = 0;
+    let failed = 0;
+    for (const c of this.data.cards) {
+      const r = this.images.externalize(c && c.logs);
+      moved += r.moved;
+      failed += r.failed;
+    }
+    this.imageMigration = { moved, failed, backup };
+    // すぐに小さくなった board.json を書く（失敗しても控えと元のファイルが残る）
+    if (moved) this.flush();
   }
 
   save() {
     // 状態が変わったタスクの時刻を残す（タイムラインの表示に使う）。変わった直後に呼ばれるので、ここで時刻を取る
     const now = Date.now();
     for (const c of this.data.cards) TimelineModel.record(c, now);
-    clearTimeout(this.timer);
+    // 変更が続いても、まとめて 300ms ごとに1回だけ書く（待っているあいだは時計を延ばさない）
+    if (this.timer) return;
     this.timer = setTimeout(() => this.flush(), 300);
   }
 
+  /**
+   * 今の状態を board.json に書く。失敗してもアプリは止めず、saveError に残して onSaveError で知らせる（次の保存でまた試す）
+   * @returns {boolean} 書けたか
+   */
   flush() {
     clearTimeout(this.timer);
-    stashRepoSettings(this.data.settings);
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    this.timer = null;
     const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.data));
-    fs.renameSync(tmp, this.file);
+    try {
+      stashRepoSettings(this.data.settings);
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(tmp, JSON.stringify(this.data));
+      fs.renameSync(tmp, this.file);
+    } catch (err) {
+      try {
+        fs.rmSync(tmp, { force: true });
+      } catch {
+        /* 消せなくても次の保存で上書きする */
+      }
+      const first = !this.saveError;
+      this.saveError = { message: String((err && err.message) || err), at: Date.now() };
+      if (first && typeof this.onSaveError === 'function') this.onSaveError(this.saveError);
+      return false;
+    }
+    if (this.saveError) {
+      this.saveError = null;
+      if (typeof this.onSaveError === 'function') this.onSaveError(null);
+    }
+    return true;
   }
 
   /**

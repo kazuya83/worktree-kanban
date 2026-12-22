@@ -2166,3 +2166,10 @@ body.popout .detail.closing { animation: none; }
 .popout-chip .ic { width: 14px; height: 14px; }
 .readonly-chip.e2e-pass { background: color-mix(in srgb, #22c55e 22%, transparent); }
 .readonly-chip.e2e-fail { background: color-mix(in srgb, #ef4444 22%, transparent); }
+
+/* 設定の「同時に動かす数」: 自動のチェックと数の欄を1行に並べる */
+.par-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.par-row input[type='number'] { width: 80px; }
+.par-row input[type='number']:disabled { opacity: 0.5; }
+/* 画面上の「実行中 N/上限」: メモリが足りなくて待たせているとき */
+.pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); }

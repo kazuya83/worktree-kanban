@@ -164,6 +164,8 @@ Activez « Mener automatiquement les nouvelles tâches jusqu’à la fin » dans
 
 Les dépôts s'ouvrent en onglets (5 au plus). Changer d'onglet n'arrête pas les tâches des autres dépôts. Un onglet qui n'est pas sélectionné affiche **combien de tâches tournent** (bleu) et **combien attendent une action de votre part** (approbation, question, etc., en orange) : les onglets suffisent pour voir quel dépôt a besoin de vous. La limite du nombre de tâches lancées en même temps (le réglage correspondant) est partagée par tous les dépôts. Avec deux onglets ou plus, **Tous**, à gauche des onglets, affiche les cartes de tous les dépôts ouverts sur un seul tableau (Todo, En cours, Revue, Terminé), chaque carte ayant la couleur de son dépôt. Les cartes qui vous attendent viennent en premier, puis les plus prioritaires ; vous pouvez changer la priorité sur la carte, et les tâches en file affichent leur rang parmi tous les dépôts. Cliquer sur une carte l'ouvre dans l'onglet de son dépôt. La chronologie peut aussi afficher tous les dépôts.
 
+Le nombre de tâches lancées en même temps est « Auto » par défaut : il dépend de la mémoire et des cœurs CPU de cet ordinateur (2 pour 16 Go), et tant que la mémoire libre est faible, les nouvelles tâches attendent au lieu de démarrer, pour que l'app ne plante pas en en lançant trop à la fois.
+
 ![Changer d’onglet de dépôt pendant que les tâches des autres continuent](docs/images/fr/feature-repos.gif)
 
 ![Trois dépôts ouverts en onglets. Les onglets inactifs indiquent combien de tâches tournent et combien attendent une action](docs/images/fr/repo-tabs.png)

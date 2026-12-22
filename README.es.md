@@ -164,6 +164,8 @@ Activa «Llevar las tareas nuevas hasta el final automáticamente» en los ajust
 
 Los repositorios se abren en pestañas (hasta 5). Cambiar de pestaña no detiene las tareas de los otros repositorios. Una pestaña que no está seleccionada muestra **cuántas tareas están en marcha** (azul) y **cuántas esperan tu respuesta** (aprobación, una pregunta, etc., en naranja), así que las pestañas bastan para ver qué repositorio te necesita. El límite de tareas simultáneas (el ajuste de cuántas ejecutar a la vez) se comparte entre todos los repositorios. Con dos o más pestañas, **Todos**, a la izquierda de las pestañas, muestra las tarjetas de todos los repositorios abiertos en un solo tablero (Todo, En ejecución, Revisión, Hecho), cada una con el color de su repositorio. Primero aparecen las que te esperan y luego las de mayor prioridad; puedes cambiar la prioridad en la tarjeta, y las tareas en cola muestran su turno entre todos los repositorios. Al hacer clic en una tarjeta se abre en la pestaña de su repositorio. La línea de tiempo también puede mostrar todos los repositorios.
 
+Cuántas tareas se ejecutan a la vez es "Automático" por defecto: se decide según la memoria y los núcleos de CPU de este equipo (2 con 16 GB), y mientras haya poca memoria libre las tareas nuevas esperan en lugar de empezar, así que ejecutar demasiadas a la vez no hace que la app se cierre.
+
 ![Cambiar de pestaña de repositorio mientras las tareas de las demás siguen en marcha](docs/images/es/feature-repos.gif)
 
 ![Tres repositorios abiertos en pestañas. Las pestañas inactivas muestran cuántas tareas están en marcha y cuántas esperan tu respuesta](docs/images/es/repo-tabs.png)

@@ -29,7 +29,7 @@ Projects that were in use before this version keep their existing settings (incl
 
 | Item | Description |
 | --- | --- |
-| How many run at once | 1 to 10. When the limit is reached, waiting tasks start in priority order (see [Priority and run order](usage.md#priority-and-run-order)) |
+| How many run at once | "Auto" (the default for new installs) or 1 to 10. Auto decides from this computer's memory and CPU cores (2 for 16 GB, 6 for 32 GB). A manual number above the recommendation shows a warning, because the app may run out of memory and crash. A number set in an earlier version is kept. Either way, while the computer is low on free memory, new tasks wait instead of starting (one always starts if none is running). When the limit is reached, waiting tasks start in priority order (see [Priority and run order](usage.md#priority-and-run-order)) |
 | Give way to high-priority tasks | When a High task is waiting at the limit, a running lower-priority task is paused and resumes automatically later (off by default) |
 | Point out what’s missing while writing instructions | While you write a new task’s instructions, the box below the field points out a missing completion condition, target files, and so on, and suggests lines to add from similar past tasks (on by default) |
 | Voice input (Whisper on this PC) | The Whisper command and model used to transcribe what you record with the microphone button in "New task". If empty, common places are searched. This setting is per machine |
