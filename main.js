@@ -377,16 +377,18 @@ function watchStorage() {
     alertStorage(
       store.loadError.backup
         ? tr('ボードのファイル（board.json）を読めなかったので、空のボードで始めました。元のファイルは {path} に残しています（{error}）', { path: store.loadError.backup, error: store.loadError.message })
-        : tr('ボードのファイル（board.json）を読めませんでした（{error}）', { error: store.loadError.message })
+        : tr('ボードのファイル（board.json）を読めず、別名で残すこともできなかったので、元のファイルを守るため保存を止めています。アプリを終了して、ファイルを別の場所にコピーしてください（{error}）', { error: store.loadError.message })
     );
   }
   const m = store.imageMigration;
   if (m && m.error) console.error(`[worktree-kanban] log images were not moved out of board.json: ${m.error}`);
   else if (m) console.log(`[worktree-kanban] moved ${m.moved} log images out of board.json (failed ${m.failed}); backup: ${m.backup}`);
-  store.onSaveError = (err) => {
-    if (err) alertStorage(tr('ボードを保存できませんでした。変更はこのまま覚えていて、次の変更のときにまた保存します（{error}）', { error: err.message }));
-    else console.log('[worktree-kanban] board saved again');
-  };
+  // 登録する前（起動中の画像の移し替えのあとなど）に失敗していたら、登録したときに知らせる
+  store.setSaveErrorHandler((err) => {
+    // 読めなかったファイルを守るため止めているときは、起動時に知らせたので重ねて出さない
+    if (err && !store.saveBlocked) alertStorage(tr('ボードを保存できませんでした。変更はこのまま覚えていて、次の変更のときにまた保存します（{error}）', { error: err.message }));
+    if (!err) console.log('[worktree-kanban] board saved again');
+  });
 }
 
 function boardState() {

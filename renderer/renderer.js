@@ -817,6 +817,8 @@ function memoryHold() {
 // 待機中のタスクを、優先度の低い実行中のタスクに席を譲ってもらって今すぐ始められるか（同時に動かす数の上限で待っているとき）
 function canStartNow(c) {
   if (!c || c.status !== 'queued' || isChat(c)) return false;
+  // メモリが足りないあいだは、席を譲ってもらっても始められない
+  if (memoryHold()) return false;
   // 席を譲れるのは、ほかのリポジトリで動いているタスクも同じ（src/agent.js の startNow は全部のリポジトリから選ぶ）
   const running = allCards().filter((x) => x.status === 'running' && !isChat(x));
   // 上限は全部のリポジトリで共有（ほかのリポジトリで動いている分も数える）

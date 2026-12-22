@@ -208,3 +208,64 @@ test('ファイルに置いた画像も、1つのタスクで残すのは 30 枚
   assert.strictEqual(card.logs.filter((l) => l.images[0].file).length, 30);
   assert.ok(card.logs[0].images[0].omitted);
 });
+
+test('読めない board.json を別名で残せなかったときは、保存せず元のファイルを守る', (t) => {
+  const dir = tmpDir();
+  const file = path.join(dir, 'board.json');
+  fs.writeFileSync(file, '{"cards": [ broken');
+  const real = fs.renameSync;
+  t.mock.method(fs, 'renameSync', function (from, to) {
+    if (String(to).includes('.unreadable-')) throw new Error('EPERM');
+    return real.call(this, from, to);
+  });
+  const store = new Store(file);
+  t.mock.restoreAll();
+  assert.ok(store.saveBlocked);
+  assert.strictEqual(store.loadError.backup, '');
+  assert.strictEqual(store.flush(), false);
+  store.save();
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '{"cards": [ broken', '元のファイルは上書きしない');
+  assert.ok(store.saveError);
+});
+
+test('読めなかったボードの控えが残っているあいだは、再起動しても、その画像を消さない', () => {
+  const dir = tmpDir();
+  const { file } = oldBoard(dir);
+  // 画像をファイルに移したボードを作ってから、壊す
+  const first = new Store(file);
+  const names = fs.readdirSync(first.images.dir).sort();
+  assert.strictEqual(names.length, 2);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').slice(0, 50));
+  // 読めないので控えに退けて、空のボードで始めて保存する
+  const broken = new Store(file);
+  assert.ok(broken.loadError.backup);
+  broken.flush();
+  // 再起動: 空のボードは画像を使っていないが、控えから戻せるように残す
+  new Store(file);
+  assert.deepStrictEqual(fs.readdirSync(first.images.dir).sort(), names);
+  // 持ち主が控えを片付けたら、次の起動で使っていない画像を消す
+  fs.rmSync(broken.loadError.backup);
+  new Store(file);
+  assert.deepStrictEqual(fs.readdirSync(first.images.dir), []);
+});
+
+test('登録する前に保存に失敗していたら、登録したときに知らせる', (t) => {
+  const dir = tmpDir();
+  const { file } = oldBoard(dir);
+  const real = fs.renameSync;
+  const mock = t.mock.method(fs, 'renameSync', function (from, to) {
+    if (String(from).endsWith('board.json.tmp')) throw new Error('ENOSPC');
+    return real.call(this, from, to);
+  });
+  // 画像を移したあとの保存（コンストラクタの中）が失敗する
+  const store = new Store(file);
+  assert.match(store.saveError.message, /ENOSPC/);
+  const seen = [];
+  store.setSaveErrorHandler((e) => seen.push(e && e.message));
+  assert.deepStrictEqual(seen, ['ENOSPC']);
+  store.flush();
+  assert.deepStrictEqual(seen, ['ENOSPC'], '続けて失敗しても重ねて知らせない');
+  mock.mock.mockImplementation(real);
+  store.flush();
+  assert.deepStrictEqual(seen, ['ENOSPC', null]);
+});

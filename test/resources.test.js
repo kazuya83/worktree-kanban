@@ -138,3 +138,23 @@ test('空きメモリが少ないあいだは新しいタスクを始めない�
   agents.pump();
   assert.ok(agents.started.includes('b'));
 });
+
+test('空きメモリが少ないあいだは、優先度「高」のために席を譲らない（自動も「今すぐ始める」も）', () => {
+  const { agents, cards } = manager({ settings: { yieldToHigh: true }, low: true });
+  cards.push({ id: 'r1', status: 'running' }, { id: 'r2', status: 'running' }, { id: 'hi', status: 'queued', queuedAt: 1 });
+  agents.priorityOf = (c) => (c.id === 'hi' ? 'high' : 'low');
+  agents.procs = new Map([['r1', {}], ['r2', {}]]);
+  const yielded = [];
+  agents.yieldRun = (v) => yielded.push(v.id);
+  agents.pump();
+  assert.deepStrictEqual(yielded, [], '自動で席を譲らない');
+  assert.deepStrictEqual(agents.started, []);
+  agents.store.card = (id) => cards.find((c) => c.id === id);
+  agents.must = (id) => cards.find((c) => c.id === id);
+  assert.throws(() => agents.startNow('hi'), /メモリ|memory/);
+  assert.deepStrictEqual(yielded, [], '「今すぐ始める」でも止めない');
+  // メモリが空けば、今までどおり席を譲ってもらう
+  agents.resources.lowMemory = () => null;
+  agents.pump();
+  assert.strictEqual(yielded.length, 1);
+});

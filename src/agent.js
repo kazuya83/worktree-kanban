@@ -4315,6 +4315,8 @@ class AgentManager extends EventEmitter {
 
   // 上限で待っている優先度「高」のタスクの数だけ、優先度の低いタスクに席を譲ってもらう（譲っている途中の分は数えない）
   yieldForWaiting(max) {
+    // メモリが足りないあいだは席を譲らない（止めても、メモリが空くまで新しいタスクは始まらない）
+    if (this.resourceHold()) return;
     const running = this.store.cards.filter((c) => c.status === 'running' && !isChat(c)).length;
     if (running < max) return;
     const waiting = this.store.cards
@@ -4339,6 +4341,8 @@ class AgentManager extends EventEmitter {
     const max = this.maxParallel();
     const running = this.store.cards.filter((x) => x.status === 'running' && !isChat(x)).length;
     if (running < max || isChat(c)) return this.pump();
+    // メモリが足りないあいだは、席を譲ってもらっても始められない
+    if (this.resourceHold()) throw new Error(tr('PC の空きメモリが少ないので、今は始められません。空いたら自動で始めます'));
     const v = Priority.pickYield(this.yieldableRuns(), this.priorityOf(c), (x) => this.priorityOf(x));
     if (!v) throw new Error(tr('席を譲れる、優先度の低い実行中のタスクがありません'));
     // 譲ってもらった席は、ほかの待機中より先にこのタスクが使う

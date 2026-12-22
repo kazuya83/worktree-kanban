@@ -766,6 +766,7 @@ class Store {
     this.images = new LogImages(path.join(path.dirname(file), 'log-images'));
     this.loadError = null; // board.json があるのに読めなかった: { message, backup }
     this.saveError = null; // 最後の保存に失敗した: { message, at }
+    this.saveBlocked = false; // 読めなかった board.json を別名で残せなかった: 上書きしないよう保存しない
     this.onSaveError = null; // 保存に失敗した・また保存できるようになったときに呼ぶ（main.js が知らせを出す）
     this.imageMigration = null; // 前の版の board.json から画像を移した結果: { moved, failed, backup } または { error }
     this.load();
@@ -807,8 +808,28 @@ class Store {
       return;
     }
     this.migrateLogImages();
-    // どのカードからも使われなくなった画像のファイルを消す（ボードを読めたときだけ。読めないときに消すと戻せない）
-    this.images.gc(this.data.cards);
+    // どのカードからも使われなくなった画像のファイルを消す（ボードを読めたときだけ。読めないときに消すと戻せない）。
+    // 前に読めなかったボードの控え（board.json.unreadable-*）が残っているあいだは、その画像を戻せるよう消さない
+    if (!this.unreadableBackups().length) this.images.gc(this.data.cards);
+  }
+
+  /**
+   * 保存に失敗した・また保存できるようになったときに呼ぶ関数を決める。
+   * 決める前（起動中の画像の移し替えのあとの保存など）にもう失敗していたら、すぐに1回呼ぶ（そのあと続けて失敗しても、呼ぶのはその1回）
+   */
+  setSaveErrorHandler(fn) {
+    this.onSaveError = fn;
+    if (this.saveError && typeof fn === 'function') fn(this.saveError);
+  }
+
+  // 読めなかった board.json の控え（持ち主が中身を戻し終えて消すまで残る）
+  unreadableBackups() {
+    const base = `${path.basename(this.file)}.unreadable-`;
+    try {
+      return fs.readdirSync(path.dirname(this.file)).filter((n) => n.startsWith(base));
+    } catch {
+      return [];
+    }
   }
 
   // 読めなかった board.json を board.json.unreadable-<時刻> として残す
@@ -818,7 +839,9 @@ class Store {
       fs.renameSync(this.file, backup);
       this.loadError = { message: String((err && err.message) || err), backup };
     } catch (e) {
+      // 別名で残せなかった: 保存すると元のファイルを上書きしてしまうので、このあいだは保存しない
       this.loadError = { message: String((err && err.message) || err), backup: '', keepError: String((e && e.message) || e) };
+      this.saveBlocked = true;
     }
   }
 
@@ -864,6 +887,8 @@ class Store {
     this.timer = null;
     const tmp = `${this.file}.tmp`;
     try {
+      // 読めなかった board.json を別名で残せていない: 上書きしないよう保存しない
+      if (this.saveBlocked) throw new Error(tr('読めなかったボードのファイルを守るため、保存を止めています'));
       stashRepoSettings(this.data.settings);
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(tmp, JSON.stringify(this.data));
