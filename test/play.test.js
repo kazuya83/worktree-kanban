@@ -374,16 +374,100 @@ test('遠隔操作（ホストに接続中）のボードでは、実績のお�
   assert.equal(P.quietBoard(undefined), false);
 });
 
-test('遠隔操作の接続・切断・タブの切り替えの前後では、お祝いを止める（renderer の playFx）', () => {
+// 画面（renderer.js）と同じ順序で届くように組んだ場面。api.onRemote は state.board.remoteSession を先に書き換え、api.onBoard がボードを渡す
+function screen() {
+  const state = { board: null };
+  const receiver = P.boardReceiver();
+  const shown = [];
+  return {
+    state,
+    shown,
+    remote(rs) {
+      if (!state.board) state.board = { settings: {}, cards: [] };
+      state.board.remoteSession = rs;
+    },
+    board(board) {
+      const before = state.board;
+      state.board = board;
+      const r = receiver.receive(before, board);
+      if (!r.quiet) shown.push(...r.events);
+    },
+  };
+}
+const local = (play) => ({ remoteSession: { role: 'local' }, play });
+const client = (play) => ({ remoteSession: { role: 'client' }, play });
+const withAch = (play, id) => ({ ...play, achievements: { ...play.achievements, [id]: 1000 } });
+const ACH1 = P.ACHIEVEMENTS[0].id;
+const ACH2 = P.ACHIEVEMENTS[1].id;
+
+test('接続: 先に remote が届き、そのあとホストのボードが届いても、ホストで取得済みの実績は出ない', () => {
+  const s = screen();
+  const mine = P.emptyPlay();
+  s.board(local(mine));
+  const host = { ...P.emptyPlay(), totals: { done: 30, merged: 10 }, achievements: { [ACH1]: 1000, [ACH2]: 1000 } };
+  s.remote({ role: 'client' }); // 接続（rs が先に state.board を書き換える）
+  s.board(client(host));
+  assert.deepEqual(s.shown, []);
+});
+
+test('接続中: ホストで新しく取った実績も、接続前に待っていた分も出ない', () => {
+  const s = screen();
+  s.board(local(P.emptyPlay()));
+  s.remote({ role: 'client' });
+  s.board(client({ ...P.emptyPlay(), totals: { done: 1, merged: 0 } }));
+  s.board(client(withAch({ ...P.emptyPlay(), totals: { done: 1, merged: 0 } }, ACH1)));
+  s.board(client({ ...withAch(P.emptyPlay(), ACH2), totals: { done: 12, merged: 3 } }));
+  assert.deepEqual(s.shown, []);
+});
+
+test('切断: remote(local) が先に届いても、切断後のこのマシンのボードでホストの実績は出ない', () => {
+  const s = screen();
+  s.board(local(P.emptyPlay()));
+  s.remote({ role: 'client' });
+  s.board(client({ ...P.emptyPlay(), totals: { done: 3, merged: 0 } })); // ホストの記録（実績はまだない）
+  s.remote({ role: 'local' }); // 切断（rs が先に state.board を書き換える。前のボードはまだ client のホストの記録）
+  // このマシンの記録に戻る。このマシンでは実績を取っていて、ホストの記録にはないので、比べると「新しく取った」に見えてしまう
+  s.board(local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
+  assert.deepEqual(s.shown, []);
+});
+
+test('再接続・タブ切り替え: 遠隔操作の状態のボードが続くあいだは出ない', () => {
+  const s = screen();
+  s.board(local(P.emptyPlay()));
+  s.remote({ role: 'client' });
+  s.board(client(P.emptyPlay())); // 接続
+  s.board(client(P.emptyPlay())); // ローカルのタブを見る（role は client のまま）
+  s.remote({ role: 'local' });
+  s.board(local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } })); // 再接続中（このマシンのボード）
+  assert.deepEqual(s.shown, []);
+});
+
+test('遠隔操作の前後でない通常時は、これまでどおり実績・レベル・装備が出る', () => {
+  const s = screen();
+  s.board(local(P.emptyPlay()));
+  s.board(local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
+  assert.ok(s.shown.some((e) => e.kind === 'achievement' && e.id === ACH1));
+  assert.ok(s.shown.some((e) => e.kind === 'level'));
+});
+
+test('切断のあと、このマシンで新しく取った実績は出る（抑えるのは切り替えの最初の1回だけ）', () => {
+  const s = screen();
+  s.board(local(P.emptyPlay()));
+  s.remote({ role: 'client' });
+  s.board(client({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 30, merged: 10 } }));
+  s.remote({ role: 'local' });
+  s.board(local(P.emptyPlay()));
+  s.board(local(withAch(P.emptyPlay(), ACH2)));
+  assert.deepEqual(s.shown, [{ kind: 'achievement', id: ACH2 }]);
+});
+
+test('renderer の playFx は、判定を Play.boardReceiver に任せ、止めるときは待ち行列を捨てる', () => {
   const r = read('renderer/renderer.js');
   const a = r.indexOf('const playFx = (() => {');
   const b = r.indexOf('if (POPOUT_ID) milestoneFx.push = playFx.push', a);
   const part = r.slice(a, b);
-  // 前か今のボードが遠隔操作なら、待っているお祝いも捨てて何も出さない
-  assert.match(part, /if \(P\.quietBoard\(before\) \|\| P\.quietBoard\(board\)\) \{|if \(Play\.quietBoard\(before\) \|\| Play\.quietBoard\(board\)\) \{/);
-  assert.match(part, /queue\.length = 0;/);
-  // 待ち行列の中身がなくなっていても壊れない
+  assert.match(part, /const receiver = Play\.boardReceiver\(\);/);
+  assert.match(part, /const \{ quiet, events \} = receiver\.receive\(before, board\);/);
+  assert.match(part, /if \(quiet\) \{\s*queue\.length = 0;/);
   assert.match(part, /if \(item && playOn\(\)\) show\(item\);/);
-  // 通常時（遠隔操作でない）は、これまでどおり before/after をくらべる
-  assert.match(part, /const a = before && before\.play;/);
 });

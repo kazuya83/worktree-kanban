@@ -303,5 +303,39 @@
     return !!(board && board.remoteSession && board.remoteSession.role === 'client');
   }
 
-  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, snapshot, step, summary };
+  /**
+   * 前の記録と今の記録のあいだに起きた、お祝いの出来事（実績・レベル・装備）を順に返す。前がなければ何も返さない
+   * @returns {{kind: 'achievement'|'level'|'gear', id?: string, level?: number}[]}
+   */
+  function playEvents(before, board) {
+    const a = before && before.play;
+    const b = board && board.play;
+    if (!a || !b) return [];
+    const out = [];
+    for (const id of newlyUnlocked(a, b)) out.push({ kind: 'achievement', id });
+    const la = levelOf(a.totals && a.totals.done).level;
+    const lb = levelOf(b.totals && b.totals.done).level;
+    if (lb > la) out.push({ kind: 'level', level: lb });
+    for (const id of newGear(a, b)) out.push({ kind: 'gear', id });
+    return out;
+  }
+
+  /**
+   * ボードを受け取るたびに、お祝いを出してよいかを決めて出来事を返す。
+   * 遠隔操作（ホストに接続中）のボードは、このマシンの記録と比べられない（ホストで取った実績が「今取った」に見える）ので止める。
+   * 「遠隔操作か」は、受け取ったボードごとに覚える。state.board.remoteSession は接続の変化（remote:changed）で先に書き換わるので、前のボードの値は使わない。
+   * @returns {{ receive(before: object|null, board: object): { quiet: boolean, events: object[] } }}
+   */
+  function boardReceiver() {
+    let remoteLast = false; // 直前に受け取ったボードが遠隔操作のものだったか
+    return {
+      receive(before, board) {
+        const quiet = remoteLast || quietBoard(board);
+        remoteLast = quietBoard(board);
+        return { quiet, events: quiet ? [] : playEvents(before, board) };
+      },
+    };
+  }
+
+  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, playEvents, boardReceiver, snapshot, step, summary };
 });

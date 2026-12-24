@@ -9890,6 +9890,7 @@ function drawGearPreview(play, level) {
 const playFx = (() => {
   const queue = [];
   let timer = null;
+  const receiver = Play.boardReceiver();
   const show = (item) => {
     Fx.celebrate('achievement', $('playInfo') && $('playInfo').getClientRects().length ? $('playInfo') : null);
     Fx.sound('achievement');
@@ -9904,27 +9905,25 @@ const playFx = (() => {
       next(3200);
     }, wait);
   };
+  const messageOf = (e) => {
+    if (e.kind === 'achievement') {
+      const def = Play.ACHIEVEMENTS.find((x) => x.id === e.id);
+      return tr('実績「{title}」を取りました！', { title: tr(def.title) });
+    }
+    if (e.kind === 'level') return tr('ロボットがレベル {n} に上がりました！', { n: e.level });
+    const def = Play.GEAR.find((x) => x.id === e.id);
+    return tr('ロボットが「{title}」を手に入れました！', { title: tr(def.title) });
+  };
   return {
     push(before, board) {
-      // 遠隔操作（ホストに接続中）の前後のボードは、記録をくらべられない。待っている分も捨てる
-      if (Play.quietBoard(before) || Play.quietBoard(board)) {
+      // 遠隔操作の前後のボードは、待っている分も含めて出さない（判定は play.js の boardReceiver）
+      const { quiet, events } = receiver.receive(before, board);
+      if (quiet) {
         queue.length = 0;
         return;
       }
-      const a = before && before.play;
-      const b = board && board.play;
-      if (!a || !b || !playOn()) return;
-      for (const id of Play.newlyUnlocked(a, b)) {
-        const def = Play.ACHIEVEMENTS.find((x) => x.id === id);
-        queue.push({ msg: tr('実績「{title}」を取りました！', { title: tr(def.title) }) });
-      }
-      const la = Play.levelOf(a.totals && a.totals.done).level;
-      const lb = Play.levelOf(b.totals && b.totals.done).level;
-      if (lb > la) queue.push({ msg: tr('ロボットがレベル {n} に上がりました！', { n: lb }) });
-      for (const id of Play.newGear(a, b)) {
-        const def = Play.GEAR.find((x) => x.id === id);
-        queue.push({ msg: tr('ロボットが「{title}」を手に入れました！', { title: tr(def.title) }) });
-      }
+      if (!playOn() || !events.length) return;
+      for (const e of events) queue.push({ msg: messageOf(e) });
       next(1500);
     },
   };
