@@ -296,11 +296,18 @@
   }
 
   /**
-   * ボードが遠隔操作（ホストに接続中）のものか。接続中のボードの記録は、このマシンの記録と比べられない（ホストで取った実績が「今取った」に見えてしまう）ので、お祝いを出さない
-   * @param {{remoteSession?: {role?: string}}|null|undefined} board
+   * SSH 経由でホストに接続中か（remoteSession を渡す）。直接接続（mode: 'direct'）では止めない（ユーザーの指定は SSH のみ）
+   * @param {{role?: string, client?: {mode?: string}}|null|undefined} rs
+   */
+  function sshLinked(rs) {
+    return !!(rs && rs.role === 'client' && rs.client && rs.client.mode === 'ssh');
+  }
+  /**
+   * ボードが遠隔操作（SSH 経由でホストに接続中）のものか。接続中のボードの記録は、このマシンの記録と比べられない（ホストで取った実績が「今取った」に見えてしまう）ので、お祝いを出さない
+   * @param {{remoteSession?: {role?: string, client?: {mode?: string}}}|null|undefined} board
    */
   function quietBoard(board) {
-    return !!(board && board.remoteSession && board.remoteSession.role === 'client');
+    return sshLinked(board && board.remoteSession);
   }
 
   /**
@@ -379,7 +386,7 @@
       },
       /** 接続の状態が変わった（remote:changed の rs） */
       remote(rs) {
-        linked = !!rs && rs.role === 'client';
+        linked = sshLinked(rs);
         if (linked) clear();
       },
       /** 待っている通知の数（テスト用） */
@@ -387,5 +394,5 @@
     };
   }
 
-  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, playEvents, boardReceiver, celebrationFeed, snapshot, step, summary };
+  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, sshLinked, playEvents, boardReceiver, celebrationFeed, snapshot, step, summary };
 });

@@ -366,7 +366,10 @@ test('画面の文言（tr）は 4 言語とも訳があり、差し込みが一
 
 test('遠隔操作（ホストに接続中）のボードでは、実績のお祝いを出さない判定になる', () => {
   // 接続中（role: client）のボードは、前後どちらでも止める。ホストの記録をこのマシンの前の記録と比べると、全部「今取った」に見えるため
-  assert.equal(P.quietBoard({ remoteSession: { role: 'client' } }), true);
+  assert.equal(P.quietBoard({ remoteSession: { role: 'client', client: { mode: 'ssh' } } }), true);
+  // 直接接続（mode: 'direct'）は止めない（ユーザーの指定は SSH のみ）
+  assert.equal(P.quietBoard({ remoteSession: { role: 'client', client: { mode: 'direct' } } }), false);
+  assert.equal(P.quietBoard({ remoteSession: { role: 'client' } }), false);
   assert.equal(P.quietBoard({ remoteSession: { role: 'local' } }), false);
   assert.equal(P.quietBoard({ remoteSession: { role: 'host' } }), false);
   assert.equal(P.quietBoard({}), false);
@@ -395,7 +398,10 @@ function screen() {
   };
 }
 const local = (play) => ({ remoteSession: { role: 'local' }, play });
-const client = (play) => ({ remoteSession: { role: 'client' }, play });
+const SSH = { role: 'client', client: { mode: 'ssh' } };
+const DIRECT = { role: 'client', client: { mode: 'direct' } };
+const client = (play) => ({ remoteSession: SSH, play });
+const directClient = (play) => ({ remoteSession: DIRECT, play });
 const withAch = (play, id) => ({ ...play, achievements: { ...play.achievements, [id]: 1000 } });
 const ACH1 = P.ACHIEVEMENTS[0].id;
 const ACH2 = P.ACHIEVEMENTS[1].id;
@@ -405,7 +411,7 @@ test('接続: 先に remote が届き、そのあとホストのボードが届�
   const mine = P.emptyPlay();
   s.board(local(mine));
   const host = { ...P.emptyPlay(), totals: { done: 30, merged: 10 }, achievements: { [ACH1]: 1000, [ACH2]: 1000 } };
-  s.remote({ role: 'client' }); // 接続（rs が先に state.board を書き換える）
+  s.remote(SSH); // 接続（rs が先に state.board を書き換える）
   s.board(client(host));
   assert.deepEqual(s.shown, []);
 });
@@ -413,7 +419,7 @@ test('接続: 先に remote が届き、そのあとホストのボードが届�
 test('接続中: ホストで新しく取った実績も、接続前に待っていた分も出ない', () => {
   const s = screen();
   s.board(local(P.emptyPlay()));
-  s.remote({ role: 'client' });
+  s.remote(SSH);
   s.board(client({ ...P.emptyPlay(), totals: { done: 1, merged: 0 } }));
   s.board(client(withAch({ ...P.emptyPlay(), totals: { done: 1, merged: 0 } }, ACH1)));
   s.board(client({ ...withAch(P.emptyPlay(), ACH2), totals: { done: 12, merged: 3 } }));
@@ -423,7 +429,7 @@ test('接続中: ホストで新しく取った実績も、接続前に待って
 test('切断: remote(local) が先に届いても、切断後のこのマシンのボードでホストの実績は出ない', () => {
   const s = screen();
   s.board(local(P.emptyPlay()));
-  s.remote({ role: 'client' });
+  s.remote(SSH);
   s.board(client({ ...P.emptyPlay(), totals: { done: 3, merged: 0 } })); // ホストの記録（実績はまだない）
   s.remote({ role: 'local' }); // 切断（rs が先に state.board を書き換える。前のボードはまだ client のホストの記録）
   // このマシンの記録に戻る。このマシンでは実績を取っていて、ホストの記録にはないので、比べると「新しく取った」に見えてしまう
@@ -434,7 +440,7 @@ test('切断: remote(local) が先に届いても、切断後のこのマシン�
 test('再接続・タブ切り替え: 遠隔操作の状態のボードが続くあいだは出ない', () => {
   const s = screen();
   s.board(local(P.emptyPlay()));
-  s.remote({ role: 'client' });
+  s.remote(SSH);
   s.board(client(P.emptyPlay())); // 接続
   s.board(client(P.emptyPlay())); // ローカルのタブを見る（role は client のまま）
   s.remote({ role: 'local' });
@@ -453,7 +459,7 @@ test('遠隔操作の前後でない通常時は、これまでどおり実績�
 test('切断のあと、このマシンで新しく取った実績は出る（抑えるのは切り替えの最初の1回だけ）', () => {
   const s = screen();
   s.board(local(P.emptyPlay()));
-  s.remote({ role: 'client' });
+  s.remote(SSH);
   s.board(client({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 30, merged: 10 } }));
   s.remote({ role: 'local' });
   s.board(local(P.emptyPlay()));
@@ -502,7 +508,7 @@ test('接続前に積んだ通知は、接続が確定したら消え、接続�
   feed.board(local(P.emptyPlay()), local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
   assert.equal(feed.pending(), 2, '実績とレベルが待っている');
   assert.equal(timers.waiting(), 1, '表示のタイマーが動いている');
-  feed.remote({ role: 'client' }); // 接続が確定（ボードはまだ）
+  feed.remote(SSH); // 接続が確定（ボードはまだ）
   assert.equal(feed.pending(), 0, '待ち行列が空になる');
   assert.equal(timers.waiting(), 0, 'タイマーも止まる');
   timers.fireNext();
@@ -520,7 +526,7 @@ test('対照: 接続しなければ、同じ待ち行列は表示される（テ
 test('接続中に届いた出来事（ボードより前にタイマーが発火する順序を含む）は出ず、切断後は通常どおり出る', () => {
   const { feed, timers, shown } = feedWithTimers();
   feed.board(null, local(P.emptyPlay()));
-  feed.remote({ role: 'client' });
+  feed.remote(SSH);
   // 接続中のボードの変化は、ホストの記録が来ても出ない
   feed.board(local(P.emptyPlay()), client({ ...withAch(P.emptyPlay(), ACH2), totals: { done: 30, merged: 0 } }));
   timers.fireNext();
@@ -531,6 +537,28 @@ test('接続中に届いた出来事（ボードより前にタイマーが発�
   feed.board(local(P.emptyPlay()), local(withAch(P.emptyPlay(), ACH1)));
   timers.fireNext();
   assert.deepEqual(shown, [{ kind: 'achievement', id: ACH1 }]);
+});
+
+test('直接接続（mode: direct）では、接続・切断で通知を止めない（SSH のときだけ止める）', () => {
+  const { feed, timers, shown } = feedWithTimers();
+  feed.board(null, local(P.emptyPlay()));
+  feed.board(local(P.emptyPlay()), local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
+  assert.equal(feed.pending(), 2, '実績とレベルが待っている');
+  feed.remote(DIRECT); // 直接接続が確定しても、待っている分は捨てない
+  assert.equal(feed.pending(), 2, '直接接続では待ちが消えない');
+  timers.fireNext(); // 1 つめ（実績）
+  timers.fireNext(); // 2 つめ（レベル。3.2 秒あとに出る）
+  assert.ok(shown.some((e) => e.kind === 'achievement' && e.id === ACH1), '実績が出る');
+  assert.ok(shown.some((e) => e.kind === 'level'), 'レベルも出る');
+});
+
+test('直接接続のボードでは、受け取ったお祝いは止めずに出る', () => {
+  const s = screen();
+  s.board(local(P.emptyPlay()));
+  s.remote(DIRECT);
+  s.board(directClient({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
+  assert.ok(s.shown.some((e) => e.kind === 'achievement' && e.id === ACH1));
+  assert.ok(s.shown.some((e) => e.kind === 'level'));
 });
 
 test('renderer: 接続の状態（api.onRemote）で待ち行列を捨て、お祝いは celebrationFeed に任せる', () => {
