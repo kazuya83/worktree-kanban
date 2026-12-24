@@ -9680,6 +9680,7 @@ const remotePhaseOf = (rs) => {
 api.onRemote((rs) => {
   if (!state.board) state.board = { settings: {}, cards: [] };
   state.board.remoteSession = rs;
+  playFx.remote(rs); // 接続が確定したら、待っているお祝いを捨てる（次のボードを待たない）
   renderRemoteInfo();
   const phase = remotePhaseOf(rs);
   if (phase !== remotePhase) {
@@ -9888,23 +9889,6 @@ function drawGearPreview(play, level) {
 }
 // 実績を取った・レベルが上がったときのお祝い。節目のお祝い（完了・マージ）のあとに、1 つずつ出す
 const playFx = (() => {
-  const queue = [];
-  let timer = null;
-  const receiver = Play.boardReceiver();
-  const show = (item) => {
-    Fx.celebrate('achievement', $('playInfo') && $('playInfo').getClientRects().length ? $('playInfo') : null);
-    Fx.sound('achievement');
-    toast(item.msg, 'ok');
-  };
-  const next = (wait) => {
-    if (timer || !queue.length) return;
-    timer = setTimeout(() => {
-      timer = null;
-      const item = queue.shift();
-      if (item && playOn()) show(item);
-      next(3200);
-    }, wait);
-  };
   const messageOf = (e) => {
     if (e.kind === 'achievement') {
       const def = Play.ACHIEVEMENTS.find((x) => x.id === e.id);
@@ -9914,18 +9898,21 @@ const playFx = (() => {
     const def = Play.GEAR.find((x) => x.id === e.id);
     return tr('ロボットが「{title}」を手に入れました！', { title: tr(def.title) });
   };
-  return {
-    push(before, board) {
-      // 遠隔操作の前後のボードは、待っている分も含めて出さない（判定は play.js の boardReceiver）
-      const { quiet, events } = receiver.receive(before, board);
-      if (quiet) {
-        queue.length = 0;
-        return;
-      }
-      if (!playOn() || !events.length) return;
-      for (const e of events) queue.push({ msg: messageOf(e) });
-      next(1500);
+  // 待ち行列とタイマーは play.js の celebrationFeed が持つ（遠隔操作に入ったら、ここで捨てる）
+  const feed = Play.celebrationFeed({
+    show: (item) => {
+      Fx.celebrate('achievement', $('playInfo') && $('playInfo').getClientRects().length ? $('playInfo') : null);
+      Fx.sound('achievement');
+      toast(item.msg, 'ok');
     },
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (t) => clearTimeout(t),
+    enabled: () => playOn(),
+    toItem: (e) => ({ msg: messageOf(e) }),
+  });
+  return {
+    push: (before, board) => feed.board(before, board),
+    remote: (rs) => feed.remote(rs),
   };
 })();
 // お祝いの演出はメインのウィンドウだけで出す（タスクの別ウィンドウと二重に出さない）

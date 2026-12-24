@@ -337,5 +337,55 @@
     };
   }
 
-  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, playEvents, boardReceiver, snapshot, step, summary };
+  /**
+   * お祝いの流れ: 届いたボードの変化から出来事を作り、1つずつ間をあけて見せる。
+   * 遠隔操作に入ったら（remote で client を受け取ったら）、待っている分も捨てて、タイマーも止める。
+   * @param {{ show: (item: object) => void, setTimer: (fn: Function, ms: number) => any, clearTimer: (t: any) => void, enabled?: () => boolean, toItem?: (e: object) => object }} o
+   */
+  function celebrationFeed(o) {
+    const receiver = boardReceiver();
+    const toItem = o.toItem || ((e) => e);
+    const queue = [];
+    let timer = null;
+    let linked = false; // ホストに接続中（remote で決まる。ボードより先に届く）
+    const enabled = () => (o.enabled ? o.enabled() : true) && !linked;
+    const next = (wait) => {
+      if (timer != null || !queue.length) return;
+      timer = o.setTimer(() => {
+        timer = null;
+        const item = queue.shift();
+        if (item !== undefined && enabled()) o.show(item);
+        next(3200);
+      }, wait);
+    };
+    const clear = () => {
+      queue.length = 0;
+      if (timer != null) {
+        o.clearTimer(timer);
+        timer = null;
+      }
+    };
+    return {
+      /** ボードを受け取った（前のボードと今のボード） */
+      board(before, board) {
+        const { quiet, events } = receiver.receive(before, board);
+        if (quiet) {
+          clear();
+          return;
+        }
+        if (!enabled() || !events.length) return;
+        queue.push(...events.map(toItem));
+        next(1500);
+      },
+      /** 接続の状態が変わった（remote:changed の rs） */
+      remote(rs) {
+        linked = !!rs && rs.role === 'client';
+        if (linked) clear();
+      },
+      /** 待っている通知の数（テスト用） */
+      pending: () => queue.length,
+    };
+  }
+
+  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, playEvents, boardReceiver, celebrationFeed, snapshot, step, summary };
 });

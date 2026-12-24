@@ -461,13 +461,87 @@ test('切断のあと、このマシンで新しく取った実績は出る（�
   assert.deepEqual(s.shown, [{ kind: 'achievement', id: ACH2 }]);
 });
 
-test('renderer の playFx は、判定を Play.boardReceiver に任せ、止めるときは待ち行列を捨てる', () => {
+// タイマーを手で進める（実際の setTimeout の代わり）
+function fakeTimers() {
+  const list = [];
+  return {
+    setTimer: (fn, ms) => {
+      const t = { fn, ms, on: true };
+      list.push(t);
+      return t;
+    },
+    clearTimer: (t) => {
+      if (t) t.on = false;
+    },
+    // 待っているタイマーのうち、まだ止まっていないものを 1 つ発火させる。発火したものは消える
+    fireNext() {
+      const t = list.find((x) => x.on);
+      if (!t) return false;
+      t.on = false;
+      t.fn();
+      return true;
+    },
+    waiting: () => list.filter((x) => x.on).length,
+  };
+}
+function feedWithTimers() {
+  const timers = fakeTimers();
+  const shown = [];
+  const feed = P.celebrationFeed({
+    show: (item) => shown.push(item),
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    toItem: (e) => ({ kind: e.kind, id: e.id }),
+  });
+  return { feed, timers, shown };
+}
+
+test('接続前に積んだ通知は、接続が確定したら消え、接続後にタイマーが発火しても出ない（ボードはまだ届いていない）', () => {
+  const { feed, timers, shown } = feedWithTimers();
+  feed.board(null, local(P.emptyPlay())); // 前がないボード（開いたばかり）
+  feed.board(local(P.emptyPlay()), local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
+  assert.equal(feed.pending(), 2, '実績とレベルが待っている');
+  assert.equal(timers.waiting(), 1, '表示のタイマーが動いている');
+  feed.remote({ role: 'client' }); // 接続が確定（ボードはまだ）
+  assert.equal(feed.pending(), 0, '待ち行列が空になる');
+  assert.equal(timers.waiting(), 0, 'タイマーも止まる');
+  timers.fireNext();
+  assert.deepEqual(shown, [], '接続後にタイマーが発火しても何も出ない');
+});
+
+test('対照: 接続しなければ、同じ待ち行列は表示される（テストが通知を実際に作っていることの確認）', () => {
+  const { feed, timers, shown } = feedWithTimers();
+  feed.board(null, local(P.emptyPlay()));
+  feed.board(local(P.emptyPlay()), local({ ...withAch(P.emptyPlay(), ACH1), totals: { done: 12, merged: 0 } }));
+  timers.fireNext();
+  assert.ok(shown.length >= 1);
+});
+
+test('接続中に届いた出来事（ボードより前にタイマーが発火する順序を含む）は出ず、切断後は通常どおり出る', () => {
+  const { feed, timers, shown } = feedWithTimers();
+  feed.board(null, local(P.emptyPlay()));
+  feed.remote({ role: 'client' });
+  // 接続中のボードの変化は、ホストの記録が来ても出ない
+  feed.board(local(P.emptyPlay()), client({ ...withAch(P.emptyPlay(), ACH2), totals: { done: 30, merged: 0 } }));
+  timers.fireNext();
+  assert.deepEqual(shown, []);
+  // 切断（このマシンのボードに戻る）
+  feed.remote({ role: 'local' });
+  feed.board(client({ ...withAch(P.emptyPlay(), ACH2), totals: { done: 30, merged: 0 } }), local(P.emptyPlay()));
+  feed.board(local(P.emptyPlay()), local(withAch(P.emptyPlay(), ACH1)));
+  timers.fireNext();
+  assert.deepEqual(shown, [{ kind: 'achievement', id: ACH1 }]);
+});
+
+test('renderer: 接続の状態（api.onRemote）で待ち行列を捨て、お祝いは celebrationFeed に任せる', () => {
   const r = read('renderer/renderer.js');
+  const onRemote = r.slice(r.indexOf('api.onRemote((rs) => {'), r.indexOf('// フックが動いた'));
+  assert.match(onRemote, /playFx\.remote\(rs\);/);
   const a = r.indexOf('const playFx = (() => {');
-  const b = r.indexOf('if (POPOUT_ID) milestoneFx.push = playFx.push', a);
+  const b = r.indexOf('// お祝いの演出はメインのウィンドウだけで出す', a);
   const part = r.slice(a, b);
-  assert.match(part, /const receiver = Play\.boardReceiver\(\);/);
-  assert.match(part, /const \{ quiet, events \} = receiver\.receive\(before, board\);/);
-  assert.match(part, /if \(quiet\) \{\s*queue\.length = 0;/);
-  assert.match(part, /if \(item && playOn\(\)\) show\(item\);/);
+  assert.match(part, /Play\.celebrationFeed\(\{/);
+  assert.match(part, /enabled: \(\) => playOn\(\),/);
+  assert.match(part, /push: \(before, board\) => feed\.board\(before, board\),/);
+  assert.match(part, /remote: \(rs\) => feed\.remote\(rs\),/);
 });
