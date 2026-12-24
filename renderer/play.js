@@ -295,5 +295,104 @@
     return { today: num(d.done), todayMerged: num(d.merged), streak: streak(p.days, today), level: levelOf(total), total, unlocked: Object.keys(p.achievements || {}).length, all: ACHIEVEMENTS.length };
   }
 
-  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, snapshot, step, summary };
+  /**
+   * SSH 経由でホストに接続中か（remoteSession を渡す）。直接接続（mode: 'direct'）では止めない（ユーザーの指定は SSH のみ）
+   * @param {{role?: string, client?: {mode?: string}}|null|undefined} rs
+   */
+  function sshLinked(rs) {
+    return !!(rs && rs.role === 'client' && rs.client && rs.client.mode === 'ssh');
+  }
+  /**
+   * ボードが遠隔操作（SSH 経由でホストに接続中）のものか。接続中のボードの記録は、このマシンの記録と比べられない（ホストで取った実績が「今取った」に見えてしまう）ので、お祝いを出さない
+   * @param {{remoteSession?: {role?: string, client?: {mode?: string}}}|null|undefined} board
+   */
+  function quietBoard(board) {
+    return sshLinked(board && board.remoteSession);
+  }
+
+  /**
+   * 前の記録と今の記録のあいだに起きた、お祝いの出来事（実績・レベル・装備）を順に返す。前がなければ何も返さない
+   * @returns {{kind: 'achievement'|'level'|'gear', id?: string, level?: number}[]}
+   */
+  function playEvents(before, board) {
+    const a = before && before.play;
+    const b = board && board.play;
+    if (!a || !b) return [];
+    const out = [];
+    for (const id of newlyUnlocked(a, b)) out.push({ kind: 'achievement', id });
+    const la = levelOf(a.totals && a.totals.done).level;
+    const lb = levelOf(b.totals && b.totals.done).level;
+    if (lb > la) out.push({ kind: 'level', level: lb });
+    for (const id of newGear(a, b)) out.push({ kind: 'gear', id });
+    return out;
+  }
+
+  /**
+   * ボードを受け取るたびに、お祝いを出してよいかを決めて出来事を返す。
+   * 遠隔操作（ホストに接続中）のボードは、このマシンの記録と比べられない（ホストで取った実績が「今取った」に見える）ので止める。
+   * 「遠隔操作か」は、受け取ったボードごとに覚える。state.board.remoteSession は接続の変化（remote:changed）で先に書き換わるので、前のボードの値は使わない。
+   * @returns {{ receive(before: object|null, board: object): { quiet: boolean, events: object[] } }}
+   */
+  function boardReceiver() {
+    let remoteLast = false; // 直前に受け取ったボードが遠隔操作のものだったか
+    return {
+      receive(before, board) {
+        const quiet = remoteLast || quietBoard(board);
+        remoteLast = quietBoard(board);
+        return { quiet, events: quiet ? [] : playEvents(before, board) };
+      },
+    };
+  }
+
+  /**
+   * お祝いの流れ: 届いたボードの変化から出来事を作り、1つずつ間をあけて見せる。
+   * 遠隔操作に入ったら（remote で client を受け取ったら）、待っている分も捨てて、タイマーも止める。
+   * @param {{ show: (item: object) => void, setTimer: (fn: Function, ms: number) => any, clearTimer: (t: any) => void, enabled?: () => boolean, toItem?: (e: object) => object }} o
+   */
+  function celebrationFeed(o) {
+    const receiver = boardReceiver();
+    const toItem = o.toItem || ((e) => e);
+    const queue = [];
+    let timer = null;
+    let linked = false; // ホストに接続中（remote で決まる。ボードより先に届く）
+    const enabled = () => (o.enabled ? o.enabled() : true) && !linked;
+    const next = (wait) => {
+      if (timer != null || !queue.length) return;
+      timer = o.setTimer(() => {
+        timer = null;
+        const item = queue.shift();
+        if (item !== undefined && enabled()) o.show(item);
+        next(3200);
+      }, wait);
+    };
+    const clear = () => {
+      queue.length = 0;
+      if (timer != null) {
+        o.clearTimer(timer);
+        timer = null;
+      }
+    };
+    return {
+      /** ボードを受け取った（前のボードと今のボード） */
+      board(before, board) {
+        const { quiet, events } = receiver.receive(before, board);
+        if (quiet) {
+          clear();
+          return;
+        }
+        if (!enabled() || !events.length) return;
+        queue.push(...events.map(toItem));
+        next(1500);
+      },
+      /** 接続の状態が変わった（remote:changed の rs） */
+      remote(rs) {
+        linked = sshLinked(rs);
+        if (linked) clear();
+      },
+      /** 待っている通知の数（テスト用） */
+      pending: () => queue.length,
+    };
+  }
+
+  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, sshLinked, playEvents, boardReceiver, celebrationFeed, snapshot, step, summary };
 });
