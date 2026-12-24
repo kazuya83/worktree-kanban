@@ -19,6 +19,20 @@ test('人の作業欄: チェックボックスは幅を固定して縮まず、
   assert.match(span, /overflow-wrap: *anywhere/);
 });
 
+test('タスク詳細の「人がやること」: チェックボックスは幅を固定して縮まず、文は折り返せて、補足は文の左端にそろう', () => {
+  const input = rule('.ht-line input');
+  assert.match(input, /width: *13px/, '幅を決める（全体の width:100% を使わない）');
+  assert.match(input, /flex: *none/);
+  const label = rule('.ht-line label');
+  assert.match(label, /min-width: *0/);
+  const text = rule('.ht-text');
+  assert.match(text, /min-width: *0/);
+  assert.match(text, /overflow-wrap: *anywhere/);
+  // 補足の左端 = チェックボックス（13px）+ 間隔（6px）
+  assert.match(rule('.ht-detail'), /margin-left: *19px/);
+  assert.match(rule('.ht-del'), /flex: *none/);
+});
+
 test('スプリントの「完了」切り替え: タブと同じ形のボタンで、押した状態の見た目がある', () => {
   assert.match(rule('.cy-toggle-done'), /white-space: *nowrap/);
   assert.match(css, /\.cy-item\.active \{/);
