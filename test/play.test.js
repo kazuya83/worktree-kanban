@@ -363,3 +363,27 @@ test('画面の文言（tr）は 4 言語とも訳があり、差し込みが一
   }
   assert.deepEqual(bad, []);
 });
+
+test('遠隔操作（ホストに接続中）のボードでは、実績のお祝いを出さない判定になる', () => {
+  // 接続中（role: client）のボードは、前後どちらでも止める。ホストの記録をこのマシンの前の記録と比べると、全部「今取った」に見えるため
+  assert.equal(P.quietBoard({ remoteSession: { role: 'client' } }), true);
+  assert.equal(P.quietBoard({ remoteSession: { role: 'local' } }), false);
+  assert.equal(P.quietBoard({ remoteSession: { role: 'host' } }), false);
+  assert.equal(P.quietBoard({}), false);
+  assert.equal(P.quietBoard(null), false);
+  assert.equal(P.quietBoard(undefined), false);
+});
+
+test('遠隔操作の接続・切断・タブの切り替えの前後では、お祝いを止める（renderer の playFx）', () => {
+  const r = read('renderer/renderer.js');
+  const a = r.indexOf('const playFx = (() => {');
+  const b = r.indexOf('if (POPOUT_ID) milestoneFx.push = playFx.push', a);
+  const part = r.slice(a, b);
+  // 前か今のボードが遠隔操作なら、待っているお祝いも捨てて何も出さない
+  assert.match(part, /if \(P\.quietBoard\(before\) \|\| P\.quietBoard\(board\)\) \{|if \(Play\.quietBoard\(before\) \|\| Play\.quietBoard\(board\)\) \{/);
+  assert.match(part, /queue\.length = 0;/);
+  // 待ち行列の中身がなくなっていても壊れない
+  assert.match(part, /if \(item && playOn\(\)\) show\(item\);/);
+  // 通常時（遠隔操作でない）は、これまでどおり before/after をくらべる
+  assert.match(part, /const a = before && before\.play;/);
+});

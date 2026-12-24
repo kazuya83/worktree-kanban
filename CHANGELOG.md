@@ -84,6 +84,7 @@ A large update: a new look, and many features that cut the time people keep agen
 - Share project settings with your team: put the project's settings (setup, teardown, and run scripts, ports, base branch, how to land, permissions, Pipelines, custom agents, competitions, and more) in `.worktree-kanban/settings.json` in the repository. Settings > "Share with team" writes the file from the current settings. Items in the file use the file's value; items changed in Settings on a PC become overrides for that PC and can be put back to the file's value. Scripts from the file ask before they run the first time and whenever they change. The first port and the number of ports per task are now project settings (`WORKTREE_KANBAN_PORT_COUNT` tells scripts the number).
 - Terminal panel: the tabs at the bottom can be dragged to change their order. The order is kept after reloading the window.
 - Task details: a "Learnings & ADR" tab for approving or skipping proposed learnings and draft ADRs, instead of filling the chat. The chat shows only a one-line notice, and the merge and PR dialogs can also approve, skip, or defer pending learnings.
+- Achievements, robot level and gear celebrations no longer pop up when connecting to, disconnecting from, or switching tabs on a remote host over SSH: the host's achievements were being counted as newly earned.
 
 ### Changed
 

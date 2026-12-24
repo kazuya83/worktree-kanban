@@ -295,5 +295,13 @@
     return { today: num(d.done), todayMerged: num(d.merged), streak: streak(p.days, today), level: levelOf(total), total, unlocked: Object.keys(p.achievements || {}).length, all: ACHIEVEMENTS.length };
   }
 
-  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, snapshot, step, summary };
+  /**
+   * ボードが遠隔操作（ホストに接続中）のものか。接続中のボードの記録は、このマシンの記録と比べられない（ホストで取った実績が「今取った」に見えてしまう）ので、お祝いを出さない
+   * @param {{remoteSession?: {role?: string}}|null|undefined} board
+   */
+  function quietBoard(board) {
+    return !!(board && board.remoteSession && board.remoteSession.role === 'client');
+  }
+
+  return { KEEP_DAYS, MAX_LEVEL, ACHIEVEMENTS, GEAR, gearOf, newGear, completePractice, dayKey, addDays, emptyPlay, cleanPlay, streak, longestStreak, levelOf, stats, earned, newlyUnlocked, quietBoard, snapshot, step, summary };
 });

@@ -9900,12 +9900,17 @@ const playFx = (() => {
     timer = setTimeout(() => {
       timer = null;
       const item = queue.shift();
-      if (playOn()) show(item);
+      if (item && playOn()) show(item);
       next(3200);
     }, wait);
   };
   return {
     push(before, board) {
+      // 遠隔操作（ホストに接続中）の前後のボードは、記録をくらべられない。待っている分も捨てる
+      if (Play.quietBoard(before) || Play.quietBoard(board)) {
+        queue.length = 0;
+        return;
+      }
       const a = before && before.play;
       const b = board && board.play;
       if (!a || !b || !playOn()) return;
